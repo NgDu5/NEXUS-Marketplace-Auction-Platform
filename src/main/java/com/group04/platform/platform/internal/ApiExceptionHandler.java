@@ -1,0 +1,46 @@
+package com.group04.platform.platform.internal;
+
+import jakarta.validation.ConstraintViolationException;
+import java.util.NoSuchElementException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.*;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+@RestControllerAdvice
+class ApiExceptionHandler {
+    private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    @ExceptionHandler(NoSuchElementException.class)
+    ProblemDetail notFound() { return problem(HttpStatus.NOT_FOUND, "Resource not found"); }
+
+    @ExceptionHandler({IllegalArgumentException.class, MethodArgumentNotValidException.class,
+        ConstraintViolationException.class, HttpMessageNotReadableException.class,
+        MethodArgumentTypeMismatchException.class, HandlerMethodValidationException.class})
+    ProblemDetail invalid() { return problem(HttpStatus.BAD_REQUEST, "Request validation failed"); }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ProblemDetail conflict() { return problem(HttpStatus.CONFLICT, "Resource changed; reload and retry"); }
+
+    @ExceptionHandler(Exception.class)
+    ProblemDetail unexpected(Exception exception) {
+        if (exception instanceof org.springframework.web.ErrorResponse response
+                && response.getStatusCode().is4xxClientError()) {
+            return response.getBody();
+        }
+        log.error("Unhandled API failure", exception);
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected server error");
+    }
+
+    private ProblemDetail problem(HttpStatus status, String detail) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setProperty("requestId", MDC.get("requestId"));
+        return problem;
+    }
+}

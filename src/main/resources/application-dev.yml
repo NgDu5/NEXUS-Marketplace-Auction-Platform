@@ -1,0 +1,7 @@
+spring:
+  datasource:
+    password: ${DB_PASSWORD:group04-local-only}
+logging:
+  structured:
+    format:
+      console: ""
