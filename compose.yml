@@ -35,9 +35,9 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
   web:
-    build: ../frontend
+    build: ../FE
     ports: ['127.0.0.1:${WEB_PORT:-8088}:8080']
-    volumes: [../frontend/deploy/config.js:/usr/share/nginx/html/config.js:ro]
+    volumes: [../FE/deploy/config.js:/usr/share/nginx/html/config.js:ro]
     depends_on:
       backend: {condition: service_healthy}
     healthcheck:

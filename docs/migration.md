@@ -1,6 +1,6 @@
 # Tách backend vào nhóm BE
 
-- Repository mới: `hcm26_cpl_js_java_04/group-04/be/backend`.
+- Repository mới: `hcm26_cpl_js_java_04/group-04/be`.
 - Source: thư mục `backend/` tại commit `84bc47fcf1a769b9c118ad3e76db95ef73ebf604` của repository `group-04/platform`.
 - Lịch sử riêng được tạo bằng `git subtree split --prefix=backend`; commit gốc của phần backend: `896e06dee6f40de08930eeac02dc7ec6e8e3f0f9`.
 - `pom.xml`, `src/`, Dockerfile được đưa lên gốc repository. Package Java và module nghiệp vụ giữ nguyên.
