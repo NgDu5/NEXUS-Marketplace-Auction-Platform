@@ -1,4 +1,4 @@
-# Group04 Frontend
+# FE — React
 
 React 19 + TypeScript strict + Vite + TanStack Query. Module quản lý dự án kết nối REST API của Group04 Backend, có tạo/cập nhật trạng thái và loading/error/empty states.
 
@@ -15,30 +15,30 @@ deploy/                  Nginx, security headers, production runtime config
 
 ## Repository
 
-- Backend: https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/be/backend
-- Frontend: https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/fe/frontend
-- Lịch sử gốc: https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/platform
+- Backend: https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/be
+- Frontend: https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/fe
+- Source được tách từ Group04 Platform; project gốc đã được sao lưu và gỡ khỏi GitLab.
 
 Lịch sử commit của source được tách bằng `git subtree split`, không reset hoặc ghi đè lịch sử repository gốc.
 
 ## Clone cả hai repository
 
 ```powershell
-git clone https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/be/backend.git
-git clone https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/fe/frontend.git
+git clone https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/be.git BE
+git clone https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/fe.git FE
 ```
 
-Giữ tên thư mục `backend` và `frontend` nằm cạnh nhau nếu dùng Compose tích hợp:
+Giữ tên thư mục `BE` và `FE` nằm cạnh nhau nếu dùng Compose tích hợp:
 
 ```text
 workspace/
-  backend/   pom.xml, src/, Dockerfile, compose.yml
-  frontend/  package.json, src/, public/, Dockerfile, deploy/
+  BE/   pom.xml, src/, Dockerfile, compose.yml
+  FE/  package.json, src/, public/, Dockerfile, deploy/
 ```
 
 ## Chạy local
 
-Cần Node 22.12+. Chạy backend ở localhost:8080 trước. Từ thư mục `frontend`:
+Cần Node 22.12+. Chạy backend ở localhost:8080 trước. Từ thư mục `FE`:
 
 ```powershell
 Copy-Item .env.example .env.local
@@ -61,7 +61,7 @@ npm audit --omit=dev --audit-level=high
 
 Chỉnh `deploy/config.js` theo identity provider và domain thật. OIDC Authorization Code + PKCE dùng public client, không có client secret. Cấu hình redirect URI `https://<domain>/auth/callback`, logout URI `https://<domain>` và audience/scope tương ứng với backend.
 
-Build image riêng bằng `docker build -t group04-frontend .`, hoặc chạy Compose tích hợp từ `../backend` theo [production runbook](docs/production.md). Nginx phục vụ SPA và proxy `/api/` sang service Docker tên `backend`. Image cần chạy cùng mạng Docker với service này; Compose backend đã cấu hình điều đó.
+Build image riêng bằng `docker build -t group04-frontend .`, hoặc chạy Compose tích hợp từ `../BE` theo [production runbook](docs/production.md). Nginx phục vụ SPA và proxy `/api/` sang service Docker tên `BE`. Image cần chạy cùng mạng Docker với service này; Compose backend đã cấu hình điều đó.
 
 Chỉ dùng public settings trong config.js; không đưa token hoặc password vào file này. GitLab CI chạy npm ci/lint/test/build/audit; container publish là manual và cần runner/registry.
 

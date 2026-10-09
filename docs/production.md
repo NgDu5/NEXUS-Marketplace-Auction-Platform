@@ -1,13 +1,13 @@
 # Bố trí sau khi tách repository
 
-Clone backend và frontend cạnh nhau như README. `compose.yml` nằm ở repository backend: backend build context `.`, web build context `../frontend`, public config mount từ `../frontend/deploy/config.js`. Cấu hình `.env` ở backend. Frontend repository sở hữu Nginx và public OIDC config. Chạy lệnh Docker Compose trong thư mục backend.
+Clone backend và frontend cạnh nhau như README. `compose.yml` nằm ở repository backend: backend build context `.`, web build context `../FE`, public config mount từ `../FE/deploy/config.js`. Cấu hình `.env` ở backend. Frontend repository sở hữu Nginx và public OIDC config. Chạy lệnh Docker Compose trong thư mục backend.
 
 # Triển khai production
 
 Đây là nền tảng scaffold có kiểm thử, không phải chứng nhận sẵn sàng production cho mọi nghiệp vụ.
 
 1. Thiết lập OIDC provider; public SPA client `group04-web`, Authorization Code + PKCE S256, redirect URI `https://<domain>/auth/callback`, logout URI `https://<domain>`. Cho phép CORS từ chính domain này ở identity provider. Access token phải có audience `group04-api` và scope `projects.write` cho người được quyền ghi.
-2. Copy `.env.example` thành `.env`; thay password, issuer, audience, domain. Chỉnh `../frontend/deploy/config.js` từ repository backend tương ứng. File này chỉ chứa public config. Không commit `.env`.
+2. Copy `.env.example` thành `.env`; thay password, issuer, audience, domain. Chỉnh `../FE/deploy/config.js` từ repository backend tương ứng. File này chỉ chứa public config. Không commit `.env`.
 3. Chạy `docker compose config` rồi `docker compose up --build -d`. Chỉ web bind loopback 8088; DB/backend/management không publish ra host.
 4. Dùng reverse proxy/ingress trên host để terminate TLS vào localhost:8088; cấu hình DNS, HTTPS, HSTS, CSP (bao gồm identity provider), rate limiting, giới hạn request và timeout theo hệ thống thực tế. Không dùng dev profile.
 5. Dùng secret manager hoặc secret injection phù hợp môi trường triển khai; biến môi trường trong Compose là giao diện cấu hình mẫu. Hạn chế quyền đọc Docker trên host.
