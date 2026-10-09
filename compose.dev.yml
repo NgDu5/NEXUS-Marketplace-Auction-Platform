@@ -1,0 +1,17 @@
+name: group04-dev
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: group04
+      POSTGRES_USER: group04
+      POSTGRES_PASSWORD: group04-local-only
+    ports: ['127.0.0.1:5432:5432']
+    volumes: [postgres-dev:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U group04 -d group04']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  postgres-dev:
