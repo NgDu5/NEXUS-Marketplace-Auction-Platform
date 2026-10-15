@@ -1,41 +1,29 @@
 package com.group04.platform.platform.internal;
 
-import org.springframework.context.annotation.*;
-import org.springframework.core.env.Environment;
-import org.springframework.core.env.Profiles;
-import org.springframework.http.HttpMethod;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
-import static org.springframework.security.config.Customizer.withDefaults;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
+/** Identity authentication and resource permissions must be implemented before exposing business endpoints. */
 @Configuration(proxyBeanMethods = false)
+@EnableMethodSecurity
 class SecurityConfiguration {
     @Bean
-    @Profile("!dev")
-    SecurityFilterChain productionSecurity(HttpSecurity http) throws Exception {
-        return base(http).authorizeHttpRequests(auth -> auth
-                .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
-                .requestMatchers("/api/**").hasAuthority("SCOPE_projects.write")
-                .anyRequest().denyAll())
-                .oauth2ResourceServer(oauth -> oauth.jwt(withDefaults())).build();
+    UserDetailsService noScaffoldLogin() {
+        return username -> { throw new UsernameNotFoundException("Identity is not implemented"); };
     }
 
     @Bean
-    @Profile("dev")
-    SecurityFilterChain developmentSecurity(HttpSecurity http, Environment environment) throws Exception {
-        if (environment.acceptsProfiles(Profiles.of("prod"))) {
-            throw new IllegalStateException("Do not combine dev and prod profiles");
-        }
-        return base(http).authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/**", "/actuator/health", "/actuator/health/**").permitAll()
-                .anyRequest().denyAll()).build();
-    }
-
-    private HttpSecurity base(HttpSecurity http) throws Exception {
-        // Only bearer tokens are accepted in production; no cookie/session authentication.
+    SecurityFilterChain security(HttpSecurity http) throws Exception {
         return http.csrf(csrf -> csrf.disable())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                    .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                    .anyRequest().denyAll()).build();
     }
 }

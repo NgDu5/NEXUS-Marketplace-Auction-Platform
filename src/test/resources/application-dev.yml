@@ -1,4 +1,0 @@
-spring:
-  datasource:
-    username: ${TEST_DB_USERNAME:sa}
-    password: ${TEST_DB_PASSWORD:}

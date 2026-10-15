@@ -18,15 +18,15 @@ class ApiExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     @ExceptionHandler(NoSuchElementException.class)
-    ProblemDetail notFound() { return problem(HttpStatus.NOT_FOUND, "Resource not found"); }
+    ProblemDetail notFound() { return problem(HttpStatus.NOT_FOUND, "Không tìm thấy dữ liệu."); }
 
     @ExceptionHandler({IllegalArgumentException.class, MethodArgumentNotValidException.class,
         ConstraintViolationException.class, HttpMessageNotReadableException.class,
         MethodArgumentTypeMismatchException.class, HandlerMethodValidationException.class})
-    ProblemDetail invalid() { return problem(HttpStatus.BAD_REQUEST, "Request validation failed"); }
+    ProblemDetail invalid() { return problem(HttpStatus.BAD_REQUEST, "Dữ liệu yêu cầu không hợp lệ."); }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
-    ProblemDetail conflict() { return problem(HttpStatus.CONFLICT, "Resource changed; reload and retry"); }
+    ProblemDetail conflict() { return problem(HttpStatus.CONFLICT, "Dữ liệu đã thay đổi. Vui lòng tải lại và thử lại."); }
 
     @ExceptionHandler(Exception.class)
     ProblemDetail unexpected(Exception exception) {
@@ -35,7 +35,7 @@ class ApiExceptionHandler {
             return response.getBody();
         }
         log.error("Unhandled API failure", exception);
-        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected server error");
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Có lỗi hệ thống. Vui lòng thử lại sau.");
     }
 
     private ProblemDetail problem(HttpStatus status, String detail) {

@@ -1,13 +1,14 @@
 spring:
   datasource:
-    url: ${TEST_DB_URL:jdbc:h2:mem:group04;MODE=PostgreSQL;DB_CLOSE_DELAY=-1}
+    url: ${TEST_DB_URL:jdbc:h2:mem:nexus_scaffold;MODE=PostgreSQL;DB_CLOSE_DELAY=-1}
     username: ${TEST_DB_USERNAME:sa}
     password: ${TEST_DB_PASSWORD:}
-  jpa:
-    hibernate:
-      ddl-auto: validate
   flyway:
     enabled: true
-  mvc:
-    problemdetails:
-      enabled: true
+    default-schema: platform
+    schemas: platform
+server:
+  port: 0
+management:
+  server:
+    port: 0

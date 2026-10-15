@@ -1,73 +1,50 @@
-# BE — Spring Boot
+# Nexus Backend
 
-Spring Boot 4.1 + Java 21, **modular monolith** được kiểm tra ranh giới bằng Spring Modulith. Tách repository frontend không làm backend thành microservices.
+Khung Spring Boot 4.1.1 / Java 21+ / Maven 3.9+ cho SRS Nexus v2. Một modular monolith với PostgreSQL 18 và Spring Modulith. Main chỉ có scaffold; chức năng demo tham khảo ở feature/nexus-private-demo.
+
+## Clone
+
+```sh
+git clone https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/be.git be
+git clone https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/fe.git fe
+```
+
+Hai repo nằm cạnh nhau, mỗi repo commit/push riêng. Không cần công cụ hoặc thư mục handoff bên ngoài.
+
+## Chạy local trên Windows
+
+Cài JDK 21+, Maven 3.9+, Docker Engine. Từ thư mục be:
+
+```powershell
+Copy-Item .env.example .env
+docker compose -f compose.dev.yml up -d --wait
+./scripts/dev.ps1
+```
+
+Chỉ copy .env lần đầu; không ghi đè cấu hình riêng đã có. Script đọc các biến được cho phép từ .env và chạy Maven trong terminal hiện tại; Ctrl+C để dừng. Spring Boot không tự đọc .env nếu chạy Maven trực tiếp. Trên macOS/Linux, export DB_URL/DB_USERNAME/DB_PASSWORD từ cấu hình local và SPRING_PROFILES_ACTIVE=dev rồi mvn spring-boot:run.
+
+DB local: 127.0.0.1:55432/nexus, account nexus_dev, mật khẩu local mẫu trong .env.example. Dùng database mới; xem [migration](docs/migration.md) nếu từng chạy sample hoặc demo. Nếu cổng 55432 đã dùng, chỉnh port Compose và DB_URL cùng nhau. Docker volume chỉ dành scaffold, không tự xóa khi dừng.
+
+Backend ở 127.0.0.1:8080, health/readiness ở 127.0.0.1:8081/actuator/health/readiness. API nghiệp vụ hiện bị deny; chưa có tài khoản demo hay cơ chế đăng nhập. Khung không bỏ auth trong dev.
 
 ## Cấu trúc
 
 ```text
 src/main/java/com/group04/platform/
-  projects/   API công khai; internal/domain, application, infrastructure, web
-  reporting/  Chỉ gọi facade Projects của module projects
-  platform/   Security, errors, request IDs
-src/main/resources/  Profiles và Flyway migrations
-src/test/            Domain, architecture, API, security tests
-docs/                Architecture, API contract, deployment runbook
+  identity/       Tài khoản, Seller, uy tín
+  catalog/        Hàng hóa, SKU, kiểm duyệt
+  commerce/       Giỏ, đơn, payment, case/refund, finance/payout
+  auction/        Phiên, bid, settlement
+  fulfillment/    Tồn, reservation, vận chuyển
+  notification/   In-app và các kênh gửi
+  platform/       HTTP, audit/job/idempotency và hạ tầng chung
+src/main/resources/db/migration/   Flyway, schema theo module
+src/test/                         Kiểm tra boundary và bootstrap
+docs/                             Kiến trúc, contract, ownership, SRS
+.gitlab/                          Template issue và Merge Request
+scripts/dev.ps1                   Chạy local với .env
 ```
 
-## Repository
+Package gốc module là API công khai; internal/{web,application,domain,infrastructure} chứa implementation. Không tạo endpoint/repository giả. Chạy mvn -B verify trước khi mở MR.
 
-- Backend: https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/be
-- Frontend: https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/fe
-- Source được tách từ Group04 Platform; project gốc đã được sao lưu và gỡ khỏi GitLab.
-
-Lịch sử commit của source được tách bằng `git subtree split`, không reset hoặc ghi đè lịch sử repository gốc.
-
-## Clone cả hai repository
-
-```powershell
-git clone https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/be.git BE
-git clone https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/fe.git FE
-```
-
-Giữ tên thư mục `BE` và `FE` nằm cạnh nhau nếu dùng Compose tích hợp:
-
-```text
-workspace/
-  BE/   pom.xml, src/, Dockerfile, compose.yml
-  FE/  package.json, src/, public/, Dockerfile, deploy/
-```
-
-## Chạy local
-
-Cần JDK 21+, Maven 3.9+ và Docker Engine để chạy PostgreSQL local. Từ thư mục `BE`:
-
-```powershell
-docker compose -f compose.dev.yml up -d --wait
-$env:SPRING_PROFILES_ACTIVE='dev'
-mvn spring-boot:run
-```
-
-API: http://localhost:8080/api/v1. Profile dev không yêu cầu auth, chỉ dùng local. PostgreSQL bind loopback. Frontend Vite proxy sang cổng 8080.
-
-## Kiểm thử
-
-```powershell
-mvn verify
-```
-
-5 tests kiểm tra domain, kiến trúc module, REST và quyền đọc/ghi. Local dùng H2 PostgreSQL compatibility; GitLab CI dùng PostgreSQL thật với TEST_DB_URL/TEST_DB_USERNAME/TEST_DB_PASSWORD. CI container publish là manual và cần runner/registry hoạt động.
-
-## Production
-
-Copy `.env.example` thành `.env`, cấu hình OIDC/JWT và password DB, rồi cấu hình public OIDC settings trong `../FE/deploy/config.js`. Từ thư mục `BE`:
-
-```powershell
-docker compose config
-docker compose up --build -d
-```
-
-Compose build backend tại `.` và frontend tại `../FE`; DB/backend không publish ra host, chỉ web bind localhost:8088. Dùng HTTPS ingress thật. Production API mặc định yêu cầu JWT, issuer/audience đúng; API ghi cần scope `projects.write`.
-
-Chi tiết: [kiến trúc](docs/architecture.md), [API](docs/api.md), [production](docs/production.md), [xác minh](docs/verification.md).
-
-Phát triển qua branch `feat/...` và Merge Request về `main`. Không commit `.env`, token, private key hoặc `target/`.
+Đọc [làm việc nhóm](CONTRIBUTING.md), [phân chia module](docs/ownership.md), [kiến trúc](docs/architecture.md), [contract](docs/api.md), [kiểm tra](docs/verification.md), [trạng thái triển khai](docs/production.md) và [SRS nguồn](docs/requirements/README.md).

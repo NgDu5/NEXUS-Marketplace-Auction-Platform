@@ -1,11 +1,19 @@
-# Tách backend vào nhóm BE
+# Tham khảo demo và chuyển đổi dữ liệu
 
-- Repository mới: `hcm26_cpl_js_java_04/group-04/be`.
-- Source: thư mục `backend/` tại commit `84bc47fcf1a769b9c118ad3e76db95ef73ebf604` của repository `group-04/platform`.
-- Lịch sử riêng được tạo bằng `git subtree split --prefix=backend`; commit gốc của phần backend: `896e06dee6f40de08930eeac02dc7ec6e8e3f0f9`.
-- `pom.xml`, `src/`, Dockerfile được đưa lên gốc repository. Package Java và module nghiệp vụ giữ nguyên.
-- Bổ sung README, docs, .gitignore, .gitattributes, CI riêng cho backend và Compose dùng frontend ở thư mục bên cạnh.
-- Kiểm tra sau khi tách: Maven verify đạt 5 tests; cả hai Compose config hợp lệ; YAML và đường dẫn GitLab CI hợp lệ.
-- Backend vẫn là modular monolith. Repository frontend riêng không thay đổi ranh giới module trong Java.
+feature/nexus-private-demo được giữ để tham khảo, không merge toàn bộ vào khung main. Tại checkout riêng có thể git fetch origin rồi git show origin/feature/nexus-private-demo:<duong-dan> để đọc một file. Không checkout đè cả src hoặc cherry-pick toàn bộ demo mà chưa đối chiếu yêu cầu.
 
-Repository gốc giữ lịch sử và Merge Request cũ để đối chiếu; phát triển backend mới tại repo BE này.
+| Demo | Đích SRS v2 trên main |
+| --- | --- |
+| identity | identity, hoàn thiện auth/RBAC theo SRS |
+| catalog | catalog, bổ sung revision/SKU/moderation |
+| orders + payments | commerce |
+| auctions | auction |
+| inventory + fulfillment | fulfillment |
+| operations/Jobs | platform cho job/audit; notification cho thông báo |
+| public.* và DB21 | schema theo module; thiết kế migration có review |
+
+Demo chỉ là một phần nghiệp vụ; payment simulator không chứng minh có VNPAY Sandbox, DELIVERED không tự đồng nghĩa Buyer confirmed/COMPLETED theo SRS v2. Các phần case/refund/payout/notification/outbox cần thiết kế và kiểm thử theo baseline.
+
+Khung bỏ migration V1__projects.sql của sample và thay bằng V1 tạo schema Nexus. Chỉ dùng database nexus mới, rỗng. Database sample đã có Flyway V1 hoặc private-demo DB21 không được trỏ vào khung này: checksum/lịch sử khác nhau. Không xóa volume, không flyway clean/repair và không baseline tự động để che lỗi. Nếu cần giữ dữ liệu cũ, phải có kế hoạch export/transform/import riêng và thử trên bản sao.
+
+Migration mới dùng V<UTC yyyyMMddHHmmss>__<module>_<description>.sql, chỉ ghi schema mình. Flyway history nằm ở platform. Local scaffold dùng một account để bootstrap; trước khi triển khai thật phải tách migration owner/runtime role và cấp quyền tối thiểu theo schema. Chưa có kế hoạch nâng cấp production hoặc dữ liệu nghiệp vụ được chuyển tự động.

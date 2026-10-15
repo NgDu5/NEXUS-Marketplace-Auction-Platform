@@ -1,7 +1,4 @@
+# Production credentials must be supplied explicitly. Deployment is not configured.
 spring:
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${OIDC_ISSUER_URI}
-          audiences: ${OIDC_AUDIENCE}
+  datasource:
+    password: ${DB_PASSWORD}
