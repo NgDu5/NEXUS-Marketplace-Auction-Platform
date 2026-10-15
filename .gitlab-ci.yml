@@ -1,5 +1,10 @@
-stages: [verify, package]
-
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+stages: [verify]
 frontend-verify:
   stage: verify
   image: node:24-alpine
@@ -10,24 +15,8 @@ frontend-verify:
   script:
     - npm ci --cache .npm --prefer-offline
     - npm run lint
+    - npm run typecheck
     - npm test
     - npm run build
-    - npm audit --omit=dev --audit-level=high
   artifacts:
     paths: [dist/]
-
-
-container-package:
-  stage: package
-  image: docker:29-cli
-  services: [docker:29-dind]
-  variables:
-    DOCKER_HOST: tcp://docker:2376
-    DOCKER_TLS_CERTDIR: /certs
-  rules:
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_REGISTRY'
-      when: manual
-  script:
-    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
-    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" .
-    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"

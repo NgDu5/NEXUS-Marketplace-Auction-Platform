@@ -1,68 +1,43 @@
-# FE — React
+# Nexus Frontend
 
-React 19 + TypeScript strict + Vite + TanStack Query. Module quản lý dự án kết nối REST API của Group04 Backend, có tạo/cập nhật trạng thái và loading/error/empty states.
+Khung React 19 / TypeScript / Vite / TanStack Query theo module của SRS Nexus v2. Main chỉ có trang chờ phát triển; không đưa chức năng demo lên main. Có thể đọc feature/nexus-private-demo để tham khảo từng phần.
+
+## Chạy local
+
+Cần Node >=22.12 (khuyến nghị Node 24 như CI). Clone repository, chạy từ thư mục fe:
+
+```sh
+npm ci
+```
+
+Copy .env.example thành .env lần đầu (PowerShell: Copy-Item .env.example .env), sau đó npm run dev. Vite ở http://127.0.0.1:5173, proxy /api đến backend 8080; VITE_API_TARGET đổi upstream khi cần. Chỉ cấu hình public trong VITE_*, không lưu secret. FE chạy được độc lập; backend chưa có API nghiệp vụ.
 
 ## Cấu trúc
 
 ```text
-src/app/                 Khởi tạo ứng dụng và OIDC
-src/features/projects/   UI và API theo nghiệp vụ
-src/shared/              Runtime config, auth, HTTP client
-src/test/                Test setup
-public/config.js         Public config mặc định
-deploy/                  Nginx, security headers, production runtime config
+src/app/                    Bootstrap, danh sách route dự kiến
+src/features/
+  identity/                 Tài khoản và uy tín
+  catalog/                  Hàng hóa, kiểm duyệt
+  commerce/                 Giỏ/checkout/đơn/payment/case/refund/finance
+  auction/                  Phiên và bid
+  fulfillment/              Tồn và vận chuyển
+  notification/             Thông báo
+src/shared/{api,hooks,lib,ui}  Thành phần dùng chung
+src/test/                   Vitest setup
+docs/                       Kiến trúc, contract, ownership
+.gitlab/                    Template issue và MR
 ```
 
-## Repository
+Khi triển khai feature, thêm types.ts, api.ts (query keys/options), hooks, components, pages và index.ts public export. Không import internal file của feature khác. Route hiện mới là kế hoạch, chưa liên kết tới màn hình nghiệp vụ.
 
-- Backend: https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/be
-- Frontend: https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/fe
-- Source được tách từ Group04 Platform; project gốc đã được sao lưu và gỡ khỏi GitLab.
+## Kiểm tra và phối hợp
 
-Lịch sử commit của source được tách bằng `git subtree split`, không reset hoặc ghi đè lịch sử repository gốc.
-
-## Clone cả hai repository
-
-```powershell
-git clone https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/be.git BE
-git clone https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/fe.git FE
-```
-
-Giữ tên thư mục `BE` và `FE` nằm cạnh nhau nếu dùng Compose tích hợp:
-
-```text
-workspace/
-  BE/   pom.xml, src/, Dockerfile, compose.yml
-  FE/  package.json, src/, public/, Dockerfile, deploy/
-```
-
-## Chạy local
-
-Cần Node 22.12+. Chạy backend ở localhost:8080 trước. Từ thư mục `FE`:
-
-```powershell
-Copy-Item .env.example .env.local
-npm ci
-npm run dev
-```
-
-Mở http://localhost:5173. Vite proxy `/api` sang backend; không cần CORS toàn cục. Development auth bypass chỉ dùng trong Vite dev mode và backend profile dev.
-
-## Kiểm tra
-
-```powershell
+```sh
 npm run lint
+npm run typecheck
 npm test
 npm run build
-npm audit --omit=dev --audit-level=high
 ```
 
-## Production
-
-Chỉnh `deploy/config.js` theo identity provider và domain thật. OIDC Authorization Code + PKCE dùng public client, không có client secret. Cấu hình redirect URI `https://<domain>/auth/callback`, logout URI `https://<domain>` và audience/scope tương ứng với backend.
-
-Build image riêng bằng `docker build -t group04-frontend .`, hoặc chạy Compose tích hợp từ `../BE` theo [production runbook](docs/production.md). Nginx phục vụ SPA và proxy `/api/` sang service Docker tên `BE`. Image cần chạy cùng mạng Docker với service này; Compose backend đã cấu hình điều đó.
-
-Chỉ dùng public settings trong config.js; không đưa token hoặc password vào file này. GitLab CI chạy npm ci/lint/test/build/audit; container publish là manual và cần runner/registry.
-
-Chi tiết: [API contract](docs/api.md), [kiến trúc](docs/architecture.md), [production](docs/production.md), [xác minh](docs/verification.md).
+Scaffold chưa có test nghiệp vụ; Vitest được cấu hình cho phép chưa có test. npm ci sau khi pull lockfile mới. Mỗi feature làm trên branch riêng và MR về main. Đọc [quy trình Git](CONTRIBUTING.md), [ownership](docs/ownership.md), [kiến trúc](docs/architecture.md), [API](docs/api.md) và [tham khảo demo](docs/migration.md). SRS v1/v2 được lưu ở docs/requirements của [backend repository](https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/be/-/tree/main/docs/requirements).

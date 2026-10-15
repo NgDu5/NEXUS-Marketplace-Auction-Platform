@@ -1,35 +1,23 @@
-# Modular monolith
+# Kiến trúc Nexus
 
-Một tiến trình Spring Boot, một PostgreSQL, các module được cô lập bằng package và Spring Modulith.
+Baseline tổ chức theo SRS-Nexus-v2.0, đặc biệt mục 12. SRS v1 dùng đối chiếu; khi khác nhau, v2 là căn cứ triển khai. Main là khung dự án, chưa có luồng mua hàng/đấu giá chạy thật.
 
-```text
-React (feature projects) -> REST /api/v1 -> projects.internal.web
-                                         -> application -> domain / infrastructure
-reporting.internal --------------------> projects.Projects (public facade)
-platform.internal: HTTP security, errors, correlation IDs
-```
+Backend là một Spring Boot modular monolith, một PostgreSQL database nexus với schema identity, catalog, commerce, auction, fulfillment, notification, platform. Không tách microservice, không yêu cầu RabbitMQ/Kafka. Web và worker sau này có thể cùng codebase/release.
 
-- `projects`: sở hữu schema `projects`, entity, repository, transaction và use case.
-- `reporting`: chỉ dùng interface công khai `Projects`; không truy cập entity/repository/schema của projects.
-- `platform`: hạ tầng HTTP; không phụ thuộc module nghiệp vụ.
-- Gốc mỗi module là API công khai. Mọi implementation nằm trong `internal`.
-- `ArchitectureTest` chạy `ApplicationModules.verify()`: cấm vòng phụ thuộc, cấm truy cập internal, kiểm tra allowlist dependency.
-- Không tạo các module rỗng users/orders/payments trước khi có yêu cầu nghiệp vụ.
-- Tạo schema riêng cho module mới. Không cross-module SQL join hoặc JPA relationship. Dùng facade hoặc event khi có use case thực sự.
-- Service là transaction boundary; DTO tách entity; `open-in-view=false`.
-- API GET dùng page/size giới hạn tối đa 100. PUT yêu cầu `version` để phát hiện ghi đè đồng thời, trả 409.
-- Dữ liệu mẫu dùng chung trong một workspace. Đây chưa phải mô hình multi-tenant hoặc phân quyền theo từng project.
+Mỗi module có package API công khai ở gốc; implementation trong internal/web, internal/application, internal/domain, internal/infrastructure. Controller chỉ xử lý HTTP; application service quản lý use case, transaction, quyền và ownership; persistence chỉ ghi schema module mình. Module khác chỉ gọi contract công khai hoặc event được review. Không import repository/entity internal của module khác. Spring Modulith verify kiểm tra dependency và vòng gọi; allowlist ban đầu chỉ cho dùng platform. Platform không phụ thuộc module nghiệp vụ.
 
-Frontend tổ chức theo `app`, `features/<business-feature>`, `shared`, `test`. TypeScript strict, TanStack Query quản lý cache và invalidation theo query key, API client có timeout và loading/error/empty states.
+Frontend có src/app (bootstrap, đăng ký route), src/features/<module> (api/types/hooks/components/pages khi triển khai), src/shared/{api,hooks,lib,ui}, src/test. TanStack Query đã có provider; tạo query keys và invalidate ở feature tương ứng. Không đặt nghiệp vụ vào shared. Feature chỉ dùng public export index.ts của feature khác.
 
-## Authentication
+## Quy ước nghiệp vụ khi bổ sung code
 
-Production mặc định dùng OAuth2 Resource Server JWT: kiểm tra signature, issuer, expiration và audience. GET API yêu cầu login; các request ghi yêu cầu scope `projects.write`. Mọi endpoint khác bị từ chối. Actuator health chạy ở cổng nội bộ 8081; metrics chưa được expose công khai và bị deny cho đến khi có cơ chế xác thực quản trị riêng.
+- API version /api/v1; DTO tách persistence; validate input và trả lỗi tiếng Việt với request ID.
+- Tiền số nguyên VND; không float/double; thời điểm lưu UTC, hiển thị Asia/Ho_Chi_Minh.
+- Backend kiểm tra quyền, ownership, assignment và xung đột lợi ích; route guard frontend chỉ phục vụ UX.
+- Giao dịch tiền/tồn cần idempotency, transaction/locking phù hợp và test cạnh tranh.
+- Snapshot đơn/chính sách bất biến. Migrations append-only; không đổi migration đã chạy ở database chung.
+- Outbox cùng transaction nghiệp vụ; job bền vững, lease/retry/dedup/DLQ; không giả thành công nếu chỉ ghi event.
+- VNPAY Sandbox phải được triển khai và nghiệm thu riêng; carrier, refund/payout demo có nhãn mô phỏng theo SRS.
 
-React dùng OIDC Authorization Code + PKCE, không có client secret. Token ở sessionStorage (không localStorage); cần kiểm soát XSS, cấu hình CSP theo issuer và tổ chức ở HTTPS ingress. Không bật silent renewal; token hết hạn yêu cầu đăng nhập lại.
+## Trạng thái hiện tại
 
-`dev` bỏ authentication để phát triển local, chỉ bật bằng explicit profile. Không ghép `dev,prod`. Dev frontend bypass chỉ có tác dụng khi Vite ở dev mode.
-
-## Repository layout
-
-Backend và frontend đã tách thành hai repository trong các subgroup BE/FE. Backend vẫn là một modular monolith với một PostgreSQL. Các đường dẫn package/module Java và feature React giữ nguyên bên trong từng repository.
+Đã có boundary module, schema rỗng, health/readiness, request ID và error handler dùng chung. Mọi business endpoint đang bị deny trong cả dev/prod cho tới khi Identity được implement và có kiểm thử. Không có auth bypass, tài khoản seed, bảng nghiệp vụ, provider adapter hoặc worker thật. CI và smoke test xác minh scaffold; không chứng minh hoàn thành SRS hoặc sẵn sàng production.
