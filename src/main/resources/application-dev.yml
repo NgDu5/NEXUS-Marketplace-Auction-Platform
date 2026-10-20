@@ -1,4 +1,6 @@
-# Local development still denies business APIs until Identity is implemented.
+# Local development profile configuration
 spring:
   datasource:
     password: ${DB_PASSWORD:nexus-local-only}
+  flyway:
+    locations: classpath:db/migration,classpath:db/dev
