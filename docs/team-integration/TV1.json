@@ -1,0 +1,34 @@
+{
+  "member": "TV1",
+  "state": "validated",
+  "scope": "framework: API errors, validation and FE transport",
+  "requires_local_verification": false,
+  "kit_id": "nexus-identity-offline-v1",
+  "local_checks": [
+    {
+      "command": "npm.cmd ci",
+      "repo": "FE",
+      "result": "PASS"
+    },
+    {
+      "command": "npm.cmd run lint",
+      "repo": "FE",
+      "result": "PASS"
+    },
+    {
+      "command": "npm.cmd run typecheck",
+      "repo": "FE",
+      "result": "PASS"
+    },
+    {
+      "command": "npm.cmd run test",
+      "repo": "FE",
+      "result": "PASS"
+    },
+    {
+      "command": "npm.cmd run build",
+      "repo": "FE",
+      "result": "PASS"
+    }
+  ]
+}
