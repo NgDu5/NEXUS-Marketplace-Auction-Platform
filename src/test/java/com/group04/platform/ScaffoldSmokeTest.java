@@ -24,6 +24,6 @@ class ScaffoldSmokeTest {
         var health = client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + managementPort + "/actuator/health/readiness")).GET().build(), HttpResponse.BodyHandlers.ofString());
         assertThat(health.statusCode()).isEqualTo(200);
         var api = client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/v1/orders")).GET().build(), HttpResponse.BodyHandlers.ofString());
-        assertThat(api.statusCode()).isEqualTo(403);
+        assertThat(api.statusCode()).isEqualTo(401);
     }
 }
