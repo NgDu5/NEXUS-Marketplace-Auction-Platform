@@ -8,11 +8,14 @@ import com.group04.platform.identity.internal.dto.AuthResponses.Registered;
 import com.group04.platform.identity.internal.dto.AuthResponses.Session;
 import com.group04.platform.identity.internal.dto.LoginRequest;
 import com.group04.platform.identity.internal.dto.ProfileUpdateRequest;
+import com.group04.platform.identity.internal.dto.RegisterRequest;
+import com.group04.platform.identity.internal.repository.AccountAuditRepository;
 import com.group04.platform.identity.internal.repository.AuthSessionRepository;
 import com.group04.platform.identity.internal.repository.UserRepository;
 import com.group04.platform.platform.Failure;
 import com.group04.platform.platform.Access;
 import com.group04.platform.platform.Hashing;
+import com.group04.platform.platform.Payload;
 import com.group04.platform.platform.RequestValidator;
 import java.security.SecureRandom;
 import java.util.Base64;
@@ -34,10 +37,35 @@ public class AccountService {
     private final SecureRandom random = new SecureRandom();
     private final String unknownAccountHash;
     private final AuthThrottle throttle;
+    private final SellerApplicationService sellers;
+    private final AccountAuditRepository audit;
 
-    AccountService(UserRepository users, AuthSessionRepository sessions, Access access, RequestValidator validator, PasswordEncoder passwords, AuthThrottle throttle) {
-        this.users = users; this.sessions = sessions; this.access = access; this.validator = validator; this.passwords = passwords; this.throttle = throttle;
+    AccountService(UserRepository users, AuthSessionRepository sessions, Access access, RequestValidator validator, PasswordEncoder passwords, AuthThrottle throttle, SellerApplicationService sellers, AccountAuditRepository audit) {
+        this.users = users; this.sessions = sessions; this.access = access; this.validator = validator; this.passwords = passwords; this.throttle = throttle; this.sellers = sellers; this.audit = audit;
         this.unknownAccountHash = passwords.encode(UUID.randomUUID().toString());
+    }
+
+    /**
+     * Creates a BUYER (default) or a SELLER account (which carries its seller application, in the same transaction, and stays unapproved). The raw body is inspected first: callers may never
+     * name a role or a status for themselves; the only choice they have is `accountType`, which the server restricts to BUYER or SELLER.
+     */
+    @Transactional
+    public Registered register(Payload body) {
+        throttle.guardRegister();
+        var raw = body.raw();
+        if (raw.containsKey("roles") || raw.containsKey("role") || raw.containsKey("status")) throw Failure.invalid("Không được tự cấp vai trò hoặc trạng thái.");
+        RegisterRequest req = body.as(RegisterRequest.class);
+        validator.check(req);
+        String type = req.accountType() == null ? "BUYER" : req.accountType();
+        if (type.equals("SELLER") && req.application() == null) throw Failure.invalid("Đăng ký bán hàng cần thông tin hồ sơ người bán.");
+        if (type.equals("BUYER") && req.application() != null) throw Failure.invalid("Tài khoản mua hàng không có hồ sơ bán hàng.");
+        UUID id = users.insert(req.email().toLowerCase(Locale.ROOT), req.fullName(), req.phone(), passwords.encode(req.password()), null, type);
+        audit.record(id, id, "USER.REGISTER", type + " account provisioned");
+        if (type.equals("SELLER")) {
+            sellers.createFor(id, req.application());
+            return new Registered(id, "Đã tạo tài khoản Người bán và gửi hồ sơ. Bạn đăng nhập được ngay để theo dõi hồ sơ; chỉ bán hàng được sau khi nhân viên duyệt.");
+        }
+        return new Registered(id, "Đã tạo tài khoản Người mua. Vui lòng đăng nhập.");
     }
 
     /**

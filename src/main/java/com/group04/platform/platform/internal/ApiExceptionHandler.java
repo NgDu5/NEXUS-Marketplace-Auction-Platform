@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.*;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -27,6 +28,13 @@ class ApiExceptionHandler {
 
     @ExceptionHandler(NoSuchElementException.class)
     ProblemDetail notFound() { return problem(HttpStatus.NOT_FOUND, "Không tìm thấy dữ liệu."); }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ProblemDetail integrityConflict() {
+        ProblemDetail detail = problem(HttpStatus.CONFLICT, "Dữ liệu đã tồn tại hoặc xung đột ràng buộc.");
+        detail.setProperty("code", "DATA_CONFLICT");
+        return detail;
+    }
 
     @ExceptionHandler({IllegalArgumentException.class, MethodArgumentNotValidException.class,
         ConstraintViolationException.class, HttpMessageNotReadableException.class,
