@@ -1,0 +1,13 @@
+{
+  "member": "THAI",
+  "state": "validated",
+  "scope": "account list and single-role administration; separate seller-review integration repair",
+  "requires_local_verification": false,
+  "kit_id": "nexus-identity-offline-v1",
+  "main_base": "6e172bff560922bd683db82ab1e3b40b0233e7a9",
+  "local_checks": [
+    { "repo": "BE", "command": "mvn -o -B verify", "result": "PASS", "tests": 29, "database": "fresh isolated PostgreSQL 18, migrations only" }
+  ],
+  "not_run": ["GitLab pipeline for these commits", "combined FE/BE browser E2E", "team UAT"],
+  "provenance": "Prepared and tested with AI assistance; commits use the GitLab email confirmed by Thai. Prior members' commits are preserved."
+}

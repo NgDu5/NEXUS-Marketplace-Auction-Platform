@@ -42,5 +42,7 @@ public final class AuthResponses {
 
     public record RoleAssigned(UUID id, String role) {}
 
+    public record AssignableRole(String code, String name) {}
+
     public record StatusChanged(UUID id, String status) {}
 }
