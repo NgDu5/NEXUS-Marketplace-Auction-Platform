@@ -1,0 +1,6 @@
+{
+  "member": "TV3",
+  "state": "validated",
+  "scope": "login/logout/session authentication; no business feature endpoints",
+  "requires_local_verification": false
+}
