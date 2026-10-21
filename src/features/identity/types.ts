@@ -49,6 +49,7 @@ export type PermissionCode =
   | 'PRODUCT.VIEW'
   | 'PROFILE.UPDATE'
   | 'PROFILE.VIEW'
+  | 'WALLET.VIEW'
   | 'REFUND.APPROVE'
   | 'REFUND.REQUEST'
   | 'ROLE.CREATE'
@@ -79,6 +80,28 @@ export interface UserProfile {
   permissions: PermissionCode[];
   createdAt: string;
   updatedAt: string;
+}
+
+/** TV3 response shape from GET /api/v1/me. The server uses snake_case JSON. */
+export interface Profile {
+  id: string;
+  email: string;
+  full_name: string;
+  phone: string;
+  delivery_address?: string | null;
+  status: UserStatus;
+  version: number;
+  role: Role;
+  seller_approved: boolean;
+  permissions: string[];
+}
+
+/** Opaque bearer session response from POST /api/v1/auth/login. */
+export interface LoginResult {
+  token: string;
+  sessionId: string;
+  expiresAt: string;
+  credentialMode: 'OPAQUE_BEARER_SESSION';
 }
 
 export interface AuthSession {
