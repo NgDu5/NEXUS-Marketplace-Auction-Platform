@@ -10,6 +10,7 @@ import com.group04.platform.identity.internal.dto.AuthResponses.Session;
 import com.group04.platform.identity.internal.dto.LoginRequest;
 import com.group04.platform.identity.internal.dto.ProfileUpdateRequest;
 import java.util.List;
+import com.group04.platform.platform.Payload;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,6 +28,8 @@ class AuthController {
     private final AccountService accounts;
 
     AuthController(AccountService accounts) { this.accounts = accounts; }
+
+    @PostMapping("/auth/register") Registered register(@RequestBody Map<String, Object> body) { return accounts.register(new Payload(body)); }
 
     @PostMapping("/auth/login") LoggedIn login(@RequestBody LoginRequest body) { return accounts.login(body); }
 
