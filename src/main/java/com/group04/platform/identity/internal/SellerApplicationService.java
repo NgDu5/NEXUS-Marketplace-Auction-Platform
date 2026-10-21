@@ -80,7 +80,7 @@ public class SellerApplicationService {
         if (!users.isActive(app.userId())) throw Failure.conflict("APPLICANT_INACTIVE", "Tài khoản người nộp hồ sơ không còn hoạt động.");
         if (users.approveSeller(app.userId()) == 0) throw Failure.conflict("APPLICANT_NOT_SELLER", "Hồ sơ này thuộc tài khoản không phải tài khoản Người bán nên không thể duyệt.");
         applications.decide(id, true, actor.id(), null);
-        audit.record("seller-application-decision:" + id, actor.id(), "SELLER_APPLICATION.APPROVED", "User " + app.userId());
+        audit.record(app.userId(), actor.id(), "SELLER_APPLICATION.APPROVED", "Application " + id);
         return new Decision(id, "APPROVED", app.userId());
     }
 
@@ -93,7 +93,7 @@ public class SellerApplicationService {
         if (!app.status().equals("SUBMITTED")) throw Failure.conflict("NOT_PENDING", "Hồ sơ đã được xử lý.");
         if (app.userId().equals(actor.id())) throw Failure.conflict("SELF_REVIEW_FORBIDDEN", "Không được tự duyệt hồ sơ của chính mình.");
         applications.decide(id, false, actor.id(), reason.strip());
-        audit.record("seller-application-decision:" + id, actor.id(), "SELLER_APPLICATION.REJECTED", reason.strip());
+        audit.record(app.userId(), actor.id(), "SELLER_APPLICATION.REJECTED", "Application " + id + ": " + reason.strip());
         return new Decision(id, "REJECTED", app.userId());
     }
 
