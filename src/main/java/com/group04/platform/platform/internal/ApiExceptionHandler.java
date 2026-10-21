@@ -1,6 +1,7 @@
 package com.group04.platform.platform.internal;
 
 import jakarta.validation.ConstraintViolationException;
+import com.group04.platform.platform.Failure;
 import java.util.NoSuchElementException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,6 +17,13 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 @RestControllerAdvice
 class ApiExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    @ExceptionHandler(Failure.class)
+    ProblemDetail businessFailure(Failure failure) {
+        ProblemDetail detail = problem(HttpStatus.valueOf(failure.status), failure.getMessage());
+        detail.setProperty("code", failure.code);
+        return detail;
+    }
 
     @ExceptionHandler(NoSuchElementException.class)
     ProblemDetail notFound() { return problem(HttpStatus.NOT_FOUND, "Không tìm thấy dữ liệu."); }

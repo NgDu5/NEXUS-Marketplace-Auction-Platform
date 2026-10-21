@@ -1,0 +1,14 @@
+{
+  "member": "TV1",
+  "state": "validated",
+  "scope": "framework: API errors, validation and FE transport",
+  "requires_local_verification": false,
+  "kit_id": "nexus-identity-offline-v1",
+  "local_checks": [
+    {
+      "command": "mvn.cmd -B verify",
+      "repo": "BE",
+      "result": "PASS"
+    }
+  ]
+}
