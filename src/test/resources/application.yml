@@ -1,8 +1,8 @@
 spring:
   datasource:
-    url: ${TEST_DB_URL:jdbc:h2:mem:nexus_scaffold;MODE=PostgreSQL;DB_CLOSE_DELAY=-1}
-    username: ${TEST_DB_USERNAME:sa}
-    password: ${TEST_DB_PASSWORD:}
+    url: ${TEST_DB_URL:jdbc:postgresql://127.0.0.1:55432/nexus_private_test}
+    username: ${TEST_DB_USERNAME:nexus_migrator}
+    password: ${TEST_DB_PASSWORD:wyb956RURrhFgLJMLPdz4jTn}
   flyway:
     enabled: true
     default-schema: platform
