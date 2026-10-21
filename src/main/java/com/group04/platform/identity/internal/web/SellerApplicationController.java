@@ -28,4 +28,9 @@ class SellerApplicationController {
 
     @GetMapping("/me/seller-application") List<View> mine() { return applications.mine(); }
 
+    @GetMapping("/operations/seller-applications") List<QueueRow> queue(@RequestParam(required = false) String status) { return applications.queue(status); }
+
+    @PostMapping("/operations/seller-applications/{id}/approve") Decision approve(@PathVariable UUID id) { return applications.approve(id); }
+
+    @PostMapping("/operations/seller-applications/{id}/reject") Decision reject(@PathVariable UUID id, @RequestBody Map<String, String> body) { return applications.reject(id, body.get("reason")); }
 }
