@@ -1,0 +1,18 @@
+{
+  "member": "TV4",
+  "state": "validated",
+  "scope": "buyer/seller registration UI and pending account restrictions",
+  "requires_local_verification": false,
+  "kit_id": "nexus-identity-offline-v1",
+  "local_checks": [
+    { "repo": "FE", "command": "npm ci", "result": "PASS" },
+    { "repo": "FE", "command": "npm run lint", "result": "PASS" },
+    { "repo": "FE", "command": "npm run typecheck", "result": "PASS" },
+    { "repo": "FE", "command": "npm run test (15 tests)", "result": "PASS" },
+    { "repo": "FE", "command": "npm run build", "result": "PASS" }
+  ],
+  "limitations": [
+    "Component tests only (no browser end-to-end run across FE, BE and database for this branch).",
+    "Staff review of seller applications is TV5."
+  ]
+}
