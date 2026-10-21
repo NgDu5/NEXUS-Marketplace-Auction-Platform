@@ -61,6 +61,42 @@ public class SellerApplicationService {
     /** The caller's applications, newest first (the first one is the current state). */
     public List<View> mine() { return applications.ofUser(access.require("SELLER_APPLICATION.SUBMIT").id()); }
 
+    // ---- staff ----
+
+    public List<QueueRow> queue(String status) {
+        access.require("SELLER_APPLICATION.REVIEW");
+        if (status != null && !Set.of("SUBMITTED", "APPROVED", "REJECTED").contains(status)) throw Failure.invalid("Trạng thái hồ sơ không hợp lệ.");
+        return applications.queue(status);
+    }
+
+    @Transactional
+    public Decision approve(UUID id) {
+        var actor = access.writing("SELLER_APPLICATION.REVIEW");
+        var app = applications.lock(id);
+        if (app.status().equals("APPROVED")) return new Decision(id, "APPROVED", app.userId());
+        if (!app.status().equals("SUBMITTED")) throw Failure.conflict("NOT_PENDING", "Hồ sơ đã được xử lý.");
+        if (app.userId().equals(actor.id())) throw Failure.conflict("SELF_REVIEW_FORBIDDEN", "Không được tự duyệt hồ sơ của chính mình.");
+        users.lock(app.userId());
+        if (!users.isActive(app.userId())) throw Failure.conflict("APPLICANT_INACTIVE", "Tài khoản người nộp hồ sơ không còn hoạt động.");
+        if (users.approveSeller(app.userId()) == 0) throw Failure.conflict("APPLICANT_NOT_SELLER", "Hồ sơ này thuộc tài khoản không phải tài khoản Người bán nên không thể duyệt.");
+        applications.decide(id, true, actor.id(), null);
+        audit.record("seller-application-decision:" + id, actor.id(), "SELLER_APPLICATION.APPROVED", "User " + app.userId());
+        return new Decision(id, "APPROVED", app.userId());
+    }
+
+    @Transactional
+    public Decision reject(UUID id, String reason) {
+        var actor = access.writing("SELLER_APPLICATION.REVIEW");
+        if (reason == null || reason.strip().length() < 5) throw Failure.invalid("Từ chối cần nêu lý do (tối thiểu 5 ký tự).");
+        var app = applications.lock(id);
+        if (app.status().equals("REJECTED")) return new Decision(id, "REJECTED", app.userId());
+        if (!app.status().equals("SUBMITTED")) throw Failure.conflict("NOT_PENDING", "Hồ sơ đã được xử lý.");
+        if (app.userId().equals(actor.id())) throw Failure.conflict("SELF_REVIEW_FORBIDDEN", "Không được tự duyệt hồ sơ của chính mình.");
+        applications.decide(id, false, actor.id(), reason.strip());
+        audit.record("seller-application-decision:" + id, actor.id(), "SELLER_APPLICATION.REJECTED", reason.strip());
+        return new Decision(id, "REJECTED", app.userId());
+    }
+
     private static void requireTypeFields(SellerApplicationRequest r) {
         if (r.applicantType().equals("INDIVIDUAL")) {
             if (r.identityNumber() == null) throw Failure.invalid("Cá nhân cần số định danh (CCCD/CMND).");
