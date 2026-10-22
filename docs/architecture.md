@@ -1,12 +1,74 @@
 # Kiến trúc Nexus
 
-Baseline tổ chức theo SRS-Nexus-v2.0, đặc biệt mục 12. SRS v1 dùng đối chiếu; khi khác nhau, v2 là căn cứ triển khai. Main là khung dự án, chưa có luồng mua hàng/đấu giá chạy thật.
+Baseline tổ chức theo SRS-Nexus-v2.0, đặc biệt mục 12. SRS v1 dùng đối chiếu; khi khác nhau, v2 là căn cứ triển khai. Module Identity (đăng nhập/đăng ký, hồ sơ Seller, duyệt Seller, quản trị tài khoản một vai trò) đã chạy thật; các feature còn lại mới có ranh giới.
 
-Backend là một Spring Boot modular monolith, một PostgreSQL database nexus với schema identity, catalog, commerce, auction, fulfillment, notification, platform. Không tách microservice, không yêu cầu RabbitMQ/Kafka. Web và worker sau này có thể cùng codebase/release.
+Backend là một Spring Boot modular monolith (xem tài liệu kiến trúc của repository BE). Frontend là React + TypeScript + Vite + TanStack Query, URL dạng hash.
 
-Mỗi module có package API công khai ở gốc; implementation trong internal/web, internal/application, internal/domain, internal/infrastructure. Controller chỉ xử lý HTTP; application service quản lý use case, transaction, quyền và ownership; persistence chỉ ghi schema module mình. Module khác chỉ gọi contract công khai hoặc event được review. Không import repository/entity internal của module khác. Spring Modulith verify kiểm tra dependency và vòng gọi; allowlist ban đầu chỉ cho dùng platform. Platform không phụ thuộc module nghiệp vụ.
+## Cấu trúc frontend
 
-Frontend có src/app (bootstrap, đăng ký route), src/features/<module> (api/types/hooks/components/pages khi triển khai), src/shared/{api,hooks,lib,ui}, src/test. TanStack Query đã có provider; tạo query keys và invalidate ở feature tương ứng. Không đặt nghiệp vụ vào shared. Feature chỉ dùng public export index.ts của feature khác.
+```text
+src/
+  app/                    Bootstrap, route và providers (không chứa nghiệp vụ)
+    App.tsx               Ghép AppProviders + AppRoutes + trang chủ công khai
+    routes.tsx            Định tuyến hash, bảo vệ theo phiên/quyền
+    providers/            AppProviders, SessionProvider, queryClient
+  layouts/                Layout dùng chung thật sự (AccountLayout)
+  features/<module>/
+    pages/                *Page.tsx: ghép component + hook, không gọi API trực tiếp
+    components/           UI tái sử dụng của feature (form, bảng, khung xác nhận)
+    hooks/                useXxx.ts: state/orchestration, query, mutation
+    api.ts                Hàm gọi endpoint có kiểu (không React, không cache)
+    queries.ts            Query keys + queryOptions của TanStack Query
+    types.ts              Kiểu request/response
+    model.ts              Hàm thuần (điều hướng/quyền, dựng body, nhãn)
+    index.ts              Public export hẹp của feature
+  shared/
+    api/                  client (transport, ApiError), sessionToken (ranh giới token)
+    components/           UI dùng chung thật sự (AccessDenied)
+    hooks/                useHashLocation
+  test/                   Vitest setup, renderWithQuery
+```
+
+Quy ước: trang không import `app/App`; ngoài feature chỉ import qua `features/<x>/index.ts` (không import `pages/`, `hooks/`, `api.ts`... của feature khác); không tạo lớp controller/repository giả ở FE; chỉ tạo thư mục khi có code thật. Component/page là PascalCase `.tsx`, hook là `useSomething.ts`, file nhỏ của feature là `api.ts`, `queries.ts`, `types.ts`, `model.ts`.
+
+Dữ liệu từ server đi qua TanStack Query (`queries.ts` + `hooks/`); state cục bộ chỉ dành cho form, hộp thoại, lựa chọn. Sau khi ghi, invalidate đúng nhóm key (đổi vai trò → `identityKeys.users()`; duyệt hồ sơ → `sellerApplications()` và `users()`). Token phiên nằm ở `shared/api/sessionToken`; khi đăng nhập, đăng xuất, nhận 401 hoặc tab khác đổi tài khoản, `useSessionController` hủy và xóa toàn bộ cache query nên dữ liệu của tài khoản này không hiện cho tài khoản khác. Request dùng `AbortSignal` của query nên bị hủy khi màn hình đóng. Quyền ở UI chỉ phục vụ trải nghiệm; backend luôn kiểm tra lại.
+
+## Bản đồ đường dẫn cũ → mới (FE)
+
+| Cũ (`src/`) | Mới |
+| --- | --- |
+| `features/identity/IdentityGate.tsx` (+ `ExtraAccountRoutes.tsx`) | `app/routes.tsx` (`AppRoutes`); `LoginPage` → `features/identity/pages/LoginPage.tsx`; khung tài khoản → `layouts/AccountLayout.tsx`; hồ sơ → `pages/ProfilePage.tsx` |
+| `features/identity/SessionProvider.tsx` | `app/providers/SessionProvider.tsx` (logic ở `features/identity/hooks/useSessionController.ts`) |
+| `features/identity/{sessionContext,useSession}.ts` | `features/identity/hooks/useSession.ts` |
+| `main.tsx` (QueryClientProvider) | `app/providers/{AppProviders.tsx,queryClient.ts}` |
+| `features/identity/{AdminUsersPage,RegisterPage,SellerApplicationPage,SupportReviewPage}.tsx` | `features/identity/pages/` (+ hooks `useAdminUsers`, `useRegisterAccount`, `useSellerApplications`, `useSellerReview`; components `AccountTable`, `RoleChangeConfirmation`) |
+| `features/identity/ApplicationFields.tsx` | `features/identity/components/ApplicationFields.tsx` |
+| `features/identity/{navigation,application}.ts` | `features/identity/model.ts` |
+| gọi `api()` trong trang | `features/identity/api.ts` + `queries.ts` |
+| `app/routes.ts` (mảng `moduleRoutes` chỉ là kế hoạch, không ai import) | Xóa; kế hoạch route theo module ghi ở bảng bên dưới |
+| `features/identity/types.ts` | giữ; thêm kiểu request/response thật; bỏ các kiểu không dùng và sai hình dạng (`UserProfile`, `AuthSession`, `LoginRequest`, `LoginResponse`, `SellerApplicationSummary`, `AssignRoleRequest` cũ) |
+| `shared/{lib,ui}/.gitkeep`, `features/*/{components,hooks,pages}/.gitkeep` | Xóa (thư mục rỗng); `shared/hooks`, `shared/components` có code thật |
+| `*.test.tsx` cùng thư mục trang | `pages/*.test.tsx`; `IdentityGate.test.tsx` → `app/routes.test.tsx`; `application.test.ts` + `navigation.test.ts` → `model.test.ts` |
+
+## Kế hoạch route theo module (chưa triển khai, trừ Identity)
+
+| Module | Tên | Đường dẫn dự kiến |
+| --- | --- | --- |
+| identity | Tài khoản và uy tín | `/account` (đang dùng các hash route `#/login`, `#/register`, `#/profile`, `#/seller-application`, `#/operations/seller-applications`, `#/admin/users`) |
+| catalog | Hàng hóa và kiểm duyệt | `/catalog` |
+| commerce | Mua hàng và giao dịch | `/commerce` |
+| auction | Đấu giá | `/auctions` |
+| fulfillment | Tồn kho và vận chuyển | `/fulfillment` |
+| notification | Thông báo | `/notifications` |
+
+Route mới được thêm trực tiếp vào `app/routes.tsx` khi đã có màn hình và kiểm tra quyền.
+
+## Hướng dẫn đóng góp (FE)
+
+1. Thêm màn hình: kiểu trong `types.ts`, hàm endpoint trong `api.ts`, key/options trong `queries.ts`, state/mutation trong `hooks/`, UI trong `components/` và `pages/`, export qua `index.ts`, đăng ký route trong `app/routes.tsx`.
+2. Sau mutation, invalidate nhóm key hẹp nhất; không tự giữ bản sao dữ liệu server trong `useState`.
+3. Test trang dùng `renderWithQuery` (cache không retry); không giảm assertion khi đổi đường dẫn.
+4. Không thêm thư viện state/router/form hoặc nâng dependency trong thay đổi cấu trúc.
 
 ## Quy ước nghiệp vụ khi bổ sung code
 
@@ -20,4 +82,4 @@ Frontend có src/app (bootstrap, đăng ký route), src/features/<module> (api/t
 
 ## Trạng thái hiện tại
 
-Đã có boundary module, schema rỗng, health/readiness, request ID và error handler dùng chung. Mọi business endpoint đang bị deny trong cả dev/prod cho tới khi Identity được implement và có kiểm thử. Không có auth bypass, tài khoản seed, bảng nghiệp vụ, provider adapter hoặc worker thật. CI và smoke test xác minh scaffold; không chứng minh hoàn thành SRS hoặc sẵn sàng production.
+Identity chạy thật qua API `/api/v1` (phiên bearer, đăng ký, hồ sơ Seller, duyệt, quản trị tài khoản). Catalog, commerce, auction, fulfillment, notification chưa có màn hình. Kiểm tra tự động: lint, typecheck, Vitest, build; chưa có E2E trên trình duyệt và CI GitLab chưa được ghi nhận. Không chứng minh hoàn thành SRS hoặc sẵn sàng production.

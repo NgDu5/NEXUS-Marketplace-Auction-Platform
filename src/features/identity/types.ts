@@ -1,6 +1,6 @@
 /**
- * Shared Identity & RBAC Request/Response Types
- * Scope: TV2 - Single-role accounts & Data-driven RBAC
+ * Identity & RBAC request/response types as the API sends them (JSON keys are snake_case where the server says so)
+ * Scope: single-role accounts & data-driven RBAC
  * 
  * Rules:
  * - Every account has EXACTLY ONE role (BUYER | SELLER | SUPPORT | ADMIN).
@@ -68,20 +68,6 @@ export type PermissionCode =
   | 'USER.UPDATE'
   | 'USER.VIEW';
 
-export interface UserProfile {
-  id: string; // UUID
-  email: string;
-  fullName: string;
-  phone: string;
-  deliveryAddress?: string | null;
-  role: Role;
-  status: UserStatus;
-  sellerApprovedAt?: string | null; // ISO-8601 string or null
-  permissions: PermissionCode[];
-  createdAt: string;
-  updatedAt: string;
-}
-
 /** TV3 response shape from GET /api/v1/me. The server uses snake_case JSON. */
 export interface Profile {
   id: string;
@@ -104,41 +90,38 @@ export interface LoginResult {
   credentialMode: 'OPAQUE_BEARER_SESSION';
 }
 
-export interface AuthSession {
-  sessionId: string; // UUID
-  userId: string;    // UUID
-  issuedAt: string;
-  expiresAt: string;
+export type ApplicantType = 'INDIVIDUAL' | 'HOUSEHOLD' | 'BUSINESS';
+
+export interface ApplicationView {
+  id: string; status: 'SUBMITTED' | 'APPROVED' | 'REJECTED'; applicant_type: ApplicantType; shop_name: string;
+  contact_name: string; contact_phone: string; pickup_address: string; submitted_at: string;
+  decision_reason: string | null; identity_number_masked: string | null; payout_account_masked: string | null;
 }
 
-export interface LoginRequest {
-  email: string;
-  password: string;
+/** A row of the staff seller-application queue (GET /operations/seller-applications). */
+export interface QueueRow { applicant_id: string; applicant_name: string; applicant_email: string; application: ApplicationView }
+
+/** Body of POST /me/seller-application and of the `application` part of a seller registration. */
+export interface SellerApplicationBody {
+  applicantType: ApplicantType; shopName: string; legalName: string; taxCode: string; identityNumber: string;
+  contactName: string; contactPhone: string; pickupAddress: string; payoutBank: string; payoutAccountName: string;
+  payoutAccountNumber: string; note: string;
 }
 
-export interface LoginResponse {
-  accessToken: string;
-  refreshToken: string;
-  user: UserProfile;
-}
-
+/** Body of POST /auth/register. A seller sign-up carries its application; nobody can choose a role or status. */
 export interface RegisterRequest {
-  email: string;
-  password: string;
-  fullName: string;
-  phone: string;
-  accountType: 'BUYER' | 'SELLER';
+  email: string; password: string; fullName: string; phone: string; accountType: 'BUYER' | 'SELLER';
+  application?: SellerApplicationBody;
 }
 
-export interface AssignRoleRequest {
-  role: 'BUYER' | 'SUPPORT' | 'ADMIN'; // SELLER cannot be assigned directly; requires application review
+export interface RegisterResult { message: string }
+
+/** A row of GET /users. */
+export interface AccountRow {
+  id: string; email: string; full_name: string; status: UserStatus; role: Role; seller_approved: boolean;
 }
 
-export interface SellerApplicationSummary {
-  id: string;
-  userId: string;
-  businessName: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
-  submittedAt: string;
-  decidedAt?: string | null;
-}
+/** An entry of GET /roles/assignable (SELLER is never assignable: it comes from the seller application). */
+export interface RoleOption { code: 'BUYER' | 'SUPPORT' | 'ADMIN'; name: string }
+
+export interface UserListFilter { q: string; page: number; size: number }
