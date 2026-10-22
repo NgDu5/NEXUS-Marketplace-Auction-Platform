@@ -1,16 +1,20 @@
 # Hạ tầng dùng chung
 
-Audit, outbox/job, idempotency, cấu hình, lịch nghiệp vụ và hạ tầng HTTP.
+Xác thực/quyền theo phiên, lỗi API, validation, ánh xạ JDBC và các helper HTTP dùng chung cho mọi module.
 
-Schema sở hữu: `platform`. Tham chiếu SRS v2 mục 12 và các yêu cầu liên quan.
+Schema sở hữu: `platform`. Tham chiếu SRS v2 mục 11–14.
 
-- API công khai của module ở package gốc; implementation trong `internal`.
-- `internal/web`: controller, request/response DTO và mapping HTTP.
-- `internal/application`: use case, transaction, kiểm tra quyền và phạm vi tài nguyên.
-- `internal/domain`: quy tắc nghiệp vụ, kiểu giá trị, trạng thái.
-- `internal/infrastructure`: persistence, adapter provider, scheduler/worker handler.
-- Chỉ ghi schema của mình. Gọi public application contract khi cần module khác.
-- Khi thêm phụ thuộc, review chiều gọi và sửa allowlist trong package-info.java; không mở internal.
-- Thêm test cùng package trong src/test/java; không commit implementation rỗng trả thành công.
+```text
+platform/
+  security/     Access, Actor, SessionFilter (+ AccessRepository, SessionRepository nội bộ gói)
+  exception/    Failure, ApiExceptionHandler
+  validation/   Required, Messages, RequestValidator, Text
+  jdbc/         Sql (ánh xạ ResultSet)
+  web/          ClientAddress, Payload (body thô + hash idempotency), RequestIdFilter
+  util/         Hashing, Canonical
+  config/       SecurityConfiguration (nội bộ module)
+```
 
-Trạng thái: khung cấu trúc; chưa triển khai nghiệp vụ.
+- Mỗi gói trừ `config` là `@NamedInterface`; module nghiệp vụ khai `allowedDependencies = {"platform :: *"}`. Platform không phụ thuộc module nghiệp vụ.
+- Không thêm facade/interface/Impl/Base chỉ để tạo hình. Thêm lớp mới vào gói đúng trách nhiệm; chỉ tạo gói khi có code thật.
+- `Access` là điểm duy nhất đọc `SecurityContext` và kiểm quyền; controller và repository không dùng nó.

@@ -1,6 +1,6 @@
 # Nexus Backend
 
-Khung Spring Boot 4.1.1 / Java 21+ / Maven 3.9+ cho SRS Nexus v2. Một modular monolith với PostgreSQL 18 và Spring Modulith. Main chỉ có scaffold; chức năng demo tham khảo ở feature/nexus-private-demo.
+Khung Spring Boot 4.1.1 / Java 21+ / Maven 3.9+ cho SRS Nexus v2. Một modular monolith với PostgreSQL 18 và Spring Modulith. Main có module Identity (tài khoản một vai trò, đăng nhập, RBAC, hồ sơ Seller, quản trị tài khoản) và khung các module còn lại; chức năng demo tham khảo ở feature/nexus-private-demo.
 
 ## Clone
 
@@ -25,7 +25,7 @@ Chỉ copy .env lần đầu; không ghi đè cấu hình riêng đã có. Scrip
 
 DB local: 127.0.0.1:55432/nexus, account nexus_dev, mật khẩu local mẫu trong .env.example. Dùng database mới; xem [migration](docs/migration.md) nếu từng chạy sample hoặc demo. Nếu cổng 55432 đã dùng, chỉnh port Compose và DB_URL cùng nhau. Docker volume chỉ dành scaffold, không tự xóa khi dừng.
 
-Backend ở 127.0.0.1:8080, health/readiness ở 127.0.0.1:8081/actuator/health/readiness. API nghiệp vụ hiện bị deny; chưa có tài khoản demo hay cơ chế đăng nhập. Khung không bỏ auth trong dev.
+Backend ở 127.0.0.1:8080, health/readiness ở 127.0.0.1:8081/actuator/health/readiness. API Identity dùng bearer session (POST /api/v1/auth/login); các API nghiệp vụ khác chưa có và bị deny. Khung không bỏ auth trong dev.
 
 ## Cấu trúc
 
@@ -45,6 +45,6 @@ docs/                             Kiến trúc, contract, ownership, SRS
 scripts/dev.ps1                   Chạy local với .env
 ```
 
-Package gốc module là API công khai; internal/{web,application,domain,infrastructure} chứa implementation. Không tạo endpoint/repository giả. Chạy mvn -B verify trước khi mở MR.
+Package gốc module là API công khai (chỉ contract module khác cần); implementation trong internal/{controller,service,repository,dto} (thêm model, adapter khi có code thật). Không tạo endpoint/repository/package rỗng. Xem [kiến trúc](docs/architecture.md). Chạy mvn -B verify trước khi mở MR.
 
 Đọc [làm việc nhóm](CONTRIBUTING.md), [phân chia module](docs/ownership.md), [kiến trúc](docs/architecture.md), [contract](docs/api.md), [kiểm tra](docs/verification.md), [trạng thái triển khai](docs/production.md) và [SRS nguồn](docs/requirements/README.md).
