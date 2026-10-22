@@ -1,6 +1,6 @@
-# Kiểm tra scaffold
+# Kiểm tra
 
-BE: mvn -B verify chạy Spring Modulith boundary test và smoke test schema/health/API deny. Mặc định smoke test dùng H2 chỉ để kiểm tra bootstrap; GitLab CI đặt TEST_DB_URL/USERNAME/PASSWORD để chạy chính smoke test đó trên PostgreSQL 18. Chưa có kiểm thử nghiệp vụ, VNPAY, cạnh tranh tồn/tiền hoặc nghiệm thu SRS.
+BE: mvn -B verify chạy ArchitectureTest (Spring Modulith verify và quy tắc tên/phụ thuộc layer controller/service/repository/dto), test HTTP Identity trên PostgreSQL và smoke test schema/health/API deny. Test cần PostgreSQL: đặt TEST_DB_URL/TEST_DB_USERNAME/TEST_DB_PASSWORD tới database test riêng (không dùng DB demo hay DB của nhóm); GitLab CI đặt biến này với PostgreSQL 18. Chưa có kiểm thử VNPAY, cạnh tranh tồn/tiền hoặc nghiệm thu SRS.
 
 FE: npm ci, npm run lint, npm run typecheck, npm test, npm run build. Chưa có test nghiệp vụ; npm test dùng --passWithNoTests và sẽ chạy Vitest khi bổ sung test. Không coi thông báo không có test là nghiệm thu tính năng.
 

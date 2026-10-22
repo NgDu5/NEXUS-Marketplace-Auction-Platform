@@ -2,8 +2,8 @@ package com.group04.platform.identity.internal.repository;
 
 import com.group04.platform.identity.internal.dto.AuthResponses.Profile;
 import com.group04.platform.identity.internal.dto.AuthResponses.UserRow;
-import com.group04.platform.platform.Failure;
-import com.group04.platform.platform.Sql;
+import com.group04.platform.platform.exception.Failure;
+import com.group04.platform.platform.jdbc.Sql;
 import java.sql.Array;
 import java.sql.SQLException;
 import java.util.Arrays;

@@ -1,6 +1,6 @@
 package com.group04.platform.identity.internal.dto;
 
-import com.group04.platform.platform.Required;
+import com.group04.platform.platform.validation.Required;
 import jakarta.validation.constraints.Pattern;
 
 /** Exactly one role; seller onboarding is the only way to obtain SELLER. */

@@ -1,9 +1,9 @@
 package com.group04.platform.identity.internal.dto;
 
-import static com.group04.platform.platform.Text.strip;
+import static com.group04.platform.platform.validation.Text.strip;
 
-import com.group04.platform.platform.Messages;
-import com.group04.platform.platform.Required;
+import com.group04.platform.platform.validation.Messages;
+import com.group04.platform.platform.validation.Required;
 import jakarta.validation.constraints.Pattern;
 
 /** Own profile: name and phone. `deliveryAddress` is deprecated and ignored (old clients may still send it): addresses live in /me/addresses. */

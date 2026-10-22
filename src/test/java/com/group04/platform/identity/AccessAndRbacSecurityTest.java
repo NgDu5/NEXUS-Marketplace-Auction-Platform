@@ -1,7 +1,7 @@
 package com.group04.platform.identity;
 
-import com.group04.platform.platform.Access;
-import com.group04.platform.platform.Actor;
+import com.group04.platform.platform.security.Access;
+import com.group04.platform.platform.security.Actor;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;

@@ -1,8 +1,8 @@
 package com.group04.platform.identity.internal.repository;
 
 import com.group04.platform.identity.internal.dto.AuthResponses.Session;
-import com.group04.platform.platform.Failure;
-import com.group04.platform.platform.Sql;
+import com.group04.platform.platform.exception.Failure;
+import com.group04.platform.platform.jdbc.Sql;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -40,4 +40,11 @@ public class AuthSessionRepository {
     public void revokeOthers(UUID user, UUID keep) { jdbc.update("update identity.auth_sessions set revoked_at=clock_timestamp(),version=version+1 where user_id=? and id<>? and revoked_at is null", user, keep); }
 
     public void revokeAllOf(UUID user) { jdbc.update("update identity.auth_sessions set revoked_at=clock_timestamp(),version=version+1 where user_id=? and revoked_at is null", user); }
+
+    /** True while the session is not revoked, not expired and its owner is ACTIVE (the same rule the request filter applies, without the idle window). */
+    public boolean isActive(UUID session) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+            "select exists (select 1 from identity.auth_sessions s join identity.users u on u.id=s.user_id where s.id=? and u.status='ACTIVE' and s.revoked_at is null and s.expires_at>clock_timestamp())",
+            Boolean.class, session));
+    }
 }

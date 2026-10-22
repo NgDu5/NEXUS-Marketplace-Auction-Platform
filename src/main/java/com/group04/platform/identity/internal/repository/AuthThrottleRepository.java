@@ -1,6 +1,6 @@
 package com.group04.platform.identity.internal.repository;
 
-import com.group04.platform.platform.Sql;
+import com.group04.platform.platform.jdbc.Sql;
 import java.time.Instant;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
