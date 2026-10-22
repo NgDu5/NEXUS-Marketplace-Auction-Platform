@@ -1,5 +1,5 @@
 # Triển khai
 
-Main hiện là scaffold, chưa sẵn sàng production. Không có pipeline publish/deploy hoặc Compose production. Dockerfile chỉ build artifact của scaffold.
+Main hiện có module Identity và khung các module còn lại, chưa sẵn sàng production. Không có pipeline publish/deploy hoặc Compose production. Dockerfile chỉ build artifact.
 
-Trước triển khai cần hoàn thiện Identity, bảo vệ tài nguyên, secret management, migration/runtime roles, provider Sandbox, TLS, backup/restore, metrics và kiểm thử nghiệp vụ theo SRS. Không dùng tài khoản local mẫu hoặc health smoke test làm bằng chứng nghiệm thu sản phẩm.
+Trước triển khai cần rà soát Identity, bảo vệ tài nguyên các module nghiệp vụ, secret management, migration/runtime roles, provider Sandbox, TLS, backup/restore, metrics và kiểm thử nghiệp vụ theo SRS. Không dùng tài khoản local mẫu hoặc health smoke test làm bằng chứng nghiệm thu sản phẩm.
