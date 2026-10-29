@@ -46,7 +46,7 @@ function OrderResult({ check }: { check: ReturnCheck }) {
   return <>
     {view === 'WAITING' && <Notice tone="info" title="Cổng thanh toán báo thành công">Đơn sẽ chuyển sang “Đã thanh toán” ngay khi hệ thống nhận thông báo xác nhận từ cổng (thường vài giây).</Notice>}
     {view === 'PAID' && <Notice tone="ok" title="Thanh toán thành công">Đơn đã được ghi nhận thanh toán và đang được xử lý theo vòng đời đơn (xem trạng thái ở hồ sơ đơn).</Notice>}
-    {view === 'REFUNDED' && <Notice tone="info" title="Đơn đã được hoàn tiền">Khoản thanh toán đã được ghi nhận trước đó, sau đó đơn được hoàn tiền. Hoàn tiền cho thanh toán qua VNPAY là mô phỏng: không có tiền thật được hoàn lại từ cổng.</Notice>}
+    {view === 'REFUNDED' && <Notice tone="info" title="Đơn đã được hoàn tiền">Khoản thanh toán đã được ghi nhận trước đó, sau đó đơn được hoàn tiền. Khoản thu qua VNPAY sandbox được hoàn bằng API hoàn tiền của VNPAY và chỉ được ghi nhận khi VNPAY xác nhận (giao dịch thử, không phải sao kê ngân hàng).</Notice>}
     {view === 'CANCELLED_PAID' && <Notice tone="warn" title="Đơn đã hủy sau khi đã thu tiền">Khoản thanh toán đã được ghi nhận nhưng đơn đã bị hủy; khoản hoàn lại được xử lý theo hồ sơ đơn (xem “Đối soát tài chính”).</Notice>}
     {view === 'CANCELLED_UNPAID' && <Notice tone="info" title="Đơn đã hủy, chưa thu tiền">Đơn đã hủy và hệ thống không ghi nhận khoản thanh toán thành công nào cho đơn này.</Notice>}
     {view === 'GATEWAY_CANCELLED' && <Notice tone="warn" title="Bạn đã hủy thanh toán">Giao dịch bị hủy ở cổng. Đơn vẫn được giữ hàng đến hết hạn thanh toán — bạn có thể thanh toán lại.</Notice>}

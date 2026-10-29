@@ -45,9 +45,11 @@ describe('payment return page reopened after the order moved on', () => {
     expect(screen.queryByText('Cổng thanh toán báo thành công')).toBeNull();
     expect(screen.queryByText(/chưa hoàn tất/i)).toBeNull();
   });
-  it('REFUNDED: collected earlier, now refunded, and the simulated VNPAY refund is stated', async () => {
+  it('REFUNDED: collected earlier, now refunded, and the refund is stated as a VNPAY sandbox refund, not a simulation', async () => {
     mount(check('AWAITING_CONFIRMATION'), 'REFUNDED', [{ status: 'SUCCEEDED' }]);
     await waitFor(() => expect(screen.getByText('Đơn đã được hoàn tiền')).toBeInTheDocument());
+    expect(screen.getByText(/API hoàn tiền của VNPAY/)).toBeInTheDocument();
+    expect(screen.queryByText(/mô phỏng/i)).toBeNull();
     expect(screen.queryByText('Thanh toán thành công')).toBeNull();
     expect(screen.queryByText('Cổng thanh toán báo thành công')).toBeNull();
   });
