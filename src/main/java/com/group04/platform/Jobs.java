@@ -7,6 +7,7 @@ import com.group04.platform.orders.service.OrderService;
 import com.group04.platform.orders.service.SellerFundsService;
 import com.group04.platform.orders.service.SellerWithdrawalService;
 import com.group04.platform.payments.service.PaymentService;
+import com.group04.platform.payments.service.RefundService;
 import com.group04.platform.payments.service.WalletService;
 import java.util.List;
 import java.util.UUID;
@@ -33,10 +34,11 @@ public class Jobs {
     private final CaseService cases;
     private final SellerFundsService sellerFunds;
     private final SellerWithdrawalService withdrawals;
+    private final RefundService refunds;
     private final boolean enabled;
 
-    Jobs(AuctionService auctions, AuctionEventService auctionEvents, OrderService orders, PaymentService payments, WalletService wallets, CaseService cases, SellerFundsService sellerFunds, SellerWithdrawalService withdrawals, @Value("${nexus.jobs-enabled:true}") boolean enabled) {
-        this.auctions = auctions; this.auctionEvents = auctionEvents; this.orders = orders; this.payments = payments; this.wallets = wallets; this.cases = cases; this.sellerFunds = sellerFunds; this.withdrawals = withdrawals; this.enabled = enabled;
+    Jobs(AuctionService auctions, AuctionEventService auctionEvents, OrderService orders, PaymentService payments, WalletService wallets, CaseService cases, SellerFundsService sellerFunds, SellerWithdrawalService withdrawals, RefundService refunds, @Value("${nexus.jobs-enabled:true}") boolean enabled) {
+        this.auctions = auctions; this.auctionEvents = auctionEvents; this.orders = orders; this.payments = payments; this.wallets = wallets; this.cases = cases; this.sellerFunds = sellerFunds; this.withdrawals = withdrawals; this.refunds = refunds; this.enabled = enabled;
     }
 
     @Scheduled(fixedDelay = 1000, initialDelay = 5000)
@@ -49,6 +51,7 @@ public class Jobs {
         each(auctions.dueForPaymentExpiry(), auctions::markPaymentExpired);
         each(payments.dueForQuery(), payments::queryDue);
         each(wallets.dueTopups(), wallets::queryTopup);
+        each(refunds.dueForQuery(), refunds::queryDue);
         each(orders.dueForAutoComplete(), orders::autoComplete);
         each(sellerFunds.dueForRelease(), sellerFunds::release);
         each(withdrawals.dueStuck(), withdrawals::markUnknown);
