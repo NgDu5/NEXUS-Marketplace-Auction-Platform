@@ -189,6 +189,7 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 | POST | `/api/v1/integrations/payment/{provider}/callback` |  |
 | POST | `/api/v1/operations/orders/{id}/payment-review/resolve` |  |
 | POST | `/api/v1/operations/refunds/{id}/approve` |  |
+| POST | `/api/v1/operations/refunds/{id}/query` |  |
 | POST | `/api/v1/payments/{id}/resume` |  |
 | POST | `/api/v1/operations/refunds/{id}/reconcile` |  |
 | POST | `/api/v1/orders/{id}/payments` | có |
