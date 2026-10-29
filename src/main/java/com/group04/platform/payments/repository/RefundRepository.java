@@ -112,6 +112,11 @@ public class RefundRepository {
             + "and coalesce(r.last_reconciled_at,r.requested_at)<clock_timestamp()-interval '10 minutes' order by coalesce(r.last_reconciled_at,r.requested_at) limit 10", UUID.class);
     }
 
+    /** Refunds of the accepted sale only: money received a second time (EXTRA_CAPTURE) or after cancellation (LATE_CAPTURE) is not part of what the Buyer paid for the order. */
+    public long saleSucceededTotal(UUID order) { return jdbc.queryForObject("select coalesce(sum(amount),0) from refunds where order_id=? and status='SUCCEEDED' and reason_code not in('EXTRA_CAPTURE','LATE_CAPTURE')", Long.class, order); }
+
+    public boolean isSaleRefund(UUID refund) { return Boolean.TRUE.equals(jdbc.queryForObject("select reason_code not in('EXTRA_CAPTURE','LATE_CAPTURE') from refunds where id=?", Boolean.class, refund)); }
+
     public long succeededTotal(UUID order) { return jdbc.queryForObject("select coalesce(sum(amount),0) from refunds where order_id=? and status='SUCCEEDED'", Long.class, order); }
 
     public List<PaymentCapture> unrefundedCaptures(UUID order) {

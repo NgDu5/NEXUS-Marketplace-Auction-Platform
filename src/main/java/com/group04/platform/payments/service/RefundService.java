@@ -290,8 +290,8 @@ public class RefundService {
     }
 
     private void afterSuccess(LockedOrder order, UUID refundId, long amount, String channel) {
-        boolean full = refunds.succeededTotal(order.id()) >= order.totalAmount();
-        boolean closed = full && orders.markRefundedLocked(order, null, "Full refund succeeded");
+        boolean full = refunds.isSaleRefund(refundId) && refunds.saleSucceededTotal(order.id()) >= order.totalAmount();
+        boolean closed = full && orders.markRefundedLocked(order, null, "Full refund of the sale succeeded");
         var head = orders.headline(order.id());
         notifier.notify(order.buyerId(), "REFUND_SUCCEEDED", "ORDER", order.id(), "Đã hoàn tiền đơn " + head.orderNumber(), (channel.equals("WALLET") ? "Số tiền " + amount + " ₫ đã được hoàn vào ví demo của bạn." : channel.equals("VNPAY") ? "VNPAY sandbox đã xác nhận hoàn " + amount + " ₫ cho giao dịch của bạn (giao dịch thử, không phải sao kê ngân hàng)." : "Số tiền " + amount + " ₫ đã được hoàn lại (mô phỏng, không có tiền thật).") + (closed ? " Đơn được đóng với trạng thái đã hoàn tiền." : ""), "refund-succeeded:" + refundId + ":buyer");
         if (closed) notifier.notify(order.sellerId(), "ORDER_REFUNDED", "ORDER", order.id(), "Đơn " + head.orderNumber() + " đã hoàn tiền cho người mua", "Đơn đã được hoàn tiền toàn bộ; khoản này không còn được tính vào doanh thu.", "refund-succeeded:" + refundId + ":seller");
