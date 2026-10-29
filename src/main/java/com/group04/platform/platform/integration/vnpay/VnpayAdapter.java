@@ -39,6 +39,23 @@ public class VnpayAdapter {
         public boolean definitelyNotPaid() { return "91".equals(responseCode) || ("00".equals(responseCode) && "02".equals(transactionStatus) && (transactionType == null || transactionType.isBlank() || "01".equals(transactionType))); }
     }
 
+    /** What is sent to the official refund API (vnp_Command=refund). Persisted before it is sent so a timeout or restart can never produce a second request. */
+    public record RefundRequest(String requestId, String transactionType, String reference, long amountVnd, String originalTransactionNo, String originalTransactionDate, String createdBy, String createDate, String orderInfo) {}
+
+    /**
+     * The authentic answer of the refund API. `correlated` says it names OUR request: the same command, reference, amount, refund type and OrderInfo (which carries the unique request id). A response code 00
+     * alone only means "request executed"; the refund is settled only by 00 together with transaction status 00, a correlated answer and a refund transaction number that is not the original payment's.
+     */
+    public record RefundAnswer(String responseId, String responseCode, String message, String transactionStatus, String transactionType, String transactionNo, String orderInfo, String payDate, boolean correlated, boolean newTransactionNo) {
+        public boolean confirmed() { return "00".equals(responseCode) && "00".equals(transactionStatus) && correlated && newTransactionNo; }
+
+        /** VNPAY has the request and is processing it (in progress at VNPAY or sent to the bank): not final. */
+        public boolean pending() { return "00".equals(responseCode) && ("05".equals(transactionStatus) || "06".equals(transactionStatus)) && correlated; }
+
+        /** VNPAY refused this request explicitly: nothing will be refunded by it. */
+        public boolean rejected() { return ("00".equals(responseCode) && "09".equals(transactionStatus) && correlated) || Set.of("02", "03", "91", "95", "97").contains(responseCode); }
+    }
+
     private final VnpayApi api;
     private final String tmnCode, secret, payUrl, apiUrl, returnUrl;
 
@@ -119,6 +136,44 @@ public class VnpayAdapter {
             if (wire % 100 != 0) throw new IllegalStateException("VNPAY answered with an amount that is not whole VND");
         }
         return new QueryAnswer(answer.getOrDefault("vnp_ResponseCode", ""), answer.getOrDefault("vnp_TransactionStatus", ""), wire / 100, answer.getOrDefault("vnp_TransactionNo", ""), answer.getOrDefault("vnp_PayDate", ""), answer.getOrDefault("vnp_TransactionType", ""));
+    }
+
+    /** yyyyMMddHHmmss in Vietnam time, the way VNPAY writes vnp_CreateDate / vnp_TransactionDate. */
+    public static String vnTime(Instant at) { return DATE.format(at); }
+
+    /**
+     * Asks the official refund API to refund `request.amountVnd` of one captured transaction. Throws when VNPAY cannot be reached, answers with another HTTP status, or its answer is not authentic
+     * (signature, merchant, reference, amount): the caller then keeps the refund UNKNOWN and NEVER sends it again.
+     */
+    public RefundAnswer refund(RefundRequest request, String clientIp) {
+        String wire = Long.toString(wire(request.amountVnd())), info = asciiOnly(request.orderInfo()), transactionNo = request.originalTransactionNo() == null ? "" : request.originalTransactionNo();
+        var body = new LinkedHashMap<String, String>();
+        body.put("vnp_RequestId", request.requestId()); body.put("vnp_Version", "2.1.0"); body.put("vnp_Command", "refund"); body.put("vnp_TmnCode", tmnCode); body.put("vnp_TransactionType", request.transactionType());
+        body.put("vnp_TxnRef", request.reference()); body.put("vnp_Amount", wire); body.put("vnp_OrderInfo", info);
+        if (!transactionNo.isBlank()) body.put("vnp_TransactionNo", transactionNo);
+        body.put("vnp_TransactionDate", request.originalTransactionDate()); body.put("vnp_CreateBy", request.createdBy()); body.put("vnp_CreateDate", request.createDate()); body.put("vnp_IpAddr", clientIp);
+        body.put("vnp_SecureHash", hmac(String.join("|", request.requestId(), "2.1.0", "refund", tmnCode, request.transactionType(), request.reference(), wire, transactionNo, request.originalTransactionDate(), request.createdBy(), request.createDate(), clientIp, info)));
+        Map<String, String> answer = api.post(apiUrl, body);
+        String[] order = {"vnp_ResponseId", "vnp_Command", "vnp_ResponseCode", "vnp_Message", "vnp_TmnCode", "vnp_TxnRef", "vnp_Amount", "vnp_BankCode", "vnp_PayDate", "vnp_TransactionNo", "vnp_TransactionType", "vnp_TransactionStatus", "vnp_OrderInfo"};
+        var fields = new java.util.ArrayList<String>();
+        for (String key : order) fields.add(answer.getOrDefault(key, ""));
+        String given = answer.get("vnp_SecureHash");
+        if (given == null || !constantTimeEquals(hmac(String.join("|", fields)), given.toLowerCase())) throw new IllegalStateException("VNPAY refund answer is not authentic");
+        if (!tmnCode.equals(answer.get("vnp_TmnCode"))) throw new IllegalStateException("VNPAY refund answered for another merchant");
+        if (!request.reference().equals(answer.get("vnp_TxnRef"))) throw new IllegalStateException("VNPAY refund answered about another or no transaction");
+        String rawAmount = answer.getOrDefault("vnp_Amount", "");
+        boolean sameAmount = false;
+        if (!rawAmount.isBlank()) {
+            if (!rawAmount.matches("[0-9]{1,15}")) throw new IllegalStateException("VNPAY refund answered with a malformed amount");
+            sameAmount = Long.parseLong(rawAmount) == wire(request.amountVnd());
+            if (!sameAmount) throw new IllegalStateException("VNPAY refund answered for another amount");
+        }
+        String id = answer.getOrDefault("vnp_ResponseId", "");
+        if (id.isBlank()) throw new IllegalStateException("VNPAY refund answer has no response id");
+        String type = answer.getOrDefault("vnp_TransactionType", ""), returnedInfo = answer.getOrDefault("vnp_OrderInfo", ""), returnedNo = answer.getOrDefault("vnp_TransactionNo", "");
+        boolean correlated = "refund".equals(answer.get("vnp_Command")) && sameAmount && request.transactionType().equals(type) && info.equals(returnedInfo);
+        return new RefundAnswer(id, answer.getOrDefault("vnp_ResponseCode", ""), answer.getOrDefault("vnp_Message", ""), answer.getOrDefault("vnp_TransactionStatus", ""), type, returnedNo, returnedInfo,
+            answer.getOrDefault("vnp_PayDate", ""), correlated, !returnedNo.isBlank() && !returnedNo.equals(transactionNo));
     }
 
     public String signParameters(Map<String, String> params) {
