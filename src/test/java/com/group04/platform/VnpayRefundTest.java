@@ -300,4 +300,34 @@ class VnpayRefundTest extends VnpayScenario {
         check("RQ06 a querydr answer for that number settles neither of them", query(a).path("status").asString().equals("PROCESSING") && query(b).path("status").asString().equals("UNKNOWN"));
         check("RQ06 nothing was dispatched twice", requestsSent(a) == 1 && requestsSent(b) == 1);
     }
+
+    @Test
+    void anExtraCaptureRefundDuringDeliveryNeverClosesTheMainSale() {
+        Object[] s = orderAwaitingPayment("rq07");
+        String buyer = (String) s[0], order = (String) s[1], seller = (String) s[2];
+        String ref = startPayment(buyer, order, key()).path("merchant_reference").asString();
+        String tx1 = T + "7" + (++seq) + "00", tx2 = T + "7" + (++seq) + "00";
+        check("RQ07 the signed IPN pays the order", ipn(notice(ref, 150000, "00", "00", tx1, vnTime(java.time.Instant.now()))).body().path("RspCode").asString().equals("00"));
+        post("/seller/orders/" + order + "/prepare", seller, null);
+        var ship = handOver(seller, order);
+        check("RQ07 the order is in delivery", get("/orders/" + order, buyer).path("status").asString().equals("IN_DELIVERY"));
+        // a partial refund of the sale first (COMPLAINT 50000), settled by VNPAY
+        String partial = refundOf(order, 50000, null);
+        vnpayAnswers(partial, "00", "00", Map.of());
+        check("RQ07 the partial sale refund is confirmed by VNPAY", approve(partial).path("status").asString().equals("SUCCEEDED") && get("/orders/" + order, buyer).path("status").asString().equals("IN_DELIVERY"));
+        // the Buyer pays a second time (a different VNPAY transaction for the same reference): an extra capture of the full order size
+        check("RQ07 the second capture is recorded as an extra capture (answered 02, already confirmed) and opens the review", ipn(notice(ref, 150000, "00", "00", tx2, vnTime(java.time.Instant.now()))).body().path("RspCode").asString().equals("02")
+            && get("/orders/" + order, buyer).path("payment_review_status").asString().equals("REQUIRED"));
+        JsonNode done = post("/operations/orders/" + order + "/payment-review/resolve", support(), of("decision", "REFUND_EXTRA_CAPTURES", "note", "Refund the duplicate payment"));
+        String extra = done.path("refunds").valueStream().filter((x) -> x.path("reason_code").asString().equals("EXTRA_CAPTURE")).findFirst().orElseThrow().path("id").asString();
+        vnpayAnswers(extra, "00", "00", Map.of());
+        JsonNode refunded = approve(extra);
+        check("RQ07 VNPAY confirms the refund of the extra capture (150000, the size of the whole order)", refunded.path("status").asString().equals("SUCCEEDED") && refunded.path("amount").asString().equals("150000"));
+        check("RQ07 the main sale stays IN_DELIVERY: an extra refund (even with the partial one, 200000 in all) is not a refund of the sale", get("/orders/" + order, buyer).path("status").asString().equals("IN_DELIVERY"));
+        check("RQ07 the Seller was not told the order was refunded", get("/me/notifications", seller).valueStream().noneMatch((n) -> n.path("kind").asString().equals("ORDER_REFUNDED")));
+        carrier(ship.path("id").asString(), "DELIVERED");
+        post("/orders/" + order + "/confirm-receipt", buyer, null);
+        JsonNode funds = eventually(() -> get("/seller/funds", seller), n -> n.path("ledger").size() >= 1, 20);
+        check("RQ07 the sale completes and the Seller is released exactly once", funds.path("ledger").size() == 1 && sql("select count(*) from seller_fund_ledger where order_id='" + order + "'").equals("1") && get("/orders/" + order, buyer).path("status").asString().equals("COMPLETED"));
+    }
 }
