@@ -6,6 +6,8 @@ import com.group04.platform.orders.service.OrderService;
 import com.group04.platform.payments.dto.OutcomeRequest;
 import com.group04.platform.payments.dto.PaymentResponses.RefundRow;
 import com.group04.platform.payments.model.LockedRefund;
+import com.group04.platform.payments.model.RefundOrigin;
+import com.group04.platform.payments.model.VnpayRefundRequest;
 import com.group04.platform.payments.repository.PaymentRepository;
 import com.group04.platform.payments.repository.RefundRepository;
 import com.group04.platform.platform.Failure;
@@ -15,7 +17,9 @@ import com.group04.platform.platform.auth.Access;
 import com.group04.platform.platform.integration.payment.PaymentMode;
 import com.group04.platform.platform.integration.payment.RefundAdapter;
 import com.group04.platform.platform.integration.payment.RefundReceipt;
+import com.group04.platform.platform.integration.vnpay.VnpayAdapter;
 import com.group04.platform.platform.validation.RequestValidator;
+import com.group04.platform.platform.web.ClientAddress;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -39,12 +43,13 @@ public class RefundService {
     private final Notifier notifier;
     private final RequestValidator validator;
     private final TransactionTemplate tx;
+    private final VnpayAdapter vnpay;
     private final PaymentMode mode;
 
     RefundService(RefundRepository refunds, PaymentRepository payments, OrderService orders, RefundAdapter adapter, WalletService wallets, Access access, AuditLog audit, Notifier notifier, RequestValidator validator,
-                  PlatformTransactionManager manager, PaymentMode mode) {
+                  PlatformTransactionManager manager, VnpayAdapter vnpay, PaymentMode mode) {
         this.refunds = refunds; this.payments = payments; this.orders = orders; this.adapter = adapter; this.wallets = wallets; this.access = access; this.audit = audit; this.notifier = notifier; this.validator = validator;
-        this.tx = new TransactionTemplate(manager); this.mode = mode;
+        this.tx = new TransactionTemplate(manager); this.vnpay = vnpay; this.mode = mode;
     }
 
     public List<UUID> requestFullRefund(LockedOrder order, String reasonCode, UUID caseId, UUID requestedBy, String note) {
@@ -67,6 +72,7 @@ public class RefundService {
 
     public RefundRow approve(UUID id, OutcomeRequest req) {
         if (refunds.isWalletRefund(id)) return approveToWallet(id);
+        if (mode.sandbox()) return approveAtVnpay(id);
         enabled();
         String outcome = outcomeOf(req);
         var started = tx.execute(s -> begin(id));
@@ -90,6 +96,79 @@ public class RefundService {
         return refunds.find(id);
     }
 
+    /**
+     * Gives the captured VNPAY money back through the official refund API. Three short transactions around the one HTTP call: (1) the request is stored (PREPARED) and the refund becomes
+     * PROCESSING, (2) it is marked SENT, (3) the answer is recorded. A repeat approval, a timeout or a restart never sends a second request.
+     */
+    private RefundRow approveAtVnpay(UUID id) {
+        VnpayRefundRequest prepared = tx.execute(s -> prepareVnpay(id));
+        if (prepared == null) return refunds.find(id);
+        tx.executeWithoutResult(s -> refunds.markRequestSent(id));
+        VnpayAdapter.RefundAnswer answer;
+        try {
+            answer = vnpay.refund(new VnpayAdapter.RefundRequest(prepared.requestId(), prepared.transactionType(), prepared.reference(), prepared.amount(), prepared.originalTransactionNo(), prepared.originalTransactionDate(),
+                prepared.createdBy(), prepared.createDate(), prepared.orderInfo()), ClientAddress.current());
+        } catch (RuntimeException unclear) {
+            tx.executeWithoutResult(s -> unreadable(id));
+            return refunds.find(id);
+        }
+        tx.executeWithoutResult(s -> recordVnpayAnswer(id, answer));
+        return refunds.find(id);
+    }
+
+    private VnpayRefundRequest prepareVnpay(UUID id) {
+        var actor = access.writing("REFUND.APPROVE");
+        UUID orderId = refunds.orderOf(id);
+        orders.lock(orderId);
+        var refund = refunds.lock(id);
+        if (!refund.status().equals("REQUESTED")) return null;
+        if (actor.id().equals(refund.requestedBy())) throw Failure.conflict("FOUR_EYES", "Người yêu cầu hoàn tiền không được tự duyệt; cần một quản trị viên khác.");
+        RefundOrigin origin = refunds.origin(id);
+        if (!origin.providerMode().equals("SANDBOX")) throw Failure.conflict("REFUND_NOT_ON_VNPAY", "Khoản thu này là lịch sử mô phỏng: không có tiền thật ở VNPAY để hoàn, nên không thể hoàn qua VNPAY sandbox.");
+        if (origin.transactionNo() == null || origin.transactionNo().isBlank()) throw Failure.conflict("NO_VNPAY_TRANSACTION", "Khoản thu chưa có mã giao dịch VNPAY đã xác minh.");
+        String requestId = "NXR" + id.toString().replace("-", "").substring(0, 29);
+        var request = new VnpayRefundRequest(requestId, refund.amount() == origin.capturedAmount() ? "02" : "03", origin.reference(), refund.amount(), origin.transactionNo(), VnpayAdapter.vnTime(origin.initiatedAt()),
+            "admin-" + actor.id().toString().substring(0, 8), VnpayAdapter.vnTime(java.time.Instant.now()), "Hoan tien " + requestId + " don " + origin.orderNumber());
+        refunds.markSandboxProcessing(id, actor.id(), requestId);
+        refunds.insertVnpayRequest(id, request);
+        audit.record("refund-approve:" + id, actor.id(), "REFUND.APPROVED", "VNPAY sandbox refund of " + refund.amount() + " requested (" + requestId + ")", AuditRef.order(orderId, "REQUESTED", "PROCESSING").because("Duyệt hoàn tiền qua VNPAY sandbox"));
+        return request;
+    }
+
+    private void unreadable(UUID id) {
+        UUID orderId = refunds.orderOf(id);
+        orders.lock(orderId);
+        var refund = refunds.lock(id);
+        if (!refund.status().equals("PROCESSING")) return;
+        refunds.markRequestUnreadable(id);
+        refunds.markUnknown(id, "VNPAY không trả lời hoặc câu trả lời không xác thực; không gửi lại, chỉ truy vấn và đối soát.");
+        audit.record("refund-result:" + id + ":UNKNOWN", null, "REFUND.UNKNOWN", "No authentic answer of the VNPAY refund API", AuditRef.order(orderId, "PROCESSING", "UNKNOWN").because("Kết quả hoàn tiền VNPAY chưa rõ; không hoàn lần hai"));
+    }
+
+    private void recordVnpayAnswer(UUID id, VnpayAdapter.RefundAnswer answer) {
+        UUID orderId = refunds.orderOf(id);
+        LockedOrder order = orders.lock(orderId);
+        var refund = refunds.lock(id);
+        if (!refund.status().equals("PROCESSING")) return;
+        refunds.recordAnswer(id, answer.responseId(), answer.responseCode(), answer.message(), answer.transactionStatus(), answer.transactionType(), answer.transactionNo(), answer.orderInfo(), answer.payDate());
+        String seen = "mã " + answer.responseCode() + ", trạng thái " + (answer.transactionStatus().isBlank() ? "(trống)" : answer.transactionStatus());
+        if (answer.confirmed()) {
+            refunds.markSucceeded(id, answer.transactionNo());
+            audit.record("refund-result:" + id + ":SUCCEEDED", null, "REFUND.SUCCEEDED", "VNPAY sandbox confirmed the refund of " + refund.amount() + " (" + seen + ", refund transaction " + answer.transactionNo() + ")",
+                AuditRef.order(orderId, "PROCESSING", "SUCCEEDED").because("VNPAY xác nhận hoàn tiền (sandbox; không phải chứng từ ngân hàng)"));
+            afterSuccess(order, id, refund.amount(), "VNPAY");
+        } else if (answer.rejected()) {
+            refunds.markFailed(id, "VNPAY từ chối hoàn tiền (" + seen + ")");
+            audit.record("refund-result:" + id + ":FAILED", null, "REFUND.FAILED", "VNPAY refused the refund (" + seen + ")", AuditRef.order(orderId, "PROCESSING", "FAILED").because("VNPAY từ chối hoàn tiền"));
+        } else if (answer.pending()) {
+            refunds.noteProvider(id, "VNPAY đã nhận yêu cầu hoàn tiền (" + seen + ") và đang xử lý; chưa phải kết quả cuối. Hệ thống không tự coi là đã hoàn.");
+            audit.record("refund-result:" + id + ":PENDING", null, "REFUND.PROVIDER_PENDING", "VNPAY is processing the refund (" + seen + "); not final", AuditRef.order(orderId, "PROCESSING", "PROCESSING").because("VNPAY đang xử lý hoàn tiền"));
+        } else {
+            refunds.markUnknown(id, "VNPAY trả " + seen + ": chưa đủ dữ liệu xác thực để kết luận; không hoàn lần hai.");
+            audit.record("refund-result:" + id + ":UNKNOWN", null, "REFUND.UNKNOWN", "Unclear or uncorrelated VNPAY refund answer (" + seen + ")", AuditRef.order(orderId, "PROCESSING", "UNKNOWN").because("Kết quả hoàn tiền chưa rõ"));
+        }
+    }
+
     private RefundRow approveToWallet(UUID id) {
         tx.executeWithoutResult(s -> {
             var actor = access.writing("REFUND.APPROVE");
@@ -103,7 +182,7 @@ public class RefundService {
             UUID ledger = wallets.refundCredit(order.buyerId(), refund.amount(), id, actor.id());
             refunds.markSucceeded(id, "WALLET-" + ledger);
             audit.record("refund-approve:" + id, actor.id(), "REFUND.APPROVED", "Refund of " + refund.amount() + " credited to the buyer's wallet (ledger " + ledger + ")", AuditRef.order(orderId, "REQUESTED", "SUCCEEDED").because("Hoàn tiền về ví demo"));
-            afterSuccess(order, id, refund.amount(), true);
+            afterSuccess(order, id, refund.amount(), "WALLET");
         });
         return refunds.find(id);
     }
@@ -129,7 +208,7 @@ public class RefundService {
             case "SUCCEEDED" -> {
                 refunds.markSucceeded(id, receipt.transactionId());
                 audit.record("refund-result:" + id + ":SUCCEEDED", null, "REFUND.SUCCEEDED", "SIMULATED provider confirmed " + refund.amount(), AuditRef.order(orderId, refund.status(), "SUCCEEDED").because("Hoàn tiền đã được provider xác nhận (mô phỏng)"));
-                afterSuccess(order, id, refund.amount(), false);
+                afterSuccess(order, id, refund.amount(), "SIMULATOR");
             }
             case "FAILED" -> {
                 refunds.markFailed(id, "Provider từ chối hoàn tiền");
@@ -142,11 +221,11 @@ public class RefundService {
         }
     }
 
-    private void afterSuccess(LockedOrder order, UUID refundId, long amount, boolean toWallet) {
+    private void afterSuccess(LockedOrder order, UUID refundId, long amount, String channel) {
         boolean full = refunds.succeededTotal(order.id()) >= order.totalAmount();
         boolean closed = full && orders.markRefundedLocked(order, null, "Full refund succeeded");
         var head = orders.headline(order.id());
-        notifier.notify(order.buyerId(), "REFUND_SUCCEEDED", "ORDER", order.id(), "Đã hoàn tiền đơn " + head.orderNumber(), (toWallet ? "Số tiền " + amount + " ₫ đã được hoàn vào ví demo của bạn." : "Số tiền " + amount + " ₫ đã được hoàn lại (mô phỏng, không có tiền thật).") + (closed ? " Đơn được đóng với trạng thái đã hoàn tiền." : ""), "refund-succeeded:" + refundId + ":buyer");
+        notifier.notify(order.buyerId(), "REFUND_SUCCEEDED", "ORDER", order.id(), "Đã hoàn tiền đơn " + head.orderNumber(), (channel.equals("WALLET") ? "Số tiền " + amount + " ₫ đã được hoàn vào ví demo của bạn." : channel.equals("VNPAY") ? "VNPAY sandbox đã xác nhận hoàn " + amount + " ₫ cho giao dịch của bạn (giao dịch thử, không phải sao kê ngân hàng)." : "Số tiền " + amount + " ₫ đã được hoàn lại (mô phỏng, không có tiền thật).") + (closed ? " Đơn được đóng với trạng thái đã hoàn tiền." : ""), "refund-succeeded:" + refundId + ":buyer");
         if (closed) notifier.notify(order.sellerId(), "ORDER_REFUNDED", "ORDER", order.id(), "Đơn " + head.orderNumber() + " đã hoàn tiền cho người mua", "Đơn đã được hoàn tiền toàn bộ; khoản này không còn được tính vào doanh thu.", "refund-succeeded:" + refundId + ":seller");
     }
 
@@ -156,5 +235,5 @@ public class RefundService {
         return outcome;
     }
 
-        private void enabled() { if (!mode.fakePaymentEndpoints()) throw new Failure(404, "SIMULATOR_DISABLED", "Chỉ có ở chế độ thử nghiệm: hoàn tiền qua VNPAY sandbox không có thao tác giả lập."); }
+    private void enabled() { if (!mode.fakePaymentEndpoints()) throw new Failure(404, "SIMULATOR_DISABLED", "Chỉ có ở chế độ thử nghiệm: hoàn tiền qua VNPAY sandbox không có thao tác giả lập."); }
 }
