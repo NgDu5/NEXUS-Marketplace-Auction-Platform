@@ -1,0 +1,194 @@
+package com.group04.platform;
+
+import static java.util.Map.of;
+
+import com.group04.platform.support.VnpayScenario;
+import java.util.HashMap;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * Refunds of VNPAY sandbox money go through the official refund API (vnp_Command=refund). The provider is a signed stub of the documented protocol (checked independently: the stub recomputes the request
+ * checksum with the official field order); this proves our request, our verification and our state rules, NOT the live VNPAY sandbox. A response 00 only means "request executed": the refund
+ * is settled only by an authentic answer with code 00 AND status 00 that echoes this request's type and OrderInfo with a refund transaction number of its own; 05/06 stay PROCESSING, anything unclear
+ * stays UNKNOWN. There is no manual way to choose an outcome, and nothing is ever sent twice.
+ */
+class VnpayRefundTest extends VnpayScenario {
+    private static int seq;
+
+    private String adminId() { return sql("select id from users where email='admin@nexus-demo.invalid'"); }
+
+    /** An order paid at the sandbox through a signed IPN. Returns {order id, "", payment reference, VNPAY transaction no, buyer token}. */
+    private String[] paidOrder(String label) {
+        Object[] s = orderAwaitingPayment(label);
+        String buyer = (String) s[0], order = (String) s[1];
+        String ref = startPayment(buyer, order, key()).path("merchant_reference").asString();
+        String tx = T + "9" + (++seq) + "00";
+        var answer = ipn(notice(ref, 150000, "00", "00", tx, vnTime(java.time.Instant.now())));
+        check(label + " the signed IPN pays the order", answer.body().path("RspCode").asString().equals("00"), answer.body().toString());
+        return new String[] {order, "", ref, tx, buyer};
+    }
+
+    /** A REQUESTED refund of `amount` of the order's captured payment; returns its id. */
+    private String refundOf(String order, long amount, String requestedBy) {
+        exec("insert into refunds(order_id,payment_id,amount,reason_code,status,request_key,requested_by) select '" + order + "',id," + amount + ",'COMPLAINT','REQUESTED','vr-" + run + "-" + (++seq) + "'," + (requestedBy == null ? "null" : "'" + requestedBy + "'")
+            + " from payments where order_id='" + order + "' and status='SUCCEEDED'");
+        return sql("select id from refunds where order_id='" + order + "' order by requested_at desc limit 1");
+    }
+
+    /** A paid order and one full REQUESTED refund of it. */
+    private String[] paidOrderWithRefund(String label, String requestedBy) {
+        String[] r = paidOrder(label);
+        r[1] = refundOf(r[0], 150000, requestedBy);
+        return r;
+    }
+
+    private static String requestId(String refund) { return "NXR" + refund.replace("-", "").substring(0, 29); }
+
+    /** The stubbed refund API answers this request id with the given code/status (and optional field overrides; a null value drops the field). */
+    private void vnpayAnswers(String refund, String code, String status, Map<String, String> overrides) {
+        REFUND_ANSWERS.put(requestId(refund), (req) -> {
+            var m = new HashMap<String, String>();
+            m.put("vnp_ResponseId", "resp" + requestId(refund).substring(3, 15)); m.put("vnp_Command", "refund"); m.put("vnp_ResponseCode", code); m.put("vnp_Message", "answer"); m.put("vnp_TmnCode", "NEXUSTST");
+            m.put("vnp_TxnRef", req.get("vnp_TxnRef")); m.put("vnp_Amount", req.get("vnp_Amount")); m.put("vnp_BankCode", "NCB"); m.put("vnp_PayDate", vnTime(java.time.Instant.now())); m.put("vnp_TransactionNo", "RF" + req.get("vnp_RequestId").substring(3, 13));
+            m.put("vnp_TransactionType", req.get("vnp_TransactionType")); m.put("vnp_TransactionStatus", status); m.put("vnp_OrderInfo", req.get("vnp_OrderInfo"));
+            overrides.forEach((k, v) -> { if (v == null) m.remove(k); else m.put(k, v); });
+            return m;
+        });
+    }
+
+    private JsonNode approve(String refund) { return post("/operations/refunds/" + refund + "/approve", admin(), null); }
+
+    private int requestsSent(String refund) { var l = REFUND_REQUESTS.get(requestId(refund)); return l == null ? 0 : l.size(); }
+
+    private String stage(String refund) { return sql("select stage from vnpay_refund_requests where refund_id='" + refund + "'"); }
+
+    private String status(String refund) { return sql("select status from refunds where id='" + refund + "'"); }
+
+    @Test
+    void aPendingAnswerNeverSettlesTheRefundAndNothingIsResent() {
+        String[] r = paidOrderWithRefund("rf01", null);
+        String order = r[0], refund = r[1];
+        vnpayAnswers(refund, "00", "05", Map.of());
+        JsonNode done = approve(refund);
+        var sent = REFUND_REQUESTS.get(requestId(refund)).get(0);
+        check("RF01 exactly one request goes to the refund API, signed by the official formula", requestsSent(refund) == 1 && sent.get("_checksum_ok").equals("true"));
+        check("RF01 it names the refund command, the full-refund type, the captured amount x100, our reference and VNPAY's transaction number", sent.get("vnp_Command").equals("refund") && sent.get("vnp_TransactionType").equals("02") && sent.get("vnp_Amount").equals("15000000")
+            && sent.get("vnp_TxnRef").equals(r[2]) && sent.get("vnp_TransactionNo").equals(r[3]) && sent.get("vnp_TmnCode").equals("NEXUSTST") && sent.get("vnp_CreateBy").startsWith("admin-") && !sent.get("vnp_IpAddr").isBlank()
+            && sent.get("vnp_OrderInfo").contains(requestId(refund)));
+        check("RF01 the original transaction date is the payment's creation time in Vietnam time", sent.get("vnp_TransactionDate").equals(sql("select to_char(initiated_at at time zone 'Asia/Ho_Chi_Minh','YYYYMMDDHH24MISS') from payments where order_id='" + order + "' and status='SUCCEEDED'")));
+        check("RF01 response 00 / status 05 is NOT a success: the refund is PROCESSING at VNPAY, the order is still PAID", done.path("status").asString().equals("PROCESSING") && done.path("provider_mode").asString().equals("SANDBOX")
+            && get("/orders/" + order, r[4]).path("status").asString().equals("PAID") && done.path("failure_note").asString().contains("chưa phải kết quả cuối"));
+        check("RF01 the request (with its OrderInfo) and VNPAY's answer are stored before anything else happens", stage(refund).equals("ANSWERED") && sql("select response_code||'/'||response_transaction_status from vnpay_refund_requests where refund_id='" + refund + "'").equals("00/05")
+            && sql("select merchant_reference from refunds where id='" + refund + "'").equals(requestId(refund)) && sql("select provider_code from refunds where id='" + refund + "'").equals("VNPAY") && sql("select order_info from vnpay_refund_requests where refund_id='" + refund + "'").equals(sent.get("vnp_OrderInfo")));
+        check("RF01 approving again sends nothing more", approve(refund).path("status").asString().equals("PROCESSING") && requestsSent(refund) == 1);
+        check("RF01 there is no endpoint to choose an outcome by hand", raw("POST", "/operations/refunds/" + refund + "/attest", admin(), of("outcome", "SUCCEEDED", "note", "Đã kiểm tra thủ công"), null, null).status() >= 400 && status(refund).equals("PROCESSING"));
+    }
+
+    @Test
+    void onlyACorrelatedCodeZeroStatusZeroAnswerSettlesTheRefund() {
+        String[] ok = paidOrderWithRefund("rf01b", null);
+        vnpayAnswers(ok[1], "00", "00", Map.of());
+        JsonNode settled = approve(ok[1]);
+        check("RF01b an authentic 00/00 answer that echoes the request and brings its own refund transaction number settles it", settled.path("status").asString().equals("SUCCEEDED")
+            && sql("select provider_transaction_id from refunds where id='" + ok[1] + "'").startsWith("RF") && requestsSent(ok[1]) == 1);
+        check("RF01b only then is the Buyer told the money is back (VNPAY-confirmed in the sandbox, not a bank statement); the order keeps the state its own rules give it", get("/me/notifications", ok[4]).valueStream().anyMatch((n) -> n.path("kind").asString().equals("REFUND_SUCCEEDED"))
+            && sql("select processed_at is not null from refunds where id='" + ok[1] + "'").equals("t"));
+        check("RF01b approving again is a replay and sends nothing", approve(ok[1]).path("status").asString().equals("SUCCEEDED") && requestsSent(ok[1]) == 1);
+
+        Map<String, Map<String, String>> notThis = new java.util.LinkedHashMap<>();
+        notThis.put("a partial-refund type for a full refund", of("vnp_TransactionType", "03"));
+        notThis.put("no refund type", new HashMap<String, String>() {{ put("vnp_TransactionType", null); }});
+        notThis.put("another OrderInfo (another refund's marker)", of("vnp_OrderInfo", "Hoan tien NXR0000000000000000000000000 don NX-OTHER"));
+        notThis.put("no OrderInfo", new HashMap<String, String>() {{ put("vnp_OrderInfo", null); }});
+        notThis.put("no refund transaction number", new HashMap<String, String>() {{ put("vnp_TransactionNo", null); }});
+        int n = 0;
+        for (var entry : notThis.entrySet()) {
+            String[] r = paidOrderWithRefund("rf01c" + (++n), null);
+            vnpayAnswers(r[1], "00", "00", entry.getValue());
+            check("RF01c " + entry.getKey() + " is not enough: the refund is not settled", !approve(r[1]).path("status").asString().equals("SUCCEEDED") && get("/orders/" + r[0], r[4]).path("status").asString().equals("PAID") && requestsSent(r[1]) == 1);
+        }
+        String[] sameNumber = paidOrderWithRefund("rf01d", null);
+        vnpayAnswers(sameNumber[1], "00", "00", of("vnp_TransactionNo", sameNumber[3]));
+        check("RF01d the original payment's own transaction number is not a refund transaction", !approve(sameNumber[1]).path("status").asString().equals("SUCCEEDED"));
+    }
+
+    @Test
+    void twoEqualPartialRefundsOfTheSamePaymentAreNeverConfused() {
+        String[] r = paidOrder("rf08");
+        String a = refundOf(r[0], 50000, null), b = refundOf(r[0], 50000, null);
+        // VNPAY answers A's request with B's OrderInfo (the marker of the other refund): A must not be settled by it
+        vnpayAnswers(b, "00", "00", Map.of());
+        String infoOfB = "Hoan tien " + requestId(b) + " don " + sql("select order_number from orders where id='" + r[0] + "'");
+        vnpayAnswers(a, "00", "00", of("vnp_OrderInfo", infoOfB));
+        JsonNode first = approve(a), second = approve(b);
+        var sentA = REFUND_REQUESTS.get(requestId(a)).get(0);
+        check("RF08 each partial refund goes out once with its own request id, type 03 and 50000 x100", requestsSent(a) == 1 && requestsSent(b) == 1 && sentA.get("vnp_TransactionType").equals("03") && sentA.get("vnp_Amount").equals("5000000")
+            && sentA.get("vnp_OrderInfo").contains(requestId(a)) && !requestId(a).equals(requestId(b)));
+        check("RF08 the answer that carries the OTHER refund's OrderInfo does not settle A", !first.path("status").asString().equals("SUCCEEDED"));
+        check("RF08 B's own correlated answer settles B only", second.path("status").asString().equals("SUCCEEDED") && sql("select count(*) from refunds where order_id='" + r[0] + "' and status='SUCCEEDED'").equals("1")
+            && get("/orders/" + r[0], r[4]).path("status").asString().equals("PAID"));
+    }
+
+    @Test
+    void aTimeoutNeverLeadsToASecondRequestAndNeverToSuccess() {
+        String[] r = paidOrderWithRefund("rf02", null);
+        String refund = r[1];
+        JsonNode first = approve(refund); // no answer configured: VNPAY unreachable
+        check("RF02 no answer: the refund is UNKNOWN and the request stage is UNREADABLE", first.path("status").asString().equals("UNKNOWN") && stage(refund).equals("UNREADABLE") && requestsSent(refund) == 1);
+        check("RF02 approving again after the timeout sends nothing and stays UNKNOWN", approve(refund).path("status").asString().equals("UNKNOWN") && requestsSent(refund) == 1);
+        check("RF02 the order is untouched", get("/orders/" + r[0], r[4]).path("status").asString().equals("PAID"));
+    }
+
+    @Test
+    void anAnswerThatIsNotAuthenticOrNotAboutThisRefundIsNeverBelieved() {
+        Map<String, Map<String, String>> bad = new java.util.LinkedHashMap<>();
+        bad.put("a tampered signature", of("_tamper", "true"));
+        bad.put("another transaction reference", of("vnp_TxnRef", "NXPSOMEBODYELSE0000000000000000"));
+        bad.put("another amount", of("vnp_Amount", "100"));
+        bad.put("another merchant", of("vnp_TmnCode", "OTHERTMN"));
+        int n = 0;
+        for (var entry : bad.entrySet()) {
+            String[] r = paidOrderWithRefund("rf03" + (++n), null);
+            vnpayAnswers(r[1], "00", "00", entry.getValue());
+            JsonNode done = approve(r[1]);
+            check("RF03 " + entry.getKey() + " leaves the refund UNKNOWN (not settled, not failed)", done.path("status").asString().equals("UNKNOWN") && stage(r[1]).equals("UNREADABLE") && requestsSent(r[1]) == 1);
+        }
+    }
+
+    @Test
+    void onlyExplicitAnswersMoveTheRefundAndEverythingElseStaysOpen() {
+        String[][] cases = {{"94", "", "UNKNOWN", "a duplicate-request answer (VNPAY may mean another refund)"}, {"00", "06", "PROCESSING", "sent to the bank"}, {"00", "05", "PROCESSING", "in progress at VNPAY"},
+            {"95", "", "FAILED", "the original transaction failed at VNPAY"}, {"02", "", "FAILED", "an invalid merchant code"}, {"00", "09", "FAILED", "a refused refund"}, {"99", "", "UNKNOWN", "another error"},
+            {"00", "", "UNKNOWN", "code 00 without any status"}, {"00", "XX", "UNKNOWN", "an unrecognised status"}, {"00", "04", "UNKNOWN", "a reversal status"}, {"00", "00", "SUCCEEDED", "code 00 with status 00 and a correlated answer"}};
+        int n = 0;
+        for (String[] c : cases) {
+            String[] r = paidOrderWithRefund("rf04" + (++n), null);
+            vnpayAnswers(r[1], c[0], c[1], Map.of());
+            check("RF04 " + c[3] + " (code " + c[0] + ", status '" + c[1] + "') -> " + c[2], approve(r[1]).path("status").asString().equals(c[2]) && requestsSent(r[1]) == 1);
+        }
+    }
+
+    @Test
+    void theRequesterCannotApproveAndAFailedApprovalSendsNothing() {
+        String[] r = paidOrderWithRefund("rf05", adminId());
+        Resp same = raw("POST", "/operations/refunds/" + r[1] + "/approve", admin(), null, null, null);
+        check("RF05 the person who requested the refund cannot approve it (four eyes)", same.status() == 409 && same.code().equals("FOUR_EYES") && requestsSent(r[1]) == 0 && status(r[1]).equals("REQUESTED"));
+        check("RF05 staff without the permission cannot approve", raw("POST", "/operations/refunds/" + r[1] + "/approve", support(), null, null, null).status() == 403);
+    }
+
+    @Test
+    void theSandboxRuntimeHasNoFakePaymentTopupOrRefundEndpoints() {
+        String[] r = paidOrderWithRefund("rf07", null);
+        String payment = sql("select id from payments where order_id='" + r[0] + "' and status='SUCCEEDED'");
+        check("RF07 the fake payment event endpoint is gone", raw("POST", "/demo/payments/" + payment + "/events", support(), of("outcome", "SUCCEEDED"), null, null).code().equals("SIMULATOR_DISABLED"));
+        check("RF07 the fake payment reconcile endpoint is gone", raw("POST", "/demo/payments/" + payment + "/reconcile", support(), of("outcome", "SUCCEEDED"), null, null).code().equals("SIMULATOR_DISABLED"));
+        Map<String, Object> event = map("reference", r[2], "amount", "150000", "status", "SUCCEEDED", "transactionId", "SIM-" + run, "eventAt", java.time.Instant.now().toString());
+        check("RF07 the signed simulator callback is refused", raw("POST", "/integrations/payment/NEXUS_PAYMENT_SIMULATOR/callback", null, event, null, of("X-Demo-Signature", signature(event))).code().equals("SIMULATOR_DISABLED"));
+        check("RF07 the fake top-up endpoint is gone", raw("POST", "/demo/wallet-topups/" + java.util.UUID.randomUUID() + "/events", support(), of("outcome", "SUCCEEDED"), null, null).code().equals("SIMULATOR_DISABLED"));
+        check("RF07 the fake refund reconcile endpoint is gone", raw("POST", "/operations/refunds/" + r[1] + "/reconcile", admin(), of("outcome", "SUCCEEDED"), null, null).code().equals("SIMULATOR_DISABLED"));
+        JsonNode approved = post("/operations/refunds/" + r[1] + "/approve", admin(), of("outcome", "SUCCEEDED")); // an "outcome" in the body is ignored: the request goes to VNPAY, which does not answer
+        check("RF07 approving with a SUCCEEDED outcome in the body does not succeed: the request goes to VNPAY and, unanswered, stays UNKNOWN", approved.path("status").asString().equals("UNKNOWN") && requestsSent(r[1]) == 1);
+    }
+}

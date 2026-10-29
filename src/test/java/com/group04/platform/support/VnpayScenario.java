@@ -30,10 +30,15 @@ public abstract class VnpayScenario extends NexusScenario {
     public static final Map<String, Function<Map<String, String>, Map<String, String>>> QUERY_ANSWERS = new ConcurrentHashMap<>();
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
+    /** Answers of the stubbed VNPAY refund API by vnp_RequestId (a missing entry = VNPAY unreachable) and the requests it received, each with whether its checksum was correct under the official formula. */
+    public static final Map<String, Function<Map<String, String>, Map<String, String>>> REFUND_ANSWERS = new ConcurrentHashMap<>();
+    public static final Map<String, java.util.List<Map<String, String>>> REFUND_REQUESTS = new ConcurrentHashMap<>();
+
     @TestConfiguration
     public static class StubApi {
         @Bean @Primary VnpayApi stubVnpayApi() {
             return (url, request) -> {
+                if ("refund".equals(request.get("vnp_Command"))) return refundAnswer(request);
                 var answer = QUERY_ANSWERS.get(request.get("vnp_TxnRef"));
                 if (answer == null) throw new IllegalStateException("VNPAY unreachable (test)");
                 var fields = new HashMap<>(answer.apply(request));
@@ -45,6 +50,23 @@ public abstract class VnpayScenario extends NexusScenario {
                 return fields;
             };
         }
+    }
+
+    private static Map<String, String> refundAnswer(Map<String, String> request) {
+        String expected = hmac(String.join("|", request.get("vnp_RequestId"), request.get("vnp_Version"), request.get("vnp_Command"), request.get("vnp_TmnCode"), request.get("vnp_TransactionType"), request.get("vnp_TxnRef"), request.get("vnp_Amount"),
+            request.getOrDefault("vnp_TransactionNo", ""), request.get("vnp_TransactionDate"), request.get("vnp_CreateBy"), request.get("vnp_CreateDate"), request.get("vnp_IpAddr"), request.get("vnp_OrderInfo")));
+        var seen = new HashMap<>(request);
+        seen.put("_checksum_ok", Boolean.toString(expected.equals(request.get("vnp_SecureHash"))));
+        REFUND_REQUESTS.computeIfAbsent(request.get("vnp_RequestId"), (k) -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(seen);
+        var handler = REFUND_ANSWERS.get(request.get("vnp_RequestId"));
+        if (handler == null) throw new IllegalStateException("VNPAY unreachable (test)");
+        var fields = new HashMap<>(handler.apply(request));
+        String[] order = {"vnp_ResponseId", "vnp_Command", "vnp_ResponseCode", "vnp_Message", "vnp_TmnCode", "vnp_TxnRef", "vnp_Amount", "vnp_BankCode", "vnp_PayDate", "vnp_TransactionNo", "vnp_TransactionType", "vnp_TransactionStatus", "vnp_OrderInfo"};
+        var parts = new java.util.ArrayList<String>();
+        for (String k : order) parts.add(fields.getOrDefault(k, ""));
+        String hash = hmac(String.join("|", parts));
+        fields.put("vnp_SecureHash", "true".equals(fields.remove("_tamper")) ? hash.replace(hash.charAt(0), hash.charAt(0) == 'a' ? 'b' : 'a') : hash);
+        return fields;
     }
 
     @Autowired protected VnpayAdapter vnpay;
