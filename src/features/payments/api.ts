@@ -7,7 +7,6 @@ export interface StartedPayment { id: string; status: string; merchant_reference
 export type PayMethod = 'WALLET' | 'VNPAY';
 export const startPayment = (order: Pick<OrderDetail, 'id' | 'payments'>, method: PayMethod) =>
   command<StartedPayment>('/orders/' + order.id + '/payments', { method }, 'POST', 'payment:' + order.id + ':' + method + ':' + (order.payments.length + 1));
-
 /** Reopens the VNPAY gateway of a pending attempt by its id (whatever key created it): the server answers with the same attempt and reference, a freshly signed link and the ORIGINAL deadline. */
 export const resumePayment = (paymentId: string) => command<StartedPayment>('/payments/' + paymentId + '/resume');
 
@@ -18,7 +17,7 @@ export interface ReviewAttempt { id: string; attempt_number: number; status: str
 export interface ReviewExtraCapture { id: string; payment_id: string; amount: string; event_at: string }
 export interface RefundRow {
   id: string; order_id: string; order_number: string; amount: string; reason_code: string; status: 'REQUESTED' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED' | 'UNKNOWN'; requested_at: string; processed_at: string | null;
-  failure_note: string | null; requested_by: string | null; approved_by: string | null; case_id: string | null;
+  failure_note: string | null; requested_by: string | null; approved_by: string | null; case_id: string | null; provider_mode: 'SANDBOX' | 'SIMULATED' | 'WALLET' | null;
 }
 export interface ReviewDetail {
   order_id: string; order_number: string; order_status: string; total_amount: string; review_status: string; reason: string | null; opened_at: string | null; resolved_at: string | null; resolution: string | null; note: string | null;
@@ -31,4 +30,3 @@ export const resolveReview = (orderId: string, decision: string, note: string) =
 
 export const refundsQuery = (status: string) => queryOptions({ queryKey: [...reviewKeys.refunds, status], queryFn: () => api<RefundRow[]>('/operations/refunds' + (status ? '?status=' + status : '')), refetchInterval: 15000 });
 export const approveRefund = (id: string) => command<RefundRow>('/operations/refunds/' + id + '/approve');
-export const reconcileRefund = (id: string, outcome: 'SUCCEEDED' | 'FAILED') => command<RefundRow>('/operations/refunds/' + id + '/reconcile', { outcome });
