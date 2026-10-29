@@ -191,4 +191,113 @@ class VnpayRefundTest extends VnpayScenario {
         JsonNode approved = post("/operations/refunds/" + r[1] + "/approve", admin(), of("outcome", "SUCCEEDED")); // an "outcome" in the body is ignored: the request goes to VNPAY, which does not answer
         check("RF07 approving with a SUCCEEDED outcome in the body does not succeed: the request goes to VNPAY and, unanswered, stays UNKNOWN", approved.path("status").asString().equals("UNKNOWN") && requestsSent(r[1]) == 1);
     }
+
+    // ---------------------------------------------------------------------------------------------- querydr of a refund that is not final
+
+    private static String refundNo(String refund) { return "RF" + requestId(refund).substring(3, 13); }
+
+    /** The stubbed querydr answer for the payment reference: type, transaction number, amount (x100) and status. */
+    private void querydrSays(String reference, String code, String status, String type, String transactionNo, String wireAmount) {
+        QUERY_ANSWERS.put(reference, (request) -> fields("vnp_ResponseId", "q" + seq, "vnp_Command", "querydr", "vnp_ResponseCode", code, "vnp_Message", "ok", "vnp_TmnCode", "NEXUSTST", "vnp_TxnRef", reference, "vnp_Amount", wireAmount,
+            "vnp_TransactionType", type, "vnp_TransactionNo", transactionNo, "vnp_TransactionStatus", status, "vnp_OrderInfo", request.get("vnp_OrderInfo")));
+    }
+
+    private JsonNode query(String refund) { return post("/operations/refunds/" + refund + "/query", admin(), null); }
+
+    @Test
+    void aQuerySettlesOnlyTheRefundItIsAbout() {
+        String[] r = paidOrderWithRefund("rq01", null);
+        String refund = r[1];
+        vnpayAnswers(refund, "00", "05", Map.of());
+        approve(refund);
+        querydrSays(r[2], "00", "00", "01", r[3], "15000000");
+        JsonNode payment = query(refund);
+        check("RQ01 the original payment (type 01, status 00, its own transaction number) is no evidence of a refund: still PROCESSING, with a note", payment.path("status").asString().equals("PROCESSING") && payment.path("failure_note").asString().contains("không phải giao dịch hoàn này"));
+        querydrSays(r[2], "00", "00", "02", "RFOTHER0001", "15000000");
+        check("RQ01 a refund-typed answer with ANOTHER transaction number does not settle it either", query(refund).path("status").asString().equals("PROCESSING"));
+        querydrSays(r[2], "00", "00", "03", refundNo(refund), "15000000");
+        check("RQ01 the right number with the wrong type does not settle it", query(refund).path("status").asString().equals("PROCESSING"));
+        querydrSays(r[2], "00", "00", "02", refundNo(refund), "5000000");
+        check("RQ01 the right number and type with another amount does not settle it", query(refund).path("status").asString().equals("PROCESSING"));
+        querydrSays(r[2], "00", "06", "02", refundNo(refund), "15000000");
+        check("RQ01 the right refund still 'sent to the bank' (06) stays open and says so", query(refund).path("failure_note").asString().contains("đang xử lý") && status(refund).equals("PROCESSING"));
+        querydrSays(r[2], "00", "00", "02", refundNo(refund), "15000000");
+        JsonNode settled = query(refund);
+        check("RQ01 only the answer about THIS refund (type 02, its refund transaction number, its amount, status 00) settles it", settled.path("status").asString().equals("SUCCEEDED") && sql("select provider_transaction_id from refunds where id='" + refund + "'").equals(refundNo(refund)));
+        check("RQ01 the Buyer is told in VNPAY terms, not as a simulation", get("/me/notifications", r[4]).valueStream().anyMatch((n) -> n.path("kind").asString().equals("REFUND_SUCCEEDED") && n.path("body").asString().contains("VNPAY sandbox") && !n.path("body").asString().contains("mô phỏng")));
+        check("RQ01 asking again changes nothing and no second refund request was ever sent", query(refund).path("status").asString().equals("SUCCEEDED") && requestsSent(refund) == 1);
+    }
+
+    @Test
+    void twoPartialRefundsOfOnePaymentAreSettledOnlyByTheirOwnTransactionNumber() {
+        String[] r = paidOrder("rq02");
+        String a = refundOf(r[0], 50000, null), b = refundOf(r[0], 50000, null);
+        vnpayAnswers(a, "00", "05", Map.of());
+        vnpayAnswers(b, "00", "05", Map.of());
+        approve(a);
+        approve(b);
+        querydrSays(r[2], "00", "00", "03", refundNo(b), "5000000"); // VNPAY reports B's refund transaction
+        check("RQ02 an answer carrying B's refund number does NOT settle A (same payment, same type, same amount)", query(a).path("status").asString().equals("PROCESSING"));
+        check("RQ02 it settles B", query(b).path("status").asString().equals("SUCCEEDED") && status(a).equals("PROCESSING"));
+        querydrSays(r[2], "00", "00", "03", refundNo(a), "5000000");
+        check("RQ02 A is settled by its own refund number, and B stays settled", query(a).path("status").asString().equals("SUCCEEDED") && status(b).equals("SUCCEEDED") && requestsSent(a) == 1 && requestsSent(b) == 1);
+    }
+
+    @Test
+    void anExplicitRefusalOfThisRefundFailsItAndNothingElseDoes() {
+        String[] r = paidOrderWithRefund("rq03", null);
+        vnpayAnswers(r[1], "00", "05", Map.of());
+        approve(r[1]);
+        querydrSays(r[2], "00", "09", "02", "RFOTHER0002", "15000000");
+        check("RQ03 a refusal that belongs to another transaction fails nothing", query(r[1]).path("status").asString().equals("PROCESSING"));
+        querydrSays(r[2], "91", "09", "02", refundNo(r[1]), "15000000");
+        check("RQ03 a non-00 response code never settles or fails it", query(r[1]).path("status").asString().equals("PROCESSING"));
+        querydrSays(r[2], "00", "09", "02", refundNo(r[1]), "15000000");
+        check("RQ03 a refusal of THIS refund (09 with its own number) fails it", query(r[1]).path("status").asString().equals("FAILED"));
+    }
+
+    @Test
+    void aRefundVnpayNeverAnsweredCannotBeResolvedByAnyQuery() {
+        String[] r = paidOrderWithRefund("rq04", null);
+        approve(r[1]); // no answer: UNKNOWN, no refund transaction number
+        querydrSays(r[2], "00", "00", "02", "RFANYTHING01", "15000000");
+        JsonNode still = query(r[1]);
+        check("RQ04 with no refund transaction number from VNPAY there is nothing to correlate: UNKNOWN stays, whatever the query says", still.path("status").asString().equals("UNKNOWN") && still.path("failure_note").asString().contains("không có gì để đối chiếu"));
+        check("RQ04 and nothing was sent a second time", requestsSent(r[1]) == 1 && raw("POST", "/operations/refunds/" + r[1] + "/query", support(), null, null, null).status() == 403);
+    }
+
+    // ---------------------------------------------------------------------------------------------- the refund identity comes only from a correlated answer
+
+    @Test
+    void aForeignAnswerNeverLendsItsRefundNumberAsTheIdentityOfThisRefund() {
+        String[] r = paidOrder("rq05");
+        String a = refundOf(r[0], 50000, null), b = refundOf(r[0], 50000, null);
+        String infoOfB = "Hoan tien " + requestId(b) + " don " + sql("select order_number from orders where id='" + r[0] + "'");
+        // VNPAY's authentic answer to A's request carries B's OrderInfo and B's refund transaction number: it is not about A
+        vnpayAnswers(a, "00", "05", of("vnp_OrderInfo", infoOfB, "vnp_TransactionNo", refundNo(b), "vnp_TransactionType", "03"));
+        JsonNode first = approve(a);
+        check("RQ05 an answer that names another refund (wrong OrderInfo) leaves A UNKNOWN", first.path("status").asString().equals("UNKNOWN") && requestsSent(a) == 1);
+        check("RQ05 and the foreign refund number is NOT kept as A's identity", sql("select coalesce(response_transaction_no,'') from vnpay_refund_requests where refund_id='" + a + "'").isEmpty());
+        querydrSays(r[2], "00", "00", "03", refundNo(b), "5000000"); // querydr now describes B's refund, authentic, same amount, status 00
+        JsonNode asked = query(a);
+        check("RQ05 a querydr answer that matches the foreign number still cannot settle A: it has no identity of its own", asked.path("status").asString().equals("UNKNOWN") && asked.path("failure_note").asString().contains("không có gì để đối chiếu"));
+        vnpayAnswers(b, "00", "05", Map.of());
+        approve(b);
+        check("RQ05 B, answered correctly, keeps its own identity and is settled by its own querydr answer", query(b).path("status").asString().equals("SUCCEEDED") && status(a).equals("UNKNOWN"));
+        check("RQ05 A is still open and nothing was sent twice", query(a).path("status").asString().equals("UNKNOWN") && requestsSent(a) == 1 && requestsSent(b) == 1);
+    }
+
+    @Test
+    void twoRefundsCannotClaimTheSameProviderRefundNumber() {
+        String[] r = paidOrder("rq06");
+        String a = refundOf(r[0], 50000, null), b = refundOf(r[0], 50000, null);
+        vnpayAnswers(a, "00", "05", of("vnp_TransactionNo", "RFSHARED0001"));
+        vnpayAnswers(b, "00", "05", of("vnp_TransactionNo", "RFSHARED0001"));
+        check("RQ06 the first correlated answer is accepted as pending", approve(a).path("status").asString().equals("PROCESSING"));
+        JsonNode second = approve(b);
+        check("RQ06 a second refund answered with the SAME refund number is not accepted: UNKNOWN, fail closed", second.path("status").asString().equals("UNKNOWN") && second.path("failure_note").asString().contains("đã thuộc một khoản hoàn khác"));
+        querydrSays(r[2], "00", "00", "03", "RFSHARED0001", "5000000");
+        check("RQ06 a querydr answer for that number settles neither of them", query(a).path("status").asString().equals("PROCESSING") && query(b).path("status").asString().equals("UNKNOWN"));
+        check("RQ06 nothing was dispatched twice", requestsSent(a) == 1 && requestsSent(b) == 1);
+    }
 }
