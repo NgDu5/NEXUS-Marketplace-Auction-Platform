@@ -150,8 +150,16 @@ public class RefundService {
         LockedOrder order = orders.lock(orderId);
         var refund = refunds.lock(id);
         if (!refund.status().equals("PROCESSING")) return;
-        refunds.recordAnswer(id, answer.responseId(), answer.responseCode(), answer.message(), answer.transactionStatus(), answer.transactionType(), answer.transactionNo(), answer.orderInfo(), answer.payDate());
+        // The refund transaction number becomes THIS refund's identity only from an answer that is correlated with this very request (command, reference, amount, type, OrderInfo) and is not the
+        // original payment's number. A foreign or malformed answer keeps its other fields as evidence but never lends its number: it must not become what a later query is matched against.
+        String identity = answer.correlated() && answer.newTransactionNo() ? answer.transactionNo() : "";
+        refunds.recordAnswer(id, answer.responseId(), answer.responseCode(), answer.message(), answer.transactionStatus(), answer.transactionType(), identity, answer.orderInfo(), answer.payDate());
         String seen = "mã " + answer.responseCode() + ", trạng thái " + (answer.transactionStatus().isBlank() ? "(trống)" : answer.transactionStatus());
+        if (!identity.isBlank() && refunds.refundNoHeldByOther(id, identity)) {
+            refunds.markUnknown(id, "VNPAY trả mã giao dịch hoàn " + identity + " đã thuộc một khoản hoàn khác (" + seen + "): không thể xác định khoản nào; không gửi lại, chờ đối chiếu.");
+            audit.record("refund-result:" + id + ":UNKNOWN", null, "REFUND.UNKNOWN", "VNPAY returned a refund transaction number already held by another refund (" + seen + ")", AuditRef.order(orderId, "PROCESSING", "UNKNOWN").because("Mã giao dịch hoàn trùng; không xác định được"));
+            return;
+        }
         if (answer.confirmed()) {
             refunds.markSucceeded(id, answer.transactionNo());
             audit.record("refund-result:" + id + ":SUCCEEDED", null, "REFUND.SUCCEEDED", "VNPAY sandbox confirmed the refund of " + refund.amount() + " (" + seen + ", refund transaction " + answer.transactionNo() + ")",
@@ -167,6 +175,66 @@ public class RefundService {
             refunds.markUnknown(id, "VNPAY trả " + seen + ": chưa đủ dữ liệu xác thực để kết luận; không hoàn lần hai.");
             audit.record("refund-result:" + id + ":UNKNOWN", null, "REFUND.UNKNOWN", "Unclear or uncorrelated VNPAY refund answer (" + seen + ")", AuditRef.order(orderId, "PROCESSING", "UNKNOWN").because("Kết quả hoàn tiền chưa rõ"));
         }
+    }
+
+    public List<UUID> dueForQuery() { return refunds.dueForQuery(); }
+
+    /**
+     * Asks VNPAY (querydr) about a refund that is not final. The querydr answer describes the ORIGINAL payment, so it settles nothing unless it is about THIS refund: type 02/03 equal to the request,
+     * and the very refund transaction number VNPAY gave for this request (so a payment answer of type 01, or another partial refund of the same payment, can never settle it). No answer is ever turned into
+     * a result by hand; whatever does not correlate only leaves a note and the refund stays open.
+     */
+    public RefundRow query(UUID id) {
+        tx.executeWithoutResult(s -> access.writing("REFUND.APPROVE"));
+        queryProvider(id);
+        return refunds.find(id);
+    }
+
+    public void queryDue(UUID id) { queryProvider(id); }
+
+    private void queryProvider(UUID id) {
+        record Snapshot(RefundOrigin origin, VnpayRefundRequest request, String refundNo, long amount) {}
+        Snapshot snap = tx.execute(s -> {
+            var refund = refunds.lock(id);
+            if (!refund.status().equals("PROCESSING") && !refund.status().equals("UNKNOWN")) return null;
+            var request = refunds.vnpayRequest(id);
+            return request == null ? null : new Snapshot(refunds.origin(id), request, refunds.refundTransactionNo(id), refund.amount());
+        });
+        if (snap == null || !snap.origin().providerMode().equals("SANDBOX")) return;
+        if (snap.refundNo() == null) {
+            tx.executeWithoutResult(s -> refunds.noteProvider(id, "VNPAY chưa từng trả mã giao dịch hoàn cho yêu cầu này nên không có gì để đối chiếu: truy vấn không thể kết luận, khoản hoàn vẫn mở."));
+            return;
+        }
+        VnpayAdapter.QueryAnswer answer;
+        try {
+            answer = vnpay.query(snap.origin().reference(), snap.origin().capturedAmount(), "Thanh toan don " + snap.origin().orderNumber(), snap.origin().initiatedAt(), ClientAddress.current());
+        } catch (RuntimeException unclear) {
+            tx.executeWithoutResult(s -> refunds.noteProvider(id, "Chưa hỏi được VNPAY (không phản hồi hoặc phản hồi không xác thực); sẽ hỏi lại."));
+            return;
+        }
+        boolean mine = answer.transactionType().equals(snap.request().transactionType()) && answer.transactionNo().equals(snap.refundNo()) && answer.amount() == snap.amount();
+        String seen = "mã " + answer.responseCode() + ", trạng thái " + (answer.transactionStatus().isBlank() ? "(trống)" : answer.transactionStatus()) + ", loại " + (answer.transactionType().isBlank() ? "(trống)" : answer.transactionType());
+        tx.executeWithoutResult(s -> {
+            UUID orderId = refunds.orderOf(id);
+            LockedOrder order = orders.lock(orderId);
+            var refund = refunds.lock(id);
+            if (!refund.status().equals("PROCESSING") && !refund.status().equals("UNKNOWN")) return;
+            if (mine && refunds.refundNoHeldByOther(id, snap.refundNo())) {
+                refunds.noteProvider(id, "Mã giao dịch hoàn " + snap.refundNo() + " cũng đang được ghi cho một khoản hoàn khác: không thể xác định khoản nào, khoản hoàn vẫn mở.");
+            } else if (!mine || !answer.responseCode().equals("00")) {
+                refunds.noteProvider(id, "VNPAY truy vấn trả " + seen + ": không phải giao dịch hoàn này (cần loại " + snap.request().transactionType() + " và mã hoàn " + snap.refundNo() + "); không kết luận, khoản hoàn vẫn mở.");
+            } else if (answer.transactionStatus().equals("00")) {
+                refunds.markSucceeded(id, snap.refundNo());
+                audit.record("refund-result:" + id + ":SUCCEEDED", null, "REFUND.SUCCEEDED", "VNPAY querydr confirmed this refund (" + seen + ", refund transaction " + snap.refundNo() + ")",
+                    AuditRef.order(orderId, refund.status(), "SUCCEEDED").because("VNPAY xác nhận hoàn tiền (sandbox; không phải chứng từ ngân hàng)"));
+                afterSuccess(order, id, refund.amount(), "VNPAY");
+            } else if (answer.transactionStatus().equals("09")) {
+                refunds.markFailed(id, "VNPAY báo từ chối hoàn tiền (" + seen + ")");
+                audit.record("refund-result:" + id + ":FAILED", null, "REFUND.FAILED", "VNPAY querydr reports this refund refused (" + seen + ")", AuditRef.order(orderId, refund.status(), "FAILED").because("VNPAY từ chối hoàn tiền"));
+            } else {
+                refunds.noteProvider(id, "VNPAY truy vấn đúng khoản hoàn này: " + seen + (answer.transactionStatus().equals("05") || answer.transactionStatus().equals("06") ? " (VNPAY đang xử lý)." : ": chưa phải kết quả cuối."));
+            }
+        });
     }
 
     private RefundRow approveToWallet(UUID id) {
