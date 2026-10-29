@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { OrderDetail } from '../orders/types';
+import type { RefundRow } from './api';
 import { PaymentAttempts } from './components/PaymentAttempts';
 import { PaymentMethodChooser } from './components/PaymentMethodChooser';
+import { RefundsPage } from './pages/RefundsPage';
 
 vi.mock('../identity/hooks/useSession', () => ({ useSession: () => ({ can: () => true, me: { id: 'staff' } }) }));
 
@@ -20,6 +22,22 @@ describe('VNPAY sandbox only: no fake payment controls', () => {
     expect(screen.getAllByText(/Lịch sử mô phỏng cũ/).length).toBeGreaterThan(0);
     expect(screen.getByText(/kết quả do VNPAY báo về máy chủ/)).toBeInTheDocument();
     expect(screen.queryByText(/Support xác nhận|simulator ký/)).toBeNull();
+  });
+
+  it('the refund list has no hand-made result: a request at VNPAY is explained, never settled by a button', async () => {
+    const row = (id: string, status: RefundRow['status'], provider_mode: RefundRow['provider_mode']): RefundRow => ({ id, order_id: 'o' + id, order_number: 'NX-' + id, amount: '150000', reason_code: 'COMPLAINT', status, requested_at: '2026-10-29T10:00:00Z', processed_at: null,
+      failure_note: status === 'PROCESSING' ? 'VNPAY đã nhận yêu cầu hoàn tiền (mã 00, trạng thái 05) và đang xử lý' : null, requested_by: null, approved_by: null, case_id: null, provider_mode });
+    const list = [row('1', 'REQUESTED', null), row('2', 'PROCESSING', 'SANDBOX'), row('3', 'UNKNOWN', 'SANDBOX'), row('4', 'SUCCEEDED', 'WALLET')];
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(list), { status: 200, headers: { 'Content-Type': 'application/json' } })));
+    sessionStorage.setItem('nexus.session', 't');
+    render(wrap(<RefundsPage />));
+    await waitFor(() => expect(screen.getByTestId('refund-list')).toBeInTheDocument());
+    expect(screen.getAllByTestId('refund-open-note')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: /Duyệt hoàn tiền/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Đối soát|đã hoàn|thất bại/i })).toBeNull();
+    expect(screen.getAllByTestId('refund-provider').map((n) => n.textContent)).toEqual(['VNPAY sandbox', 'VNPAY sandbox', 'Ví NEXUS']);
+    expect(screen.getByRole('tab', { name: 'VNPAY đang xử lý' })).toBeInTheDocument();
+    expect(screen.queryByText(/mô phỏng/i)).toBeNull();
   });
 
   const upgraded = (extra: Record<string, unknown> = {}) => ({ id: 'o2', status: 'AWAITING_PAYMENT', total_amount: '150000', payment_due_at: '2099-01-01T00:00:00Z', payments: [attempt('s1', 'SIMULATED', 'PENDING'), attempt('s2', 'SIMULATED', 'UNKNOWN')], ...extra }) as unknown as OrderDetail;
