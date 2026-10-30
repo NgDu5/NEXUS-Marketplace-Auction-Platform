@@ -5,12 +5,12 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'public/config.js'] },
+  { ignores: ['dist', 'coverage', 'public/config.js', 'src/stitch/generated/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['deploy/config.js'],
-    languageOptions: { globals: globals.browser },
+    files: ['deploy/config.js', 'scripts/**/*.mjs', 'e2e/**/*.mjs', '*.config.js'],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },
   {
     files: ['**/*.{ts,tsx}'],
@@ -18,5 +18,9 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
     rules: { ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }] },
+  },
+  {
+    files: ['src/features/identity/hooks/useSession.ts', 'src/stitch/DesignPreview.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
   },
 );

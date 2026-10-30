@@ -1,12 +1,10 @@
 import { defineConfig } from 'vitest/config';
-import { loadEnv } from 'vite';
+declare const process: { env: Record<string,string|undefined> };
 import react from '@vitejs/plugin-react';
-
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, '.', 'VITE_');
-  return {
-    plugins: [react()],
-    server: { host: '127.0.0.1', port: 5173, strictPort: true, proxy: { '/api': env.VITE_API_TARGET || 'http://127.0.0.1:8080' } },
-    test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], clearMocks: true },
-  };
+const api = { '/api': process.env.VITE_API_TARGET ?? 'http://127.0.0.1:18080' };
+export default defineConfig({
+  plugins: [react()],
+  server: { host: '127.0.0.1', port: 15173, strictPort: true, proxy: api },
+  preview: { host: '127.0.0.1', port: Number(process.env.NEXUS_PREVIEW_PORT ?? 15174), strictPort: true, proxy: api },
+  test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], clearMocks: true },
 });
