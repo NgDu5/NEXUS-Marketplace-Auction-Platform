@@ -90,7 +90,7 @@ export const NAV: Record<Workspace, { brand: string; groups: NavGroup[] }> = {
         { label: 'Phân quyền & vai trò', icon: 'admin_panel_settings', to: 'admin/roles', need: ['ROLE.LIST'] },
         { label: 'Danh mục sản phẩm', icon: 'category', to: 'admin/categories', need: ['CATEGORY.MANAGE'] },
         { label: 'Duyệt hoàn tiền', icon: 'currency_exchange', to: 'admin/refunds', need: ['REFUND.APPROVE'] },
-        { label: 'Phiên đấu giá demo', icon: 'timer', to: 'admin/auction-demo', need: ['AUCTION.SUSPEND'], match: ['admin/auction-demo'] },
+        { label: 'Mở phiên đấu giá chung', icon: 'event', to: 'admin/auction-events', need: ['AUCTION.SUSPEND'], match: ['admin/auction-events'] },
         { label: 'Công nợ người bán (xem)', icon: 'payments', to: 'admin/payables', need: ['PAYOUT.APPROVE'] },
         { label: 'Nhật ký kiểm toán', icon: 'history', to: 'admin/audit', need: ['AUDIT_LOG.VIEW'] },
       ] },
