@@ -1,0 +1,28 @@
+export type AuctionStatus = 'DRAFT' | 'SCHEDULED' | 'ACTIVE' | 'WON' | 'NO_BIDS' | 'PAYMENT_EXPIRED' | 'CANCELLED';
+
+export interface Auction {
+  id: string; product_id: string; status: AuctionStatus; starting_price: string; bid_increment: string; starts_at: string; ends_at: string; highest_bid_id: string | null; winning_bid_id: string | null;
+  product_title_snapshot: string; image_ref_snapshot: string; shipping_fee_snapshot: string; settled_at: string | null; winner_payment_due_at: string | null; seller_id: string; seller_name: string;
+  highest_amount: string | null; bid_count: string; sku_snapshot: string; condition_snapshot: string; product_description_snapshot: string; created_at: string; event_id: string | null;
+}
+
+export interface SellerAuction extends Auction { order_id: string | null }
+
+export interface CandidateReason { code: string; message: string; next_step: string }
+export interface AuctionCandidate { product_id: string; sku_code: string; title: string; main_image_ref: string; available_quantity: number; ever_stocked: boolean; eligible: boolean; reasons: CandidateReason[] }
+
+export interface BidLine { sequence_number: number; amount: string; accepted_at: string; bidder_label: string; mine: boolean }
+
+export interface AuctionDetail extends Auction { order_id?: string | null; bids: BidLine[]; extensions: AuctionExtension[]; server_time: string }
+
+export interface AuctionExtension { bid_sequence: number; previous_ends_at: string; new_ends_at: string; created_at: string }
+
+export type EventPhase = 'UPCOMING' | 'RUNNING' | 'BASE_ENDED';
+export interface AuctionEvent { id: string; slot_key: string; kind: 'WEDNESDAY' | 'FRIDAY' | 'DEMO'; starts_at: string; base_ends_at: string; phase: EventPhase; lot_count: number; running_lots: number; server_time: string }
+
+export interface EventQuota { event_id: string; limit: number; used: number; remaining: number }
+
+export interface BidAccepted { id: string; auction_id: string; amount: string; sequence_number: number; accepted_at: string; ends_at: string; extended: boolean }
+
+export interface AuctionDraftBody { productId: string; eventId: string; startingPrice: string; increment: string }
+export type AuctionEditBody = Omit<AuctionDraftBody, 'productId'>;

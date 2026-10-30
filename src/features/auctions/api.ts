@@ -1,0 +1,37 @@
+import { queryOptions, type QueryKey } from '@tanstack/react-query';
+import { api, command } from '../../shared/api/client';
+import { retryCommand } from '../../shared/api/pending';
+import { catalogKeys } from '../catalog/api';
+import { inventoryKeys } from '../inventory/api';
+import { orderKeys } from '../orders/api';
+import { auctionKeys } from './keys';
+import type { Auction, AuctionCandidate, AuctionDetail, AuctionEditBody, AuctionEvent, BidAccepted, EventQuota, SellerAuction } from './types';
+
+export { auctionKeys };
+
+export const AUCTION_PURPOSE = 'auction-create';
+export const AUCTION_CREATE_URL = '/seller/auctions';
+
+export const auctionsQuery = (refetchInterval?: number) => queryOptions({ queryKey: auctionKeys.list, queryFn: () => api<Auction[]>('/auctions'), refetchInterval });
+
+export const auctionQuery = (id: string) => queryOptions({ queryKey: auctionKeys.detail(id), queryFn: () => api<AuctionDetail>('/auctions/' + id), refetchInterval: 1500 });
+
+export const sellerAuctionsQuery = (options: { refetchInterval?: number; enabled?: boolean } = {}) => queryOptions({
+  queryKey: auctionKeys.seller, queryFn: () => api<SellerAuction[]>('/seller/auctions'), refetchInterval: options.refetchInterval, enabled: options.enabled,
+});
+
+export const auctionCandidatesQuery = (enabled = true) => queryOptions({ queryKey: auctionKeys.candidates, queryFn: () => api<AuctionCandidate[]>('/seller/auction-candidates'), enabled });
+
+export const auctionEventsQuery = (refetchInterval?: number) => queryOptions({ queryKey: auctionKeys.events, queryFn: () => api<AuctionEvent[]>('/auction-events'), refetchInterval, staleTime: 0 });
+
+export const sellerQuotaQuery = (enabled = true) => queryOptions({ queryKey: auctionKeys.quota, queryFn: () => api<EventQuota[]>('/seller/auction-quota'), enabled, staleTime: 0 });
+
+export const placeBid = (auctionId: string, amount: bigint) => retryCommand<BidAccepted>('/auctions/' + auctionId + '/bids', { amount: amount.toString() });
+
+export const scheduleAuction = (id: string) => command<SellerAuction>('/seller/auctions/' + id + '/schedule');
+
+export const updateAuctionDraft = (id: string, body: AuctionEditBody) => command<SellerAuction>('/seller/auctions/' + id, body, 'PATCH');
+
+export const auctionEffects: QueryKey[] = [
+  auctionKeys.events, auctionKeys.quota, auctionKeys.list, auctionKeys.rooms, auctionKeys.seller, auctionKeys.candidates, inventoryKeys.stock, inventoryKeys.allHolds, inventoryKeys.allMovements, catalogKeys.lists, catalogKeys.sellerProducts, orderKeys.lists,
+];

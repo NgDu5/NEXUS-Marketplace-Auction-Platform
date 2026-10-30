@@ -1,0 +1,1 @@
+export { AuctionWinsPage } from './AuctionWinsPage';
