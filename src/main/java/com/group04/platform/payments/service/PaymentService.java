@@ -73,6 +73,7 @@ public class PaymentService {
         var order = orders.lock(orderId);
         if (!order.buyerId().equals(actor.id())) throw Failure.missing();
         IdempotencyKey.require(idempotencyKey);
+        orders.retireLegacySimulations(orderId);
         var previous = payments.findByRequestKey(orderId, idempotencyKey);
         if (previous != null) {
             String stored = previous.providerMode().equals("WALLET") ? "WALLET" : "VNPAY";
@@ -80,7 +81,7 @@ public class PaymentService {
             return previous.providerMode().equals("SANDBOX") ? previous.withUrl(resumeUrl(previous.merchantReference(), orderId, order.totalAmount(), payments.initiatedAt(previous.id()), order.paymentDueAt())) : previous;
         }
         if (!order.awaitingPayment() || order.paymentDueAt().isBefore(Instant.now())) throw Failure.conflict("INVALID_STATE", "Đơn không còn nhận yêu cầu thanh toán mới.");
-        if (payments.hasOpenAttempt(orderId)) throw Failure.conflict("PAYMENT_UNKNOWN", "Đang có lần thanh toán cần đối soát; không tạo lần thu mới.");
+        if (payments.hasOpenAttempt(orderId, mode.sandbox())) throw Failure.conflict("PAYMENT_UNKNOWN", "Đang có lần thanh toán cần đối soát; không tạo lần thu mới.");
         UUID payment = UUID.randomUUID();
         int number = payments.nextAttemptNumber(orderId);
         if (method.equals("WALLET")) return wallets.payOrder(actor.id(), order, number, idempotencyKey);
@@ -347,6 +348,7 @@ public class PaymentService {
     private EventResult apply(String provider, ProviderEvent event, long amount, Instant when, String canonicalBody, String failureCode, Instant providerPaidAt, String payDateRaw) {
         var found = payments.locate(event.reference(), provider);
         LockedOrder order = orders.lock(found.orderId());
+        orders.retireLegacySimulations(order.id());
         var payment = payments.lock(found.id());
         if (amount != payment.requestedAmount()) throw Failure.conflict("PAYMENT_AMOUNT_MISMATCH", "Số tiền provider không khớp yêu cầu.");
         String status = event.status();

@@ -173,16 +173,30 @@ public class OrderRepository {
 
     public void markCancelled(UUID order, String reason) { jdbc.update("update orders set status='CANCELLED',cancelled_at=clock_timestamp(),cancel_reason=?,version=version+1 where id=?", reason, order); }
 
-    public boolean hasMoneyInFlight(UUID order) {
-        return jdbc.queryForObject("select count(*) from payments where order_id=? and (status in('PENDING','UNKNOWN') or (status='SUCCEEDED' and coalesce(paid_on_time,true)) or (status='INITIATED' and dispatched_at is not null))", Integer.class, order) > 0;
+    /**
+     * `ignoreSimulated`: in the VNPAY sandbox runtime an open attempt created by the old simulator can never receive money (its fake callbacks are gone); it stays as history and no longer blocks the order.
+     * An attempt that already SUCCEEDED always counts.
+     */
+    public boolean hasMoneyInFlight(UUID order, boolean ignoreSimulated) {
+        return jdbc.queryForObject("select count(*) from payments where order_id=? and ((status in('PENDING','UNKNOWN') and not (?::boolean and provider_mode='SIMULATED')) or (status='SUCCEEDED' and coalesce(paid_on_time,true)) or (status='INITIATED' and dispatched_at is not null and not (?::boolean and provider_mode='SIMULATED')))", Integer.class, order, ignoreSimulated, ignoreSimulated) > 0;
     }
 
-    public boolean hasUnresolvedPayment(UUID order) {
-        return jdbc.queryForObject("select count(*) from payments where order_id=? and (status in('INITIATED','PENDING','UNKNOWN') or (status='SUCCEEDED' and coalesce(paid_on_time,true)))", Integer.class, order) > 0;
+    /**
+     * Closes the open attempts the old simulator left on an order (never SANDBOX, never SUCCEEDED): they can no longer receive money, but the database still counts them as unresolved money, which would
+     * block cancellation and make a real capture look like an anomaly. They stay as history, FAILED with the local reason SIMULATION_RETIRED (not a statement of any bank).
+     */
+    public List<UUID> retireSimulated(UUID order) {
+        return jdbc.queryForList("update payments set status='FAILED',failure_code='SIMULATION_RETIRED',reconciliation_due_at=null,last_reconciled_at=clock_timestamp(),"
+            + "reconciliation_note='Lần thử cũ do bộ mô phỏng tạo, đã đóng khi hệ thống chạy VNPAY sandbox: không có tiền thật và không phải kết quả của ngân hàng.',version=version+1 "
+            + "where order_id=? and provider_mode='SIMULATED' and status in('INITIATED','PENDING','UNKNOWN') returning id", UUID.class, order);
     }
 
-    public List<UUID> expiredUnpaidIds() {
-        return jdbc.queryForList("select o.id from orders o where o.status='AWAITING_PAYMENT' and o.payment_due_at<clock_timestamp() and not exists(select 1 from payments p where p.order_id=o.id and (p.status in('INITIATED','PENDING','UNKNOWN') or (p.status='SUCCEEDED' and coalesce(p.paid_on_time,true)))) order by o.payment_due_at,o.id limit 25", UUID.class);
+    public boolean hasUnresolvedPayment(UUID order, boolean ignoreSimulated) {
+        return jdbc.queryForObject("select count(*) from payments where order_id=? and ((status in('INITIATED','PENDING','UNKNOWN') and not (?::boolean and provider_mode='SIMULATED')) or (status='SUCCEEDED' and coalesce(paid_on_time,true)))", Integer.class, order, ignoreSimulated) > 0;
+    }
+
+    public List<UUID> expiredUnpaidIds(boolean ignoreSimulated) {
+        return jdbc.queryForList("select o.id from orders o where o.status='AWAITING_PAYMENT' and o.payment_due_at<clock_timestamp() and not exists(select 1 from payments p where p.order_id=o.id and ((p.status in('INITIATED','PENDING','UNKNOWN') and not (?::boolean and p.provider_mode='SIMULATED')) or (p.status='SUCCEEDED' and coalesce(p.paid_on_time,true)))) order by o.payment_due_at,o.id limit 25", UUID.class, ignoreSimulated);
     }
 
     private static <T> T one(List<T> rows) {
