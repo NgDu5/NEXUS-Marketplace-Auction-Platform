@@ -20,6 +20,7 @@ export interface CaseDetail {
   return_note: string | null; return_updated_at: string | null; decision_note: string | null; decided_at: string | null; order: CaseOrderBrief; notes: CaseNote[]; evidence: CaseEvidence[]; allowed_decisions: string[];
 }
 
+/** Stable query keys keep order, seller, operations-queue, and detail caches distinct. */
 export const caseKeys = { all: ['cases'] as const, ofOrder: (id: string) => ['cases', 'order', id] as const, seller: ['cases', 'seller'] as const, queue: ['cases', 'queue'] as const, detail: (id: string) => ['cases', 'detail', id] as const };
 
 export const CASE_TYPE: Record<CaseType, string> = { COMPLAINT: 'Khiếu nại', CANCEL_REQUEST: 'Yêu cầu hủy đơn', DELIVERY_FAILURE: 'Giao hàng thất bại', SELLER_OVERDUE: 'Người bán quá hạn bàn giao', SELLER_UNAVAILABLE: 'Người bán không còn bán' };
