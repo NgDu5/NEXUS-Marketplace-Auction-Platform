@@ -1,42 +1,65 @@
 spring:
   application:
-    name: nexus
+    name: nexus-private-demo
   profiles:
-    default: prod
+    default: demo
   datasource:
-    url: ${DB_URL:jdbc:postgresql://127.0.0.1:55432/nexus}
-    username: ${DB_USERNAME:nexus_dev}
-    password: ${DB_PASSWORD}
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:55432/nexus_private_demo}
+    username: ${DB_USERNAME:nexus_app}
+    password: ${DB_PASSWORD:demo-local-only}
     hikari:
-      maximum-pool-size: ${DB_POOL_SIZE:10}
-      connection-timeout: 5000
+      maximum-pool-size: 12
   flyway:
-    enabled: true
-    default-schema: platform
-    schemas: platform
+    user: ${MIGRATION_USER:nexus_migrator}
+    password: ${MIGRATION_PASSWORD:demo-local-only}
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 2560KB
 server:
   address: ${SERVER_ADDRESS:127.0.0.1}
-  port: ${SERVER_PORT:8080}
-  shutdown: graceful
-  error:
-    include-message: never
-    include-stacktrace: never
+  port: ${SERVER_PORT:18080}
 management:
-  server:
-    address: ${MANAGEMENT_ADDRESS:127.0.0.1}
-    port: ${MANAGEMENT_PORT:8081}
   endpoints:
     web:
       exposure:
         include: health
-  endpoint:
-    health:
-      show-details: never
-      probes:
-        enabled: true
-      group:
-        readiness:
-          include: readinessState,db
+nexus:
+  auction:
+    # Time the winner has to pay, counted from the moment the result is ready: 5 minutes in the demo, 24 hours (1440) in production.
+    payment-window-minutes: ${NEXUS_AUCTION_PAYMENT_WINDOW_MINUTES:5}
+    demo-events-enabled: ${NEXUS_AUCTION_DEMO_EVENTS:true}
+  simulator-enabled: ${NEXUS_SIMULATOR_ENABLED:true}
+  jobs-enabled: ${NEXUS_JOBS_ENABLED:true}
+  # Platform fee in basis points (500 = 5 %), copied onto each order when it is created; the seller payable is goods - fee.
+  platform-fee-bps: ${NEXUS_PLATFORM_FEE_BPS:500}
+  payment:
+    # simulator = an operator plays the provider (demo); vnpay = VNPAY sandbox redirect + IPN (needs the credentials below, supplied by environment, never committed)
+    provider: ${NEXUS_PAYMENT_PROVIDER:simulator}
+    vnpay:
+      tmn-code: ${VNPAY_TMN_CODE:}
+      hash-secret: ${VNPAY_HASH_SECRET:}
+      return-url: ${VNPAY_RETURN_URL:http://127.0.0.1:35173/#/payment-return}
+  wallet:
+    # Buyer demo wallet: top-up limits in whole VND
+    min-topup: ${NEXUS_WALLET_MIN_TOPUP:10000}
+    max-topup: ${NEXUS_WALLET_MAX_TOPUP:50000000}
+    # Minutes a buyer has at the VNPAY sandbox gateway for one top-up (VNPAY expiry; a later success is still reconciled, but the browser can no longer resume it)
+    topup-window-minutes: ${NEXUS_WALLET_TOPUP_WINDOW_MINUTES:15}
+  docs:
+    # Swagger UI / OpenAPI JSON describe the API only (no data). Local and demo runs serve them on 127.0.0.1; the dev and prod profiles switch them off. Authorize with a Bearer token in the UI to call endpoints.
+    enabled: ${NEXUS_DOCS_ENABLED:true}
+springdoc:
+  api-docs:
+    enabled: ${NEXUS_DOCS_ENABLED:true}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${NEXUS_DOCS_ENABLED:true}
+    path: /swagger-ui.html
+    persist-authorization: false
+    tags-sorter: alpha
+    operations-sorter: method
+  paths-to-match: /api/v1/**

@@ -1,6 +1,8 @@
-# Local development profile configuration
-spring:
-  datasource:
-    password: ${DB_PASSWORD:nexus-local-only}
-  flyway:
-    locations: classpath:db/migration,classpath:db/dev
+# Nexus has no dev auth bypass. Configure DB and auth as in application.yml.
+  docs:
+    enabled: false
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
