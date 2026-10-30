@@ -24,6 +24,8 @@ export const auctionCandidatesQuery = (enabled = true) => queryOptions({ queryKe
 
 export const auctionEventsQuery = (refetchInterval?: number) => queryOptions({ queryKey: auctionKeys.events, queryFn: () => api<AuctionEvent[]>('/auction-events'), refetchInterval, staleTime: 0 });
 
+export const createDemoEvent = (durationMinutes: number, startsInSeconds: number) => command<AuctionEvent>('/operations/auction-events/demo', { durationMinutes, startsInSeconds });
+
 export const sellerQuotaQuery = (enabled = true) => queryOptions({ queryKey: auctionKeys.quota, queryFn: () => api<EventQuota[]>('/seller/auction-quota'), enabled, staleTime: 0 });
 
 export const placeBid = (auctionId: string, amount: bigint) => retryCommand<BidAccepted>('/auctions/' + auctionId + '/bids', { amount: amount.toString() });
