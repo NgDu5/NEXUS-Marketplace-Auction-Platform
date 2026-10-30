@@ -1,0 +1,73 @@
+package com.group04.platform.payments.repository;
+
+import com.group04.platform.payments.dto.PaymentResponses.RefundRow;
+import com.group04.platform.payments.model.LockedRefund;
+import com.group04.platform.payments.model.PaymentCapture;
+import com.group04.platform.platform.Failure;
+import com.group04.platform.platform.jdbc.Sql;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class RefundRepository {
+
+    private final JdbcTemplate jdbc;
+
+    public RefundRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    public LockedRefund lock(UUID id) {
+        var rows = jdbc.query("select r.id,r.order_id,r.payment_id,r.payment_event_id,r.amount,r.status,r.requested_by,r.merchant_reference,coalesce(e.provider_transaction_id,p.provider_transaction_id) capture_tx from refunds r join payments p on p.id=r.payment_id left join payment_events e on e.id=r.payment_event_id where r.id=? for update of r",
+            (rs, n) -> new LockedRefund(Sql.uuid(rs, "id"), Sql.uuid(rs, "order_id"), Sql.uuid(rs, "payment_id"), Sql.uuid(rs, "payment_event_id"), rs.getLong("amount"), rs.getString("status"), Sql.uuid(rs, "requested_by"), rs.getString("merchant_reference"), rs.getString("capture_tx")), id);
+        if (rows.isEmpty()) throw Failure.missing();
+        return rows.getFirst();
+    }
+
+    public UUID orderOf(UUID refund) {
+        var ids = jdbc.queryForList("select order_id from refunds where id=?", UUID.class, refund);
+        if (ids.isEmpty()) throw Failure.missing();
+        return ids.getFirst();
+    }
+
+    public void markProcessing(UUID id, UUID approver) {
+        jdbc.update("update refunds set status='PROCESSING',approved_by=?,provider_code='NEXUS_PAYMENT_SIMULATOR',provider_mode='SIMULATED',merchant_reference='NX-R-'||id,version=version+1 where id=? and status='REQUESTED'", approver, id);
+    }
+
+    public boolean isWalletRefund(UUID id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from refunds r join payments p on p.id=r.payment_id where r.id=? and p.provider_mode='WALLET')", Boolean.class, id));
+    }
+
+    public void markWalletProcessing(UUID id, UUID approver) {
+        jdbc.update("update refunds set status='PROCESSING',approved_by=?,provider_code='NEXUS_WALLET',provider_mode='WALLET',merchant_reference='NX-WR-'||id,version=version+1 where id=? and status='REQUESTED'", approver, id);
+    }
+
+    public void markSucceeded(UUID id, String transactionId) {
+        jdbc.update("update refunds set status='SUCCEEDED',provider_transaction_id=?,processed_at=clock_timestamp(),last_reconciled_at=clock_timestamp(),failure_note=null,version=version+1 where id=? and status in('PROCESSING','UNKNOWN')", transactionId, id);
+    }
+
+    public void markFailed(UUID id, String note) {
+        jdbc.update("update refunds set status='FAILED',processed_at=clock_timestamp(),last_reconciled_at=clock_timestamp(),failure_note=?,version=version+1 where id=? and status in('REQUESTED','PROCESSING','UNKNOWN')", note, id);
+    }
+
+    public void markUnknown(UUID id, String note) {
+        jdbc.update("update refunds set status='UNKNOWN',last_reconciled_at=clock_timestamp(),failure_note=?,version=version+1 where id=? and status='PROCESSING'", note, id);
+    }
+
+    public long succeededTotal(UUID order) { return jdbc.queryForObject("select coalesce(sum(amount),0) from refunds where order_id=? and status='SUCCEEDED'", Long.class, order); }
+
+    public List<PaymentCapture> unrefundedCaptures(UUID order) {
+        return jdbc.query("select p.id,p.attempt_number,p.confirmed_amount,p.verified_at from payments p where p.order_id=? and p.status='SUCCEEDED' and not exists(select 1 from refunds r where r.payment_id=p.id and r.payment_event_id is null and r.status<>'FAILED') order by p.verified_at,p.attempt_number",
+            (rs, n) -> new PaymentCapture(Sql.uuid(rs, "id"), rs.getInt("attempt_number"), rs.getLong("confirmed_amount"), Sql.instant(rs, "verified_at")), order);
+    }
+
+    public List<RefundRow> list(String status) {
+        return jdbc.query("select r.id,r.order_id,o.order_number,r.amount,r.reason_code,r.status,r.requested_at,r.processed_at,r.failure_note,r.requested_by,r.approved_by,r.case_id from refunds r join orders o on o.id=r.order_id where (?::text is null or r.status=?) order by case r.status when 'REQUESTED' then 0 when 'UNKNOWN' then 1 when 'PROCESSING' then 2 else 3 end,r.requested_at desc limit 200",
+            (rs, n) -> new RefundRow(Sql.uuid(rs, "id"), Sql.uuid(rs, "order_id"), rs.getString("order_number"), Sql.decimal(rs, "amount"), rs.getString("reason_code"), rs.getString("status"), Sql.instant(rs, "requested_at"),
+                Sql.instant(rs, "processed_at"), rs.getString("failure_note"), Sql.uuid(rs, "requested_by"), Sql.uuid(rs, "approved_by"), Sql.uuid(rs, "case_id")), status, status);
+    }
+
+    public RefundRow find(UUID id) {
+        return list(null).stream().filter((r) -> r.id().equals(id)).findFirst().orElseThrow(Failure::missing);
+    }
+}
