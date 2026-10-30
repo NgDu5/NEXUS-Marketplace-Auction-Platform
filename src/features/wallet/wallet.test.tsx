@@ -15,12 +15,14 @@ const show = (list: Topup[]) => {
 afterEach(() => { vi.unstubAllGlobals(); sessionStorage.clear(); });
 
 describe('R02 provider mode vocabulary (server: SANDBOX | SIMULATED)', () => {
-  it('words a pending top-up by the mode the server reported, never promising a gateway in simulator mode', () => {
+  it('a SIMULATED top-up is history of the old simulator: no promise of a gateway, no Support confirmation, no fake money', () => {
     const sim = topupHelp(topup({ provider_mode: 'SIMULATED' }));
-    expect(sim).toMatch(/mô phỏng/);
-    expect(sim).toMatch(/Hỗ trợ/);
-    expect(sim).not.toMatch(/hoàn tất ở cổng/i);
-    expect(topupLabel('PENDING', 'SIMULATED')).toMatch(/Support/);
+    expect(sim).toMatch(/lịch sử/);
+    expect(sim).toMatch(/không có tiền thật/);
+    expect(sim).toMatch(/nạp mới qua VNPAY sandbox/);
+    expect(sim).not.toMatch(/Hỗ trợ xác nhận|nhân viên Hỗ trợ/);
+    expect(topupHelp(topup({ provider_mode: 'SIMULATED', status: 'UNKNOWN' }))).toBe(sim);
+    expect(topupLabel('PENDING', 'SIMULATED')).toMatch(/Lịch sử mô phỏng/);
     expect(topupLabel('PENDING', 'SANDBOX')).toMatch(/VNPAY/);
     expect(topupHelp(topup({ provider_mode: 'SANDBOX', resumable: true }))).toMatch(/quay lại cổng VNPAY/);
     expect(topupHelp(topup({ provider_mode: 'SANDBOX', resumable: false }))).toMatch(/hết hạn/);
@@ -29,13 +31,14 @@ describe('R02 provider mode vocabulary (server: SANDBOX | SIMULATED)', () => {
 });
 
 describe('R02/R06 top-up list', () => {
-  it('SIMULATED pending: shows the simulator guide with the top-up id, no way to confirm and no gateway button', async () => {
+  it('SIMULATED pending: labelled as old simulator history, with no guide, no way to confirm and no gateway button', async () => {
     show([topup({})]);
-    await waitFor(() => expect(screen.getByTestId('simulator-guide')).toBeInTheDocument());
-    expect(screen.getByTestId('topup-id')).toHaveTextContent('tp-1');
+    await waitFor(() => expect(screen.getByText(/Lịch sử mô phỏng cũ • tham chiếu/)).toBeInTheDocument());
+    expect(screen.queryByTestId('simulator-guide')).toBeNull();
+    expect(screen.queryByTestId('topup-id')).toBeNull();
+    expect(screen.queryByText(/\/demo\/wallet-topups/)).toBeNull();
     expect(screen.queryByRole('button', { name: /Mô phỏng thành công|Xác nhận/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /cổng VNPAY/ })).toBeNull();
-    expect(screen.getByText(/Mô phỏng • tham chiếu/)).toBeInTheDocument();
   });
   it('SANDBOX pending and still valid: offers the way back to the gateway for the same top-up', async () => {
     show([topup({ provider_mode: 'SANDBOX', merchant_reference: 'NXW1', resumable: true, expires_at: '2026-10-19T10:15:00Z' })]);

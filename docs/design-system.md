@@ -286,6 +286,3 @@ Góc bo theo hai bậc: điều khiển (nút, ô nhập) 4px; khối con, thôn
 ### Không được chuẩn hóa (khiếm khuyết bản dựng đang mang)
 - Lớp `nx-eyebrow` và hàng chữ HOA cỡ nhỏ làm kicker/eyebrow phía trên tiêu đề (AuctionWinsPage, RelatedProducts, v.v.) là lỗi sàn thủ công, không phải quy tắc cho màn mới.
 - Một vài bóng lệch ngoại lệ (`0_1px_8px rgba(0,0,0,0.04)`) gần như vô hình trên nền tối.
-
-<!-- Reference Guide for Nexus Design System - Updated for HCJJ0T-96 App Shell & Typography -->
-
