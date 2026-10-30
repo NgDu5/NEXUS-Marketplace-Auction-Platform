@@ -11,7 +11,6 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** A text field that must be present, non-blank and at most 4000 characters (the former `Db.text` rule). */
 @Documented
 @NotBlank
 @Size(max = 4000)

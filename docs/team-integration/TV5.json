@@ -1,6 +1,0 @@
-{
-  "member": "TV5",
-  "state": "prepared",
-  "scope": "staff application review; pickup details remain in the application until inventory integration",
-  "requires_local_verification": true
-}

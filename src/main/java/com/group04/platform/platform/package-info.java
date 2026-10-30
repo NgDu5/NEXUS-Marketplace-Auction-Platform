@@ -1,3 +1,2 @@
-/** Hạ tầng dùng chung. Public application contracts belong in this package; implementation stays internal. */
-@org.springframework.modulith.ApplicationModule(allowedDependencies = {})
+@org.springframework.modulith.ApplicationModule(type = org.springframework.modulith.ApplicationModule.Type.OPEN)
 package com.group04.platform.platform;

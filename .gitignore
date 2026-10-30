@@ -14,6 +14,5 @@
 .vscode/
 .DS_Store
 
+# Private local runtime (PostgreSQL cluster, generated secrets)
 .local/
-*.key
-*.pem

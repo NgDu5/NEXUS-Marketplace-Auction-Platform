@@ -1,0 +1,143 @@
+package com.group04.platform.platform.integration.vnpay;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.UUID;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+@Component
+public class VnpayAdapter {
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyyMMddHHmmss").withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
+
+    public record Notice(String reference, long amount, String transactionNo, String responseCode, String transactionStatus, boolean success, String payDate) {}
+
+    public record QueryAnswer(String responseCode, String transactionStatus, long amount, String transactionNo, String payDate) {
+        public boolean captured() { return "00".equals(responseCode) && "00".equals(transactionStatus); }
+        public boolean definitelyNotPaid() { return "91".equals(responseCode) || ("00".equals(responseCode) && "02".equals(transactionStatus)); }
+    }
+
+    private final VnpayApi api;
+    private final String tmnCode, secret, payUrl, apiUrl, returnUrl;
+
+    VnpayAdapter(VnpayApi api, @Value("${nexus.payment.vnpay.tmn-code:}") String tmnCode, @Value("${nexus.payment.vnpay.hash-secret:}") String secret,
+                 @Value("${nexus.payment.vnpay.pay-url:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}") String payUrl,
+                 @Value("${nexus.payment.vnpay.api-url:https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}") String apiUrl,
+                 @Value("${nexus.payment.vnpay.return-url:http://127.0.0.1:5173/#/payment-return}") String returnUrl) {
+        this.api = api; this.tmnCode = tmnCode; this.secret = secret; this.payUrl = payUrl; this.apiUrl = apiUrl; this.returnUrl = returnUrl;
+    }
+
+    public boolean configured() { return !tmnCode.isBlank() && secret.length() >= 16; }
+
+    public static String reference(UUID payment) { return "NXP" + payment.toString().replace("-", "").substring(0, 30); }
+
+    public static long wire(long vnd) { return Math.multiplyExact(vnd, 100L); }
+
+    public String paymentUrl(String reference, long amountVnd, String orderInfo, String clientIp, Instant createdAt, Instant expiresAt) {
+        var p = new TreeMap<String, String>();
+        p.put("vnp_Version", "2.1.0"); p.put("vnp_Command", "pay"); p.put("vnp_TmnCode", tmnCode);
+        p.put("vnp_Amount", Long.toString(wire(amountVnd))); p.put("vnp_CurrCode", "VND"); p.put("vnp_TxnRef", reference);
+        p.put("vnp_OrderInfo", asciiOnly(orderInfo)); p.put("vnp_OrderType", "other"); p.put("vnp_Locale", "vn");
+        p.put("vnp_ReturnUrl", returnUrl); p.put("vnp_IpAddr", clientIp); p.put("vnp_CreateDate", DATE.format(createdAt)); p.put("vnp_ExpireDate", DATE.format(expiresAt));
+        return payUrl + "?" + signedQuery(p);
+    }
+
+    public Notice verify(Map<String, String> params) {
+        String given = params.get("vnp_SecureHash");
+        if (given == null || !configured()) return null;
+        var signed = new TreeMap<String, String>();
+        params.forEach((k, v) -> { if (k.startsWith("vnp_") && !k.equals("vnp_SecureHash") && !k.equals("vnp_SecureHashType") && v != null && !v.isEmpty()) signed.put(k, v); });
+        if (!constantTimeEquals(hmac(hashData(signed)), given.toLowerCase())) return null;
+        try {
+            long wire = Long.parseLong(params.getOrDefault("vnp_Amount", ""));
+            if (wire % 100 != 0 || wire <= 0) return null;
+            String code = params.getOrDefault("vnp_ResponseCode", ""), status = params.getOrDefault("vnp_TransactionStatus", "");
+            String reference = params.get("vnp_TxnRef");
+            if (reference == null || reference.isBlank()) return null;
+            return new Notice(reference, wire / 100, params.getOrDefault("vnp_TransactionNo", ""), code, status, "00".equals(code) && "00".equals(status), params.getOrDefault("vnp_PayDate", ""));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    public static Instant parsePayDate(String raw) {
+        if (raw == null || !raw.matches("[0-9]{14}")) return null;
+        try {
+            return java.time.LocalDateTime.parse(raw, java.time.format.DateTimeFormatter.ofPattern("uuuuMMddHHmmss").withResolverStyle(java.time.format.ResolverStyle.STRICT)).atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
+    }
+
+    public QueryAnswer query(String reference, long expectedAmountVnd, String orderInfo, Instant paymentCreatedAt, String clientIp) {
+        String requestId = UUID.randomUUID().toString().replace("-", "");
+        String created = DATE.format(Instant.now()), txDate = DATE.format(paymentCreatedAt), info = asciiOnly(orderInfo);
+        var body = new LinkedHashMap<String, String>();
+        body.put("vnp_RequestId", requestId); body.put("vnp_Version", "2.1.0"); body.put("vnp_Command", "querydr"); body.put("vnp_TmnCode", tmnCode); body.put("vnp_TxnRef", reference);
+        body.put("vnp_OrderInfo", info); body.put("vnp_TransactionDate", txDate); body.put("vnp_CreateDate", created); body.put("vnp_IpAddr", clientIp);
+        body.put("vnp_SecureHash", hmac(String.join("|", requestId, "2.1.0", "querydr", tmnCode, reference, txDate, created, clientIp, info)));
+        Map<String, String> answer = api.post(apiUrl, body);
+        String[] order = {"vnp_ResponseId", "vnp_Command", "vnp_ResponseCode", "vnp_Message", "vnp_TmnCode", "vnp_TxnRef", "vnp_Amount", "vnp_BankCode", "vnp_PayDate", "vnp_TransactionNo", "vnp_TransactionType",
+            "vnp_TransactionStatus", "vnp_OrderInfo", "vnp_PromotionCode", "vnp_PromotionAmount"};
+        var fields = new java.util.ArrayList<String>();
+        for (String key : order) fields.add(answer.getOrDefault(key, ""));
+        String given = answer.get("vnp_SecureHash");
+        if (given == null || !constantTimeEquals(hmac(String.join("|", fields)), given.toLowerCase())) throw new IllegalStateException("VNPAY answer is not authentic");
+        if (!tmnCode.equals(answer.get("vnp_TmnCode"))) throw new IllegalStateException("VNPAY answered for another merchant");
+        if (!reference.equals(answer.get("vnp_TxnRef"))) throw new IllegalStateException("VNPAY answered about another or no transaction");
+        long wire = 0;
+        String rawAmount = answer.getOrDefault("vnp_Amount", "");
+        if (!rawAmount.isBlank()) {
+            if (!rawAmount.matches("[0-9]{1,15}")) throw new IllegalStateException("VNPAY answered with a malformed amount");
+            wire = Long.parseLong(rawAmount);
+            if (wire % 100 != 0) throw new IllegalStateException("VNPAY answered with an amount that is not whole VND");
+        }
+        return new QueryAnswer(answer.getOrDefault("vnp_ResponseCode", ""), answer.getOrDefault("vnp_TransactionStatus", ""), wire / 100, answer.getOrDefault("vnp_TransactionNo", ""), answer.getOrDefault("vnp_PayDate", ""));
+    }
+
+    public String signParameters(Map<String, String> params) {
+        var signed = new TreeMap<String, String>();
+        params.forEach((k, v) -> { if (k.startsWith("vnp_") && !k.equals("vnp_SecureHash") && !k.equals("vnp_SecureHashType") && v != null && !v.isEmpty()) signed.put(k, v); });
+        return hmac(hashData(signed));
+    }
+
+    public String signRaw(String data) { return hmac(data); }
+
+    private String signedQuery(TreeMap<String, String> params) {
+        String data = hashData(params);
+        return data + "&vnp_SecureHash=" + hmac(data);
+    }
+
+    private static String hashData(TreeMap<String, String> sorted) {
+        var out = new StringBuilder();
+        sorted.forEach((k, v) -> { if (!out.isEmpty()) out.append('&'); out.append(k).append('=').append(URLEncoder.encode(v, StandardCharsets.US_ASCII)); });
+        return out.toString();
+    }
+
+    private String hmac(String data) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA512");
+            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA512"));
+            return HexFormat.of().formatHex(mac.doFinal(data.getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static boolean constantTimeEquals(String a, String b) { return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8)); }
+
+    private static String asciiOnly(String text) {
+        String folded = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").replace('đ', 'd').replace('Đ', 'D');
+        return folded.replaceAll("[^\\x20-\\x7E]", "");
+    }
+}

@@ -1,31 +1,42 @@
 workflow:
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
-      when: never
-    - if: '$CI_COMMIT_BRANCH'
+    - if: '$NEXUS_CI_ENABLED == "true" && $CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$NEXUS_CI_ENABLED == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$NEXUS_CI_ENABLED == "true" && $CI_PIPELINE_SOURCE == "web"'
+    - when: never
+
 stages: [verify]
-backend-verify:
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  POSTGRES_HOST_AUTH_METHOD: trust
+  PGHOST: postgres
+  DB_URL: "jdbc:postgresql://postgres:5432/nexus_private_test"
+  TEST_DB_URL: "jdbc:postgresql://postgres:5432/nexus_private_test"
+  DB_USERNAME: nexus_app
+  MIGRATION_USER: nexus_migrator
+  DB_PASSWORD: "unused-with-trust-auth"
+  MIGRATION_PASSWORD: "unused-with-trust-auth"
+
+be-verify:
   stage: verify
-  image: maven:3.9.11-eclipse-temurin-21
+  image: maven:3.9-eclipse-temurin-21
   services:
-    - name: postgres:18-alpine
+    - name: postgres:18
       alias: postgres
-  variables:
-    POSTGRES_DB: nexus_test
-    POSTGRES_USER: nexus_test
-    POSTGRES_PASSWORD: ephemeral-ci-only
-    TEST_DB_URL: jdbc:postgresql://postgres:5432/nexus_test
-    TEST_DB_USERNAME: nexus_test
-    TEST_DB_PASSWORD: ephemeral-ci-only
-    MAVEN_OPTS: -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository
   cache:
-    key: maven-nexus
-    paths: [.m2/repository/]
+    key: maven-$CI_COMMIT_REF_SLUG
+    paths: [.m2/repository]
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq postgresql-client > /dev/null
+    - until pg_isready -h postgres -U postgres; do sleep 1; done
+    - psql -h postgres -U postgres -v ON_ERROR_STOP=1 -f ci/setup-test-db.sql
+    - export NEXUS_DEMO_SIGNING_KEY="$(head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 48)"
   script:
-    - mvn -B verify
+    - mvn -B -ntp verify
   artifacts:
     when: always
+    expire_in: 7 days
+    paths: [target/surefire-reports/, target/site/jacoco/]
     reports:
       junit: target/surefire-reports/TEST-*.xml
-    paths: [target/site/jacoco/]

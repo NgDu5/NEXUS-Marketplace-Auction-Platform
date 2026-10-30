@@ -1,0 +1,87 @@
+name: ${COMPOSE_PROJECT_NAME:-nexus-mvp-dev}
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?run scripts/docker.ps1 up (creates .env.docker)}
+      NEXUS_MIGRATION_PASSWORD: ${NEXUS_MIGRATION_PASSWORD:?run scripts/docker.ps1 up}
+      NEXUS_APP_PASSWORD: ${NEXUS_APP_PASSWORD:?run scripts/docker.ps1 up}
+    ports:
+      - "127.0.0.1:${DB_PORT:-55432}:5432"
+    volumes:
+      - nexus-pgdata:/var/lib/postgresql
+      - ./docker/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres && psql -U postgres -d nexus -tAc 'select 1' >/dev/null"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    restart: unless-stopped
+
+  backend:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: "8080"
+      DB_URL: jdbc:postgresql://db:5432/nexus
+      DB_USERNAME: nexus_app
+      DB_PASSWORD: ${NEXUS_APP_PASSWORD}
+      MIGRATION_USER: nexus_migrator
+      MIGRATION_PASSWORD: ${NEXUS_MIGRATION_PASSWORD}
+      NEXUS_DEMO_SIGNING_KEY: ${NEXUS_DEMO_SIGNING_KEY:?run scripts/docker.ps1 up}
+      NEXUS_PAYMENT_PROVIDER: ${NEXUS_PAYMENT_PROVIDER:-simulator}
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
+      VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-http://127.0.0.1:${FRONTEND_PORT:-15173}/#/payment-return}
+      SPRING_PROFILES_ACTIVE: demo
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-18080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q UP"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+    profiles: ["app"]
+
+  frontend:
+    build: ${FRONTEND_CONTEXT:-../FE}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-15173}:8080"
+    profiles: ["app"]
+
+  be-test:
+    image: maven:3.9.11-eclipse-temurin-21
+    working_dir: /workspace
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TEST_DB_URL: jdbc:postgresql://db:5432/nexus_private_test
+      DB_URL: jdbc:postgresql://db:5432/nexus_private_test
+      DB_USERNAME: nexus_app
+      DB_PASSWORD: ${NEXUS_APP_PASSWORD}
+      MIGRATION_USER: nexus_migrator
+      MIGRATION_PASSWORD: ${NEXUS_MIGRATION_PASSWORD}
+      NEXUS_DEMO_SIGNING_KEY: ${NEXUS_DEMO_SIGNING_KEY}
+      NEXUS_PAYMENT_PROVIDER: simulator
+    volumes:
+      - .:/workspace:ro
+      - nexus-m2:/root/.m2
+      - nexus-test-target:/workspace/target
+    command: ["sh", "-c", "find /workspace/target -mindepth 1 -delete; mvn -B -ntp -Dspring.test.context.cache.maxSize=2 verify"]
+    profiles: ["test"]
+
+volumes:
+  nexus-pgdata:
+  nexus-m2:
+  nexus-test-target:
