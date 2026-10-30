@@ -5,7 +5,7 @@ Tài liệu này ghi các rule thay thế SRS cũ (hard cap anti-sniping, 60 đi
 ## Phiên chung theo sự kiện (HCJJ0T-82, migration V20)
 
 - Hai event chung mỗi tuần: **thứ 4 và thứ 6**, bắt đầu 00:00 `Asia/Ho_Chi_Minh`, thời lượng cơ sở **24 giờ** (`nexus.auction.base-duration-hours`). Job tạo trước `nexus.auction.event-weeks-ahead` (4) tuần; tạo lại không nhân đôi (khóa `slot_key`, `ON CONFLICT DO NOTHING`).
-- Demo: Admin gọi `POST /api/v1/operations/auction-events/demo {"durationMinutes":5|10,"startsInSeconds":0}`; chỉ khi `nexus.auction.demo-events-enabled=true` (tắt ở profile prod). Thời gian demo không nằm trong rule thật.
+- Phiên tùy chỉnh: Admin gọi `POST /api/v1/operations/auction-events/demo {"durationMinutes":1..10080,"startsInSeconds":0..2592000}` (mặc định 5 phút, bắt đầu ngay) để tự chọn thời lượng (1 phút đến 7 ngày) và giờ bắt đầu (trong 30 ngày tới); chỉ khi `nexus.auction.demo-events-enabled=true` (tắt ở profile prod). Loại sự kiện trong database vẫn là `DEMO`. Thời gian này không nằm trong rule thật.
 - Lot (auction) thuộc một event (`auctions.event_id`) và có `ends_at` **riêng**. Khi tạo lot, `starts_at = max(event.starts_at, now)` và `ends_at = event.base_ends_at`; body không còn `startsAt/endsAt`, thay bằng `eventId`. Event hết hạn nhận lot khi còn < 10 giây (`409 EVENT_CLOSED`). Sửa nháp có thể đổi sang event khác.
 - `GET /api/v1/auction-events` (công khai): `phase` (UPCOMING/RUNNING/BASE_ENDED) tính theo giờ server, `lot_count`, `running_lots`. Sau giờ cơ sở, event vẫn hiện nếu còn lot SCHEDULED/ACTIVE (lot đang gia hạn).
 - Auction tạo trước V20 giữ nguyên, `event_id = NULL`. Nâng cấp một DB V19 có 36 auction/14 bid/294 đơn lên V20 giữ nguyên dữ liệu.

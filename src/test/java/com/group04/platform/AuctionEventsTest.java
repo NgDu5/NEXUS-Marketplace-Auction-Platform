@@ -49,14 +49,20 @@ class AuctionEventsTest extends NexusScenario {
     }
 
     @Test
-    void anAdminOpensADemoEventOfFiveOrTenMinutesAndNobodyElseCan() {
+    void anAdminOpensAnEventOfAnyLengthAndStartAndNobodyElseCan() {
         JsonNode five = post("/operations/auction-events/demo", admin(), of("durationMinutes", 5));
-        JsonNode ten = post("/operations/auction-events/demo", admin(), of("durationMinutes", 10, "startsInSeconds", 60));
-        check("E03 demo events last exactly 5 and 10 minutes", Duration.between(Instant.parse(five.path("starts_at").asString()), Instant.parse(five.path("base_ends_at").asString())).toMinutes() == 5
-            && Duration.between(Instant.parse(ten.path("starts_at").asString()), Instant.parse(ten.path("base_ends_at").asString())).toMinutes() == 10
-            && five.path("kind").asString().equals("DEMO") && ten.path("phase").asString().equals("UPCOMING"));
-        check("E03 other durations are refused", raw("POST", "/operations/auction-events/demo", admin(), of("durationMinutes", 7), null, null).status() == 422
-            && raw("POST", "/operations/auction-events/demo", admin(), of("durationMinutes", 1), null, null).status() == 422);
+        JsonNode two = post("/operations/auction-events/demo", admin(), of("durationMinutes", 120, "startsInSeconds", 3600));
+        JsonNode seven = post("/operations/auction-events/demo", admin(), of("durationMinutes", 7, "startsInSeconds", 60));
+        JsonNode later = post("/operations/auction-events/demo", admin(), of("durationMinutes", 30, "startsInSeconds", 7 * 24 * 3600));
+        check("E03 the Admin chooses the length: 5 minutes, 7 minutes and 2 hours", Duration.between(Instant.parse(five.path("starts_at").asString()), Instant.parse(five.path("base_ends_at").asString())).toMinutes() == 5
+            && Duration.between(Instant.parse(seven.path("starts_at").asString()), Instant.parse(seven.path("base_ends_at").asString())).toMinutes() == 7
+            && Duration.between(Instant.parse(two.path("starts_at").asString()), Instant.parse(two.path("base_ends_at").asString())).toHours() == 2
+            && five.path("kind").asString().equals("DEMO") && two.path("phase").asString().equals("UPCOMING"));
+        check("E03 and when it starts, even days ahead", Duration.between(Instant.now(), Instant.parse(later.path("starts_at").asString())).toDays() >= 6 && later.path("phase").asString().equals("UPCOMING"));
+        check("E03 nonsense lengths and starts are refused", raw("POST", "/operations/auction-events/demo", admin(), of("durationMinutes", 0), null, null).status() == 422
+            && raw("POST", "/operations/auction-events/demo", admin(), of("durationMinutes", 10081), null, null).status() == 422
+            && raw("POST", "/operations/auction-events/demo", admin(), of("durationMinutes", 5, "startsInSeconds", 2592001), null, null).status() == 422
+            && raw("POST", "/operations/auction-events/demo", admin(), of("durationMinutes", 5, "startsInSeconds", -1), null, null).status() == 422);
         var buyer = newBuyer("e03-buyer");
         var seller = newSeller("e03-seller");
         check("E03 a buyer, a seller and anonymous callers cannot create events", raw("POST", "/operations/auction-events/demo", buyer.token(), of("durationMinutes", 5), null, null).status() == 403
