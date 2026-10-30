@@ -1,9 +1,18 @@
 import { useSession } from '../hooks/useSession';
+import { AccountHeader } from '../components/AccountHeader';
+import { PortalNav } from '../components/PortalNav';
+import { ProfileForm } from '../components/ProfileForm';
+import { ProfileSummary } from '../components/ProfileSummary';
 
 export function ProfilePage() {
-  const { profile, refresh } = useSession();
-  if (!profile) return null;
-  return <section><h1>Hồ sơ tài khoản</h1><p>{profile.email}</p><p>Vai trò: {profile.role}</p>
-    {profile.role === 'SELLER' && !profile.seller_approved && <p role="status">Hồ sơ đang chờ duyệt. Công cụ bán hàng chưa được mở.</p>}
-    <button onClick={() => { void refresh(); }}>Tải lại quyền</button></section>;
+  const { me } = useSession();
+  if (!me) return null;
+  return <>
+    <AccountHeader crumb="Hồ sơ cá nhân" title="Hồ sơ nhà sưu tập" />
+    <PortalNav current="profile" />
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <ProfileSummary me={me} />
+      <ProfileForm me={me} />
+    </div>
+  </>;
 }
