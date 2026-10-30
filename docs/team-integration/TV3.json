@@ -1,6 +1,0 @@
-{
-  "member": "TV3",
-  "state": "validated",
-  "scope": "fixed-role login/session UI and guarded account shell",
-  "requires_local_verification": false
-}
