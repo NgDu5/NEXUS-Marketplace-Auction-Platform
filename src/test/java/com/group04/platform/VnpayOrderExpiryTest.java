@@ -1,0 +1,89 @@
+package com.group04.platform;
+
+import static java.util.Map.of;
+
+import com.group04.platform.support.VnpayScenario;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.context.TestPropertySource;
+import tools.jackson.databind.JsonNode;
+
+@TestPropertySource(properties = "nexus.auction.payment-window-minutes=1")
+class VnpayOrderExpiryTest extends VnpayScenario {
+    private Resp rawStart(String buyer, String order, String key) { return raw("POST", "/orders/" + order + "/payments", buyer, null, key, null); }
+
+    private double secondsToDeadline(String order) { return Double.parseDouble(sql("select extract(epoch from payment_due_at-clock_timestamp()) from orders where id='" + order + "'")); }
+
+    @Test
+    void anOrderFarFromItsDeadlineGetsTheStandardFifteenMinuteLink() {
+        Object[] s = orderAwaitingPayment("x01");
+        JsonNode attempt = startPayment((String) s[0], (String) s[1], key());
+        var q = urlParams(attempt.path("payment_url").asString());
+        check("X01 expire = create + 15 minutes when the order deadline is far away", minutesBetween(q.get("vnp_CreateDate"), q.get("vnp_ExpireDate")) == 15);
+    }
+
+    @Test
+    void theLinkNeverOutlivesTheOrderDeadline() {
+        Object[] s = wonAuctionOrder("x02");
+        String buyer = (String) s[0], order = (String) s[1];
+        double left = secondsToDeadline(order);
+        JsonNode attempt = startPayment(buyer, order, key());
+        var q = urlParams(attempt.path("payment_url").asString());
+        long window = secondsBetween(q.get("vnp_CreateDate"), q.get("vnp_ExpireDate"));
+        check("X02 with about a minute left on the order the link expires with the order (<= the time left), not after 15 minutes", window <= Math.ceil(left) && window >= left - 5 && window < 15 * 60);
+        check("X02 the attempt did not move the order deadline", secondsToDeadline(order) < left);
+    }
+
+    @Test
+    void aLinkRequestedJustBeforeTheDeadlineExpiresAtTheDeadline() {
+        Object[] s = wonAuctionOrder("x03");
+        String buyer = (String) s[0], order = (String) s[1];
+        while (secondsToDeadline(order) > 25) sleep(500);
+        JsonNode attempt = startPayment(buyer, order, key());
+        var q = urlParams(attempt.path("payment_url").asString());
+        long window = secondsBetween(q.get("vnp_CreateDate"), q.get("vnp_ExpireDate"));
+        check("X03 about 25 seconds before the deadline the link is valid for at most about 25 seconds", window >= 15 && window <= 26);
+    }
+
+    @Test
+    void resumingKeepsTheOriginalWindowAndIsRefusedOnceItIsOver() {
+        Object[] s = wonAuctionOrder("x04");
+        String buyer = (String) s[0], order = (String) s[1];
+        String key = key();
+        JsonNode first = startPayment(buyer, order, key);
+        var q1 = urlParams(first.path("payment_url").asString());
+        sleep(3000);
+        JsonNode again = startPayment(buyer, order, key);
+        var q2 = urlParams(again.path("payment_url").asString());
+        check("X04 a retry with the same key returns the same attempt with the SAME create and expire dates (no extension)", again.path("id").asString().equals(first.path("id").asString())
+            && q1.get("vnp_CreateDate").equals(q2.get("vnp_CreateDate")) && q1.get("vnp_ExpireDate").equals(q2.get("vnp_ExpireDate")) && q1.get("vnp_TxnRef").equals(q2.get("vnp_TxnRef")));
+        while (secondsToDeadline(order) > -1) sleep(1000);
+        Resp late = rawStart(buyer, order, key);
+        check("X04 after the window is over the same-key retry returns no link (409 PAYMENT_WINDOW_CLOSED)", late.status() == 409 && late.code().equals("PAYMENT_WINDOW_CLOSED"));
+        Resp fresh = rawStart(buyer, order, key());
+        check("X04 and a brand-new attempt is refused too (409)", fresh.status() == 409);
+        check("X04 no second attempt was created, and the unresolved attempt keeps the order waiting for reconciliation", sql("select count(*) from payments where order_id='" + order + "'").equals("1")
+            && sql("select status from orders where id='" + order + "'").equals("AWAITING_PAYMENT"));
+    }
+
+    @Test
+    void anExpiredOrderGetsNoLinkAndAMethodSwitchUnderTheSameKeyStaysAConflict() {
+        Object[] s = orderAwaitingPayment("x05");
+        String buyer = (String) s[0], order = (String) s[1];
+        String key = key();
+        startPayment(buyer, order, key);
+        Resp switched = raw("POST", "/orders/" + order + "/payments", buyer, of("method", "WALLET"), key, null);
+        check("X05 the same key for a different method is an IDEMPOTENCY_CONFLICT", switched.status() == 409 && switched.code().equals("IDEMPOTENCY_CONFLICT"));
+        Object[] expired = wonAuctionOrder("x05b");
+        while (secondsToDeadline((String) expired[1]) > -1) sleep(1000);
+        Resp r = rawStart((String) expired[0], (String) expired[1], key());
+        check("X05 an order past its deadline gets no payment link (409) and no attempt row", r.status() == 409 && sql("select count(*) from payments where order_id='" + expired[1] + "'").equals("0"));
+    }
+
+    @Test
+    void aWalletTopUpKeepsItsOwnWindowAndIgnoresAnyOrderDeadline() {
+        var buyer = newBuyer("x06");
+        JsonNode topup = post("/wallet/topups", buyer.token(), of("amount", "50000"), key());
+        String url = topup.path("payment_url").asString();
+        check("X06 an independent wallet top-up gets the standard 15 minute window (no order deadline applies)", !url.isBlank() && minutesBetween(urlParams(url).get("vnp_CreateDate"), urlParams(url).get("vnp_ExpireDate")) == 15);
+    }
+}
