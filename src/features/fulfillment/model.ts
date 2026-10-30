@@ -7,6 +7,7 @@ export const journeyIndex = (ship: Pick<Shipment, 'delivery_status'>) => PROGRES
 
 export const CARRIER_EVENT_LABEL: Partial<Record<DeliveryStatus, string>> = { HANDED_OVER: 'Bưu tá quét tiếp nhận', IN_TRANSIT: 'Quét kho trung chuyển', DELIVERED: 'Ký nhận & giao thành công', DELIVERY_FAILED: 'Giao thất bại' };
 
+/** Lists carrier events allowed by the current label-request and delivery states. */
 export function nextCarrierEvents(ship: Pick<Shipment, 'request_status' | 'delivery_status'>): DeliveryStatus[] {
   if (ship.request_status !== 'SUCCEEDED') return [];
   if (ship.delivery_status === 'AWAITING_HANDOFF') return ['HANDED_OVER', 'DELIVERED'];
