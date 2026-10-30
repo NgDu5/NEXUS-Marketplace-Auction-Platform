@@ -1,44 +1,62 @@
-# Nexus Frontend
+# Nexus — Frontend
 
-Khung React 19 / TypeScript / Vite / TanStack Query theo module của SRS Nexus v2. Main có module Identity (đăng nhập, đăng ký, hồ sơ Seller, duyệt, quản trị tài khoản) và trang chờ phát triển cho phần còn lại; không đưa chức năng demo khác lên main. Có thể đọc feature/nexus-private-demo để tham khảo từng phần.
+Giao diện của sàn mua ngay và đấu giá hiện vật Nexus: React 19, TypeScript, Vite, TanStack Query, Tailwind 3. Định tuyến theo hash, các nhóm trang tải lười, token thiết kế trong `tailwind.config.js` và `src/shared/styles`. Giao diện bằng tiếng Việt.
 
-## Chạy local
+Backend nằm ở repo `BE` (hướng dẫn chạy và API: `BE/README.md`). Frontend gọi API qua đường dẫn `/api`, được proxy tới backend.
 
-Cần Node >=22.12 (khuyến nghị Node 24 như CI). Clone repository, chạy từ thư mục fe:
+## Yêu cầu
 
-```sh
+Node.js 22.12 trở lên và npm.
+
+## Lệnh thường dùng
+
+```powershell
 npm ci
-```
-
-Copy .env.example thành .env lần đầu (PowerShell: Copy-Item .env.example .env), sau đó npm run dev. Vite ở http://127.0.0.1:5173, proxy /api đến backend 8080; VITE_API_TARGET đổi upstream khi cần. Chỉ cấu hình public trong VITE_*, không lưu secret. Các màn hình Identity cần backend chạy (proxy /api).
-
-## Cấu trúc
-
-```text
-src/app/                    Bootstrap, providers, route
-src/layouts/                Layout dùng chung (AccountLayout)
-src/features/
-  identity/                 Tài khoản và uy tín
-  catalog/                  Hàng hóa, kiểm duyệt
-  commerce/                 Giỏ/checkout/đơn/payment/case/refund/finance
-  auction/                  Phiên và bid
-  fulfillment/              Tồn và vận chuyển
-  notification/             Thông báo
-src/shared/{api,components,hooks}  Thành phần dùng chung
-src/test/                   Vitest setup
-docs/                       Kiến trúc, contract, ownership
-.gitlab/                    Template issue và MR
-```
-
-Mỗi feature có pages/, components/, hooks/, api.ts, queries.ts, types.ts, model.ts, index.ts (chỉ tạo khi có code); xem [kiến trúc](docs/architecture.md). Không import internal file của feature khác; route đăng ký ở src/app/routes.tsx.
-
-## Kiểm tra và phối hợp
-
-```sh
-npm run lint
 npm run typecheck
+npm run lint
 npm test
 npm run build
+npm run dev        # http://127.0.0.1:15173, proxy /api tới VITE_API_TARGET (mặc định http://127.0.0.1:18080)
+npm run preview    # phục vụ bản build tại http://127.0.0.1:15174
 ```
 
-Vitest chạy các test Identity, session/query-cache và transport. npm ci sau khi pull lockfile mới. Mỗi feature làm trên branch riêng và MR về main. Đọc [quy trình Git](CONTRIBUTING.md), [ownership](docs/ownership.md), [kiến trúc](docs/architecture.md), [API](docs/api.md) và [tham khảo demo](docs/migration.md). SRS v1/v2 được lưu ở docs/requirements của [backend repository](https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-04/be/-/tree/main/docs/requirements).
+Biến môi trường mẫu nằm ở [.env.example](.env.example). Build với `VITE_DEMO_MODE=true` để trang đăng nhập hiện gợi ý tài khoản mẫu; tài khoản và mật khẩu mẫu được ghi trong `BE/docs/local-setup.md`.
+
+## Docker
+
+`Dockerfile` build bản production và phục vụ bằng nginx (cấu hình trong `deploy/`). Chạy cả ba dịch vụ (PostgreSQL, backend, frontend) từ repo BE: `BE/docs/docker.md`.
+
+## Kiểm thử trình duyệt
+
+Các bộ Playwright trong `e2e/` chạy trên trình duyệt thật, không mock API và không dùng SQL; chúng cần backend, PostgreSQL và một bản FE đang chạy.
+
+```powershell
+$env:NEXUS_FE_URL = 'http://127.0.0.1:15174'
+$env:NEXUS_BROWSER_CHANNEL = 'msedge'      # hoặc chrome; hoặc: npx playwright install chromium
+node e2e/run-all.mjs                       # toàn bộ; hoặc chạy từng file, ví dụ node e2e/journey-mvp.mjs
+```
+
+Ảnh chụp và kết quả ghi ra ngoài repo; đặt `NEXUS_E2E_OUT` và `NEXUS_E2E_EVIDENCE` để chọn nơi lưu. Các bộ chạy ghi dữ liệu thật vào database của backend được trỏ tới, vì vậy chỉ chạy trên database dành riêng cho kiểm thử.
+
+`scripts/run-fe.ps1` và `scripts/stop-fe.ps1` phục vụ bản build trên cổng 35173 (proxy tới backend 38080) cho các lượt kiểm thử trình duyệt dùng script của BE.
+
+## Cấu trúc mã
+
+```text
+src/app/{providers,layouts,routes}        QueryClient và session provider, khung workspace, điều hướng (nav.ts), bảng route có guard theo quyền
+src/shared/{api,hooks,lib,ui,styles}      dùng chung, không phụ thuộc app hay feature
+src/features/<tên>/{types.ts,api.ts,model.ts,hooks,components,pages}
+                                          catalog, inventory, checkout, orders, payments, fulfillment, auctions, operations, identity, aftersales, notifications...
+src/stitch                                màn hình thiết kế xem trước; thư mục generated/ do scripts/stitch-convert.mjs sinh ra, không sửa tay
+public/assets                             ảnh và tài nguyên tĩnh
+e2e/                                      kiểm thử trình duyệt
+deploy/                                   cấu hình nginx cho image production
+```
+
+Query key và `queryOptions` nằm trong `api.ts` của từng feature; hành động dùng `useAction(refresh)` và chỉ làm mới các key đã khai báo. Quyền hiển thị chỉ là gợi ý của giao diện, backend kiểm tra lại mọi lệnh. Không lưu bí mật hay dữ liệu cá nhân trong URL.
+
+Hệ thống thiết kế: [docs/design-system.md](docs/design-system.md). Phạm vi triển khai: [docs/production.md](docs/production.md).
+
+## Phụ thuộc
+
+`postcss` được ghim ở 8.5.31 và `overrides` ghim `postcss-selector-parser` 7.1.6 để lấy bản vá bảo mật mà vẫn giữ Tailwind 3. Các nâng cấp major (eslint 10, tailwindcss 4, typescript 7, jsdom 30...) cần tách thành công việc riêng kèm kiểm tra giao diện.

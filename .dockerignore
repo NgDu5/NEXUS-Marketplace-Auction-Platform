@@ -3,3 +3,5 @@ dist
 coverage
 .env*
 .git
+e2e/artifacts
+*.log

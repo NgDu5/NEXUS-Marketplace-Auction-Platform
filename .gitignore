@@ -14,6 +14,5 @@
 .vscode/
 .DS_Store
 
+# local run state (pid files, logs)
 .local/
-*.key
-*.pem
