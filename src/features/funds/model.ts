@@ -23,6 +23,7 @@ export const WITHDRAWAL_HINT: Partial<Record<WithdrawalStatus, string>> = {
   UNKNOWN: 'Chưa có xác nhận từ PayoutSimulator. Số tiền vẫn được giữ và yêu cầu sẽ không bị gửi lại; không cần tạo yêu cầu mới.',
   FAILED: 'Số tiền đã được hoàn lại vào số dư khả dụng một lần duy nhất.',
 };
+/** Keeps processing and unknown withdrawals open until the payout outcome is final. */
 export const isOpenWithdrawal = (w: Pick<Withdrawal, 'status'>) => w.status === 'PROCESSING' || w.status === 'UNKNOWN';
 
 export const MONEY_STATE_LABEL: Record<MoneyState, string> = { PENDING: 'Đang chờ', HELD: 'Đang giữ', RELEASED: 'Đã khả dụng' };
