@@ -78,4 +78,15 @@ class ProviderQueryClassificationTest extends VnpayScenario {
         check("Q a negative amount is not believed", notNegative[0].equals("UNKNOWN") && notNegative[1].equals("AWAITING_PAYMENT"));
         check("Q the clear success still works: status 00 for this merchant, reference and amount settles the order", List.of(reconcile("q26", "00", "00", Map.of())).get(0).equals("SUCCEEDED"));
     }
+
+    @Test
+    void aPaymentQueryNeverAcceptsARefundTypedAnswerOrOneWithoutTransactionIdentity() {
+        unknown("q30", "00", "00", Map.of("vnp_TransactionType", "02"), "a full-REFUND typed (02) answer with status 00 (it is not a payment)");
+        unknown("q31", "00", "00", Map.of("vnp_TransactionType", "03"), "a partial-REFUND typed (03) answer with status 00 (it is not a payment)");
+        Map<String, String> noType = new HashMap<>();
+        noType.put("vnp_TransactionType", null);
+        unknown("q32", "00", "00", noType, "an answer without a transaction type");
+        unknown("q33", "00", "00", Map.of("vnp_TransactionNo", ""), "a captured answer without a VNPAY transaction number (no identity to record)");
+        check("Q type 01 with a transaction number is the only capture", reconcile("q34", "00", "00", Map.of("vnp_TransactionType", "01"))[0].equals("SUCCEEDED"));
+    }
 }

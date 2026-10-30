@@ -136,9 +136,13 @@ public class WalletService {
             audit(topup.id(), "PAYMENT.TOPUP_REJECTED", "VNPAY reported " + notice.amount() + " for a top-up of " + topup.amount());
             return Map.of("RspCode", "04", "Message", "Invalid amount");
         }
+        if (!notice.success() && !notice.declined()) {
+            audit(topup.id(), "PAYMENT.TOPUP_REJECTED", "VNPAY reported code " + notice.responseCode() + ", status '" + notice.transactionStatus() + "', transaction '" + notice.transactionNo() + "': not conclusive; held for reconciliation");
+            tx.executeWithoutResult(s -> wallets.markTopupUnknown(topup.id(), "VNPAY báo kết quả chưa kết luận được; chờ truy vấn"));
+            return Map.of("RspCode", "00", "Message", "Received; held for reconciliation");
+        }
         String status = notice.success() ? "SUCCEEDED" : "FAILED";
-        String transaction = notice.transactionNo().isBlank() ? "VNPAY-" + notice.reference() : notice.transactionNo();
-        EventResult result = tx.execute(s -> apply(topup.id(), status, transaction, notice.amount(), Instant.now(), "VNPAY_" + notice.responseCode()));
+        EventResult result = tx.execute(s -> apply(topup.id(), status, notice.transactionNo(), notice.amount(), Instant.now(), "VNPAY_" + notice.responseCode()));
         return result.effect().equals("APPLIED") ? Map.of("RspCode", "00", "Message", "Confirm Success") : Map.of("RspCode", "02", "Message", "Order already confirmed");
     }
 
@@ -148,7 +152,7 @@ public class WalletService {
         String outcome = switch (topup.status()) {
             case "SUCCEEDED" -> "CREDITED";
             case "FAILED" -> notice.responseCode().equals("24") ? "CANCELLED" : "FAILED";
-            default -> notice.success() ? "AWAITING_CONFIRMATION" : notice.responseCode().equals("24") ? "CANCELLED" : "FAILED";
+            default -> notice.success() || !notice.declined() ? "AWAITING_CONFIRMATION" : notice.responseCode().equals("24") ? "CANCELLED" : "FAILED";
         };
         return new ReturnCheck(true, notice.reference(), null, outcome, topup.status(), "WALLET_TOPUP", topup.id());
     }
@@ -183,7 +187,7 @@ public class WalletService {
         if (!answer.captured() && !answer.definitelyNotPaid()) { tx.executeWithoutResult(s -> wallets.markTopupUnknown(id, "VNPAY chưa có kết quả cuối; sẽ hỏi lại")); return; }
         String status = answer.captured() ? "SUCCEEDED" : "FAILED";
         long amount = answer.captured() ? answer.amount() : due.amount();
-        String transaction = answer.transactionNo() == null || answer.transactionNo().isBlank() ? "VNPAY-" + due.reference() : answer.transactionNo();
+        String transaction = answer.captured() ? answer.transactionNo() : "";
         try {
             tx.execute(s -> apply(id, status, transaction, amount, Instant.now(), "VNPAY_QUERY"));
             tx.executeWithoutResult(s -> wallets.noteReconciled(id, "VNPAY querydr " + status));
