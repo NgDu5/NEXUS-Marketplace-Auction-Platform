@@ -3,7 +3,6 @@ package com.group04.platform.payments.service;
 import com.group04.platform.notifications.service.Notifier;
 import com.group04.platform.orders.model.LockedOrder;
 import com.group04.platform.orders.service.OrderService;
-import com.group04.platform.platform.integration.vnpay.VnpayAdapter;
 import com.group04.platform.payments.dto.OutcomeRequest;
 import com.group04.platform.payments.dto.PaymentResponses.EventResult;
 import com.group04.platform.payments.dto.PaymentResponses.ReturnCheck;
@@ -20,6 +19,8 @@ import com.group04.platform.platform.audit.AuditRef;
 import com.group04.platform.platform.auth.Access;
 import com.group04.platform.platform.crypto.Hashing;
 import com.group04.platform.platform.idempotency.IdempotencyKey;
+import com.group04.platform.platform.integration.payment.PaymentMode;
+import com.group04.platform.platform.integration.vnpay.VnpayAdapter;
 import com.group04.platform.platform.validation.RequestValidator;
 import com.group04.platform.platform.validation.Vnd;
 import com.group04.platform.platform.web.ClientAddress;
@@ -48,17 +49,16 @@ public class WalletService {
     private final AuditLog audit;
     private final RequestValidator validator;
     private final TransactionTemplate tx;
-    private final boolean sandbox;
-    private final boolean simulator;
+    private final PaymentMode mode;
     private final long minTopup;
     private final long maxTopup;
     private final int windowMinutes;
 
     WalletService(WalletRepository wallets, PaymentRepository payments, OrderService orders, VnpayAdapter vnpay, Notifier notifier, Access access, AuditLog audit, RequestValidator validator, PlatformTransactionManager manager,
-                  @Value("${nexus.payment.provider:simulator}") String provider, @Value("${nexus.simulator-enabled:false}") boolean simulator,
+                  PaymentMode mode,
                   @Value("${nexus.wallet.min-topup:10000}") long minTopup, @Value("${nexus.wallet.max-topup:50000000}") long maxTopup, @Value("${nexus.wallet.topup-window-minutes:15}") int windowMinutes) {
         this.wallets = wallets; this.payments = payments; this.orders = orders; this.vnpay = vnpay; this.notifier = notifier; this.access = access; this.audit = audit; this.validator = validator;
-        this.tx = new TransactionTemplate(manager); this.sandbox = provider.equalsIgnoreCase("vnpay"); this.simulator = simulator; this.minTopup = minTopup; this.maxTopup = maxTopup; this.windowMinutes = windowMinutes;
+        this.tx = new TransactionTemplate(manager); this.mode = mode; this.minTopup = minTopup; this.maxTopup = maxTopup; this.windowMinutes = windowMinutes;
     }
 
     public static boolean isTopupReference(String reference) { return reference != null && reference.startsWith("NXW"); }
@@ -68,7 +68,7 @@ public class WalletService {
         var actor = access.require("WALLET.VIEW");
         wallets.ensure(actor.id());
         var row = wallets.of(actor.id());
-        return new Wallet(row.id(), "VND", Long.toString(row.balance()), Long.toString(minTopup), Long.toString(maxTopup), sandbox ? "SANDBOX" : "SIMULATED", true, NOTICE);
+        return new Wallet(row.id(), "VND", Long.toString(row.balance()), Long.toString(minTopup), Long.toString(maxTopup), mode.sandbox() ? "SANDBOX" : "SIMULATED", true, NOTICE);
     }
 
     public List<LedgerEntry> ledger(String source, int page, int size) {
@@ -84,7 +84,7 @@ public class WalletService {
     public Topup resume(UUID id) {
         var actor = access.require("WALLET.TOPUP");
         var topup = wallets.topup(id, actor.id()).withWindow(windowMinutes, Instant.now());
-        if (!"SANDBOX".equals(topup.providerMode())) throw Failure.conflict("TOPUP_NOT_RESUMABLE", "Lần nạp này ở chế độ mô phỏng: không có cổng thanh toán để quay lại. Nhân viên Hỗ trợ xác nhận kết quả.");
+        if (!"SANDBOX".equals(topup.providerMode())) throw Failure.conflict("TOPUP_NOT_RESUMABLE", "Lần nạp này được tạo ở chế độ mô phỏng cũ (lịch sử): không có cổng VNPAY để quay lại và không thể xác nhận ở bản VNPAY sandbox. Hãy tạo lần nạp mới.");
         if (topup.status().equals("SUCCEEDED") || topup.status().equals("FAILED")) throw Failure.conflict("TOPUP_FINAL", "Lần nạp đã có kết quả cuối (" + topup.status() + "); không còn gì để tiếp tục.");
         if (topup.status().equals("UNKNOWN")) throw Failure.conflict("TOPUP_UNDER_RECONCILIATION", "Lần nạp đang được đối soát với VNPAY. Không mở lại cổng để tránh trả tiền hai lần; số dư chỉ đổi khi VNPAY xác nhận.");
         if (!Boolean.TRUE.equals(topup.resumable())) throw Failure.conflict("TOPUP_EXPIRED", "Phiên thanh toán của lần nạp đã hết hạn lúc " + topup.expiresAt() + ". Nếu bạn đã trả tiền, hệ thống đang đối soát và sẽ cộng ví khi VNPAY xác nhận; nếu chưa, hãy tạo lần nạp mới.");
@@ -110,7 +110,7 @@ public class WalletService {
         UUID id = UUID.randomUUID();
         String reference;
         Topup created;
-        if (sandbox) {
+        if (mode.sandbox()) {
             if (!vnpay.configured()) throw new Failure(503, "PAYMENT_PROVIDER_NOT_CONFIGURED", "Cổng thanh toán VNPAY chưa được cấu hình (thiếu mã đơn vị/khóa bí mật).");
             reference = "NXW" + id.toString().replace("-", "").substring(0, 30);
             wallets.registerReference(reference, "WALLET_TOPUP", id);
@@ -121,7 +121,7 @@ public class WalletService {
             wallets.registerReference(reference, "WALLET_TOPUP", id);
             created = wallets.insertTopup(id, wallet, actor.id(), key, hash, amount, "NEXUS_PAYMENT_SIMULATOR", "SIMULATED", reference, 10).withWindow(windowMinutes, Instant.now());
         }
-        audit.record("wallet-topup:" + id, actor.id(), "WALLET.TOPUP_STARTED", (sandbox ? "VNPAY sandbox intent " : "SIMULATED intent ") + amount + "; no real money");
+        audit.record("wallet-topup:" + id, actor.id(), "WALLET.TOPUP_STARTED", (mode.sandbox() ? "VNPAY sandbox intent " : "SIMULATED intent ") + amount + "; no real money");
         return created;
     }
 
@@ -154,7 +154,7 @@ public class WalletService {
     }
 
     public EventResult simulate(UUID topupId, OutcomeRequest req) {
-        if (!simulator) throw new Failure(404, "SIMULATOR_DISABLED", "Simulator đã tắt.");
+        if (!mode.fakePaymentEndpoints()) throw new Failure(404, "SIMULATOR_DISABLED", "Chỉ có ở chế độ thử nghiệm: bản chạy VNPAY sandbox không có thao tác giả lập nạp ví.");
         access.require("PAYMENT.REVIEW");
         validator.check(req);
         if (!Set.of("SUCCEEDED", "FAILED", "UNKNOWN").contains(req.outcome())) throw Failure.invalid("Kết quả mô phỏng không hợp lệ.");

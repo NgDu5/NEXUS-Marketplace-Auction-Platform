@@ -54,6 +54,16 @@ if (-not (Test-Path -LiteralPath $envFile)) {
 }
 $compose = @('compose', '--env-file', $envFile)
 
+function Assert-SandboxCredentials {
+    $values = @{}
+    foreach ($line in Get-Content -LiteralPath $envFile) { if ($line -match '^\s*([A-Z_]+)=(.*)$') { $values[$Matches[1]] = $Matches[2].Trim() } }
+    $provider = if ($values['NEXUS_PAYMENT_PROVIDER']) { $values['NEXUS_PAYMENT_PROVIDER'] } else { 'vnpay' }
+    if ($provider -ne 'vnpay') { return }
+    if (-not $values['VNPAY_TMN_CODE'] -or -not $values['VNPAY_HASH_SECRET']) {
+        throw "The VNPAY sandbox needs your own merchant credentials: set VNPAY_TMN_CODE and VNPAY_HASH_SECRET in $envFile (git-ignored; values are never printed). The application does not start without them and does not fall back to the simulator."
+    }
+}
+
 function Invoke-Docker {
     & $docker @compose @args
     if ($LASTEXITCODE -ne 0) { throw "docker compose $($args -join ' ') failed with exit code $LASTEXITCODE" }
@@ -61,7 +71,10 @@ function Invoke-Docker {
 
 switch ($Command) {
     'db'      { Invoke-Docker up -d --wait db }
-    'up'      { Invoke-Docker --profile app up -d --build --wait }
+    'up'      {
+        Assert-SandboxCredentials
+        Invoke-Docker --profile app up -d --build --wait
+    }
     'test'    {
         Invoke-Docker up -d --wait db
         $testDatabase = 'nexus_private_test_' + (Get-Date -Format 'yyyyMMddHHmmss') + '_' + [Guid]::NewGuid().ToString('N').Substring(0, 6)

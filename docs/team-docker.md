@@ -85,6 +85,6 @@ Sau pull code mới, dùng `up` để build lại image và áp dụng migration
 
 ## Dữ liệu và thanh toán
 
-Mặc định là payment simulator và PayoutSimulator; Seller tự rút không cần Admin duyệt, nhưng không chuyển tiền ngân hàng thật. VNPAY sandbox thật cần cấu hình riêng trên từng máy theo [docker.md](docker.md); không dùng chung tunnel/IPN của instance khác.
+Thanh toán chạy VNPAY sandbox và cần credentials riêng trên từng máy theo [docker.md](docker.md) (thiếu thì backend không khởi động). Rút tiền Seller vẫn dùng PayoutSimulator nhãn DEMO, không chuyển tiền ngân hàng thật; không dùng chung tunnel/IPN của instance khác.
 
 Chỉ chia sẻ `.env.example`, Compose, migration và source. Không gửi `.env.docker.<member>`, `.local`, pgdata, dump có dữ liệu riêng hoặc credential lên Git/Jira/chat. Không chạy `destroy-data` để khắc phục một lỗi build thông thường.

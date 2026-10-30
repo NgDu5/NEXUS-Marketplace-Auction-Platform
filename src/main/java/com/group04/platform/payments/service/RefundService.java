@@ -12,6 +12,7 @@ import com.group04.platform.platform.Failure;
 import com.group04.platform.platform.audit.AuditLog;
 import com.group04.platform.platform.audit.AuditRef;
 import com.group04.platform.platform.auth.Access;
+import com.group04.platform.platform.integration.payment.PaymentMode;
 import com.group04.platform.platform.integration.payment.RefundAdapter;
 import com.group04.platform.platform.integration.payment.RefundReceipt;
 import com.group04.platform.platform.validation.RequestValidator;
@@ -19,7 +20,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -39,12 +39,12 @@ public class RefundService {
     private final Notifier notifier;
     private final RequestValidator validator;
     private final TransactionTemplate tx;
-    private final boolean simulator;
+    private final PaymentMode mode;
 
     RefundService(RefundRepository refunds, PaymentRepository payments, OrderService orders, RefundAdapter adapter, WalletService wallets, Access access, AuditLog audit, Notifier notifier, RequestValidator validator,
-                  PlatformTransactionManager manager, @Value("${nexus.simulator-enabled:false}") boolean simulator) {
+                  PlatformTransactionManager manager, PaymentMode mode) {
         this.refunds = refunds; this.payments = payments; this.orders = orders; this.adapter = adapter; this.wallets = wallets; this.access = access; this.audit = audit; this.notifier = notifier; this.validator = validator;
-        this.tx = new TransactionTemplate(manager); this.simulator = simulator;
+        this.tx = new TransactionTemplate(manager); this.mode = mode;
     }
 
     public List<UUID> requestFullRefund(LockedOrder order, String reasonCode, UUID caseId, UUID requestedBy, String note) {
@@ -156,5 +156,5 @@ public class RefundService {
         return outcome;
     }
 
-    private void enabled() { if (!simulator) throw new Failure(404, "SIMULATOR_DISABLED", "Simulator đã tắt."); }
+        private void enabled() { if (!mode.fakePaymentEndpoints()) throw new Failure(404, "SIMULATOR_DISABLED", "Chỉ có ở chế độ thử nghiệm: hoàn tiền qua VNPAY sandbox không có thao tác giả lập."); }
 }
