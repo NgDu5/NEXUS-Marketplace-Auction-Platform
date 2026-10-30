@@ -28,3 +28,6 @@ export const filterUsers = (users: readonly UserRow[], q: string, tab: UserTab) 
   users.filter((u) => (!q || (u.full_name + u.email).toLowerCase().includes(q.toLowerCase())) && (tab === 'all' || (tab === 'DISABLED' ? u.status === 'DISABLED' : hasRole(u, tab))));
 
 export const recentAccountAudit = (audit: readonly AuditEntry[]) => audit.filter((a) => /^(USER|ROLE|AUTH)\./.test(a.action)).slice(0, 3);
+
+/** The label the server gives an address saved without one; it is not worth showing. */
+export const DEFAULT_LABEL = 'Địa chỉ giao hàng';
