@@ -1,0 +1,3008 @@
+{
+  "generatedFrom": "designs/stitch/screens.json",
+  "entries": [
+    {
+      "id": "acc_001_h_s_x_c_th_c_email_s_t",
+      "label": "Hồ Sơ Nhà Sưu Tập",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "acc",
+      "source": {
+        "html": "source/acc_001_h_s_x_c_th_c_email_s_t/code.html",
+        "image": "source/acc_001_h_s_x_c_th_c_email_s_t/screen.png",
+        "pngSha256": "577b55e0d6bb3fda54d6e9c5d6f45dacbe0c2b65c643315e0574793b9752e238",
+        "htmlSha256": "cadd88cf9ec7c9ccb6f1db3bae74f76a4f688a76c4deb51a976e66c8ac86369e"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/acc_001_h_s_x_c_th_c_email_s_t.tsx"
+    },
+    {
+      "id": "acc_002_s_a_ch_nh_n_h_ng",
+      "label": "Sổ Địa Chỉ Nhận Hàng",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "acc",
+      "source": {
+        "html": "source/acc_002_s_a_ch_nh_n_h_ng/code.html",
+        "image": "source/acc_002_s_a_ch_nh_n_h_ng/screen.png",
+        "pngSha256": "e27a7826d71c04b5589e820eb155f2ad1ab8384e3e1808c3012455598679b502",
+        "htmlSha256": "e2b8065fe5c54fb447b12a570460638c21978e35c2c7d6f6ae96ca7890d4b0c8"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/acc_002_s_a_ch_nh_n_h_ng.tsx"
+    },
+    {
+      "id": "acc_003_qu_n_l_phi_n_i_m_t_kh_u",
+      "label": "Phiên Đăng Nhập & Bảo Mật",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "acc",
+      "source": {
+        "html": "source/acc_003_qu_n_l_phi_n_i_m_t_kh_u/code.html",
+        "image": "source/acc_003_qu_n_l_phi_n_i_m_t_kh_u/screen.png",
+        "pngSha256": "2cd85832c0ad753b4f009bb3e47e0aea42271b6cd1b5ece4e4035c9b94f01de5",
+        "htmlSha256": "4c625e53ec23705ce76b7b27d961935f8d10709eeed0c8105a85108535d4112f"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/acc_003_qu_n_l_phi_n_i_m_t_kh_u.tsx"
+    },
+    {
+      "id": "acc_004_n_ng_k_ng_i_b_n",
+      "label": "Đơn Đăng Ký Đối Tác Người Bán",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "acc",
+      "source": {
+        "html": "source/acc_004_n_ng_k_ng_i_b_n/code.html",
+        "image": "source/acc_004_n_ng_k_ng_i_b_n/screen.png",
+        "pngSha256": "5449ee141f59d93200a29e43085e6d267f6513a9d70752b8ba583690fcea9616",
+        "htmlSha256": "75abbca0d3e714010b435e452eac541703850cef6322f93bd58db1ff6e559e81"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/acc_004_n_ng_k_ng_i_b_n.tsx"
+    },
+    {
+      "id": "acc_005_ti_n_h_s_ng_i_b_n_5_tr_ng_th_i",
+      "label": "Tiến Độ Hồ Sơ Người Bán",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "acc",
+      "source": {
+        "html": "source/acc_005_ti_n_h_s_ng_i_b_n_5_tr_ng_th_i/code.html",
+        "image": "source/acc_005_ti_n_h_s_ng_i_b_n_5_tr_ng_th_i/screen.png",
+        "pngSha256": "f30bd0f2ecb26636e2f98015f556778af688c5bc96753ea6ab20ea80426c5a54",
+        "htmlSha256": "709cc0c9fb743378bcb5345051b6d3f6c25e11a89e5d0fbfa58f0c812ca7177e"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/acc_005_ti_n_h_s_ng_i_b_n_5_tr_ng_th_i.tsx"
+    },
+    {
+      "id": "acc_006_h_p_th_th_ng_b_o_c_i_t_k_nh",
+      "label": "Hộp Thư Thông Báo Hệ Thống",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "acc",
+      "source": {
+        "html": "source/acc_006_h_p_th_th_ng_b_o_c_i_t_k_nh/code.html",
+        "image": "source/acc_006_h_p_th_th_ng_b_o_c_i_t_k_nh/screen.png",
+        "pngSha256": "60cb4fb0b14671a99811fda2d036199d3da3909673146ed6ea8aab2152dead96",
+        "htmlSha256": "0ed983d2fa5cefa9c49a866c373fe674ebd2dc32fd12977d0c537f767e445d75"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/acc_006_h_p_th_th_ng_b_o_c_i_t_k_nh.tsx"
+    },
+    {
+      "id": "acc_006_mobile_h_p_th_th_ng_b_o",
+      "label": "Thông Báo3",
+      "kind": "html",
+      "viewport": "mobile",
+      "group": "acc",
+      "source": {
+        "html": "source/acc_006_mobile_h_p_th_th_ng_b_o/code.html",
+        "image": "source/acc_006_mobile_h_p_th_th_ng_b_o/screen.png",
+        "pngSha256": "ca30870acb2b979e59c17f3366a32b80773846429549cf7894325a341b3e232c",
+        "htmlSha256": "695593c2afe676c0e23165e40ea968fbe7f00ecc87d948a4a4cb68193015a32b"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/acc_006_mobile_h_p_th_th_ng_b_o.tsx"
+    },
+    {
+      "id": "acc_007_l_ch_s_i_m_uy_t_n",
+      "label": "Lịch Sử Điểm Uy Tín & Đánh Giá",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "acc",
+      "source": {
+        "html": "source/acc_007_l_ch_s_i_m_uy_t_n/code.html",
+        "image": "source/acc_007_l_ch_s_i_m_uy_t_n/screen.png",
+        "pngSha256": "ea5833c0ab9b4cfc33f44bfc08922717df2a7dc4a39e37d9a46333e2ddef41c5",
+        "htmlSha256": "e89bd3a3077d225c25c6ebb5433556f82bc64bb62323339d19163d43cc158932"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/acc_007_l_ch_s_i_m_uy_t_n.tsx"
+    },
+    {
+      "id": "adm_001_duy_t_ng_i_b_n_nh_ch_c_l_p",
+      "label": "NEXUS Admin & Governance",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "adm",
+      "source": {
+        "html": "source/adm_001_duy_t_ng_i_b_n_nh_ch_c_l_p/code.html",
+        "image": "source/adm_001_duy_t_ng_i_b_n_nh_ch_c_l_p/screen.png",
+        "pngSha256": "621382450449ec93992111937eafcd7c1d4addb2f6fe068ac26d83be8bf76788",
+        "htmlSha256": "1fd560c7cf3272e6e8070d027c44616fe0c7150f653eb71c628a1e5c4e2ccb50"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/adm_001_duy_t_ng_i_b_n_nh_ch_c_l_p.tsx"
+    },
+    {
+      "id": "adm_002_ki_m_duy_t_s_n_ph_m_so_s_nh_phi_n_b_n",
+      "label": "Hàng Đợi Kiểm Duyệt & So Sánh Phiên Bản",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "adm",
+      "source": {
+        "html": "source/adm_002_ki_m_duy_t_s_n_ph_m_so_s_nh_phi_n_b_n/code.html",
+        "image": "source/adm_002_ki_m_duy_t_s_n_ph_m_so_s_nh_phi_n_b_n/screen.png",
+        "pngSha256": "725fa0afbe50e40a89b50aba275831189e0a5dc6cdd520ed2ef11bb90f782ada",
+        "htmlSha256": "4ad79dd77d2bffc1facded0d93cd00e92cbc49f4d8ee9f35a89c622977a54043"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/adm_002_ki_m_duy_t_s_n_ph_m_so_s_nh_phi_n_b_n.tsx"
+    },
+    {
+      "id": "adm_003_c_y_danh_m_c_r_ng_bu_c_b_t_bi_n",
+      "label": "Hệ Thống Phân Cấp & Kiểm Soát Danh Mục 3 Cấp",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "adm",
+      "source": {
+        "html": "source/adm_003_c_y_danh_m_c_r_ng_bu_c_b_t_bi_n/code.html",
+        "image": "source/adm_003_c_y_danh_m_c_r_ng_bu_c_b_t_bi_n/screen.png",
+        "pngSha256": "aab7b0d4c81cf6fae2a448506ff701bf1ebcc80d5ff182e0533e46f27355b97b",
+        "htmlSha256": "7877b3c4bcea1fc1573e454e771132ea5c577d397d0dc352f7adf1d263f129a0"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/adm_003_c_y_danh_m_c_r_ng_bu_c_b_t_bi_n.tsx"
+    },
+    {
+      "id": "adm_004_qu_n_l_ng_i_d_ng_che_m_pii",
+      "label": "Quản Trị Người Dùng & Hồ Sơ Định Danh",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "adm",
+      "source": {
+        "html": "source/adm_004_qu_n_l_ng_i_d_ng_che_m_pii/code.html",
+        "image": "source/adm_004_qu_n_l_ng_i_d_ng_che_m_pii/screen.png",
+        "pngSha256": "8ee3d4344a2c101de7f51659b24809f94b14163f1e6bdb975c65f8902ac18517",
+        "htmlSha256": "bb7cf9bed67a12efd919f5ba2db8bacfadf678b3a720fe06639557152326d3d7"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/adm_004_qu_n_l_ng_i_d_ng_che_m_pii.tsx"
+    },
+    {
+      "id": "adm_005_ma_tr_n_ph_n_quy_n_vai_tr",
+      "label": "adm 005 ma tr n ph n quy n vai tr",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "adm",
+      "source": {
+        "html": "source/adm_005_ma_tr_n_ph_n_quy_n_vai_tr/code.html",
+        "image": "source/adm_005_ma_tr_n_ph_n_quy_n_vai_tr/screen.png",
+        "pngSha256": "14ec347ac2796bc6fddf747173c4d30945d1870e4c98ba4b839e8e81c86ad32e",
+        "htmlSha256": "99ef1ba21ea0c92b2bcec54270dee9dfdccade39f473496f54e2e9559e2f6040"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/adm_005_ma_tr_n_ph_n_quy_n_vai_tr.tsx"
+    },
+    {
+      "id": "adm_006_x_l_u_gi_ch_t_i_vi_ph_mm",
+      "label": "Xử Lý Đấu Giá & Chế Tài Vi Phạm",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "adm",
+      "source": {
+        "html": "source/adm_006_x_l_u_gi_ch_t_i_vi_ph_mm/code.html",
+        "image": "source/adm_006_x_l_u_gi_ch_t_i_vi_ph_mm/screen.png",
+        "pngSha256": "0440a0ba1cf6696199d80df16eee900212b6074d3612dad45c561aedf7d9a6c7",
+        "htmlSha256": "4f94cff072f3ae668b3834543f7637de2c568c99285917b61de2bd845a2c6102"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/adm_006_x_l_u_gi_ch_t_i_vi_ph_mm.tsx"
+    },
+    {
+      "id": "adm_007_qu_n_l_coupon_to_n_s_n_ng_n_s_ch",
+      "label": "Quản Lý Coupon Sàn & Quỹ Ngân Sách Khuyến Mãi",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "adm",
+      "source": {
+        "html": "source/adm_007_qu_n_l_coupon_to_n_s_n_ng_n_s_ch/code.html",
+        "image": "source/adm_007_qu_n_l_coupon_to_n_s_n_ng_n_s_ch/screen.png",
+        "pngSha256": "ff8bfacd28f18a3ac0a964336d6201da6fa3813c2a8287f93fc89c1f816a4b7c",
+        "htmlSha256": "51f489d31ff2606b1033e56dc35b22864fabcccaecbea32dc7c8d13ea047db66"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/adm_007_qu_n_l_coupon_to_n_s_n_ng_n_s_ch.tsx"
+    },
+    {
+      "id": "adm_008_c_u_h_nh_h_th_ng_type_safe",
+      "label": "Cấu Hình Hệ Thống Type-Safe & Ảnh Chụp Bất Biến",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "adm",
+      "source": {
+        "html": "source/adm_008_c_u_h_nh_h_th_ng_type_safe/code.html",
+        "image": "source/adm_008_c_u_h_nh_h_th_ng_type_safe/screen.png",
+        "pngSha256": "5a274026eca1b034dabf9b03810e31321b5adf8822fe62bd6170045ffb066d91",
+        "htmlSha256": "d3d4bcee5470344973aad0d32394758a097158e34e31cb53bf9decac66beb371"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/adm_008_c_u_h_nh_h_th_ng_type_safe.tsx"
+    },
+    {
+      "id": "adm_009_nh_t_k_ki_m_to_n_b_t_bi_n_audit",
+      "label": "Nhật Ký Kiểm Toán Bất Biến",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "adm",
+      "source": {
+        "html": "source/adm_009_nh_t_k_ki_m_to_n_b_t_bi_n_audit/code.html",
+        "image": "source/adm_009_nh_t_k_ki_m_to_n_b_t_bi_n_audit/screen.png",
+        "pngSha256": "87e0c301522b4777c5dbfd77ec29e5452b37d61de9cecf4b0176e548e5e0d32a",
+        "htmlSha256": "dc02388d48cacf37ca84ad00999693f55d3faaa079da2e6a6ee7ef857596b5ce"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/adm_009_nh_t_k_ki_m_to_n_b_t_bi_n_audit.tsx"
+    },
+    {
+      "id": "afi_001_s_c_i_b_t_to_n_k_p_append_only",
+      "label": "NEXUS Admin & Governance",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "afi",
+      "source": {
+        "html": "source/afi_001_s_c_i_b_t_to_n_k_p_append_only/code.html",
+        "image": "source/afi_001_s_c_i_b_t_to_n_k_p_append_only/screen.png",
+        "pngSha256": "867bffa1f1874b40e7d379fede90d57f9e55a94aecd7243343a26d44dc3b69b5",
+        "htmlSha256": "5bc83ce5224c808f6ebf45c50fb91547e4acb664db6d6f0b2d1d0c8a4695dfd6"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/afi_001_s_c_i_b_t_to_n_k_p_append_only.tsx"
+    },
+    {
+      "id": "afi_002_i_so_t_thanh_to_n_pg_ph_n_b_n",
+      "label": "NEXUS Admin & Governance",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "afi",
+      "source": {
+        "html": "source/afi_002_i_so_t_thanh_to_n_pg_ph_n_b_n/code.html",
+        "image": "source/afi_002_i_so_t_thanh_to_n_pg_ph_n_b_n/screen.png",
+        "pngSha256": "6dafba30005eab4f17ae472ddffe49fb5d1e7e388176e78618114e11d74133cc",
+        "htmlSha256": "1bdd525d3326dbd1a3869c04e273caddeca7fb6be33a9bd74aeec3f17978a02b"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/afi_002_i_so_t_thanh_to_n_pg_ph_n_b_n.tsx"
+    },
+    {
+      "id": "afi_003_ph_duy_t_ho_n_ti_n_ph_n_c_p_ch_ng_tr_ng_l_p",
+      "label": "Quản Trị & Phê Duyệt Hoàn Tiền",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "afi",
+      "source": {
+        "html": "source/afi_003_ph_duy_t_ho_n_ti_n_ph_n_c_p_ch_ng_tr_ng_l_p/code.html",
+        "image": "source/afi_003_ph_duy_t_ho_n_ti_n_ph_n_c_p_ch_ng_tr_ng_l_p/screen.png",
+        "pngSha256": "718a36ca9eb3060daef3c3a027cc8dff7e1b1135e002b04869c54ebf978dc61e",
+        "htmlSha256": "8937e24283b518592caf8e1ce88348d4ab64b7031cea9153bcf9b46075f69c9a"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/afi_003_ph_duy_t_ho_n_ti_n_ph_n_c_p_ch_ng_tr_ng_l_p.tsx"
+    },
+    {
+      "id": "afi_004_b_ng_k_quy_t_to_n_payout_simulator",
+      "label": "AFI-004 • Bảng Kê Quyết Toán Ngày & Trình Giả Lập Chi Trả",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "afi",
+      "source": {
+        "html": "source/afi_004_b_ng_k_quy_t_to_n_payout_simulator/code.html",
+        "image": "source/afi_004_b_ng_k_quy_t_to_n_payout_simulator/screen.png",
+        "pngSha256": "44b8de6a731b0f409b08253bd8e10016999413286c92d30c317df4ae0ac98d16",
+        "htmlSha256": "8b9365ec282b1b92035ade6781c405b149f51baad4b183dd5faa0a167e2c8642"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/afi_004_b_ng_k_quy_t_to_n_payout_simulator.tsx"
+    },
+    {
+      "id": "afi_005_qu_d_ph_ng_reserve_200m_ph_c_h_i_c_ng_n",
+      "label": "Quỹ Dự Phòng Nền Tảng & Phục Hồi Công Nợ",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "afi",
+      "source": {
+        "html": "source/afi_005_qu_d_ph_ng_reserve_200m_ph_c_h_i_c_ng_n/code.html",
+        "image": "source/afi_005_qu_d_ph_ng_reserve_200m_ph_c_h_i_c_ng_n/screen.png",
+        "pngSha256": "f8a30cff831f5b16ac115959e79db77333bd2e9b753edd93b9a8e785aa45b4ec",
+        "htmlSha256": "63f59e6bcdf2c996049ecffda3e54564f2557a7a465011fd7aa868570de06fa5"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/afi_005_qu_d_ph_ng_reserve_200m_ph_c_h_i_c_ng_n.tsx"
+    },
+    {
+      "id": "app_001_kh_ng_ngh_ph_n_quy_t_t_i_th_m_c_l_p",
+      "label": "Đơn Kháng Nghị & Yêu Cầu Tái Thẩm Trọng Tài",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "app",
+      "source": {
+        "html": "source/app_001_kh_ng_ngh_ph_n_quy_t_t_i_th_m_c_l_p/code.html",
+        "image": "source/app_001_kh_ng_ngh_ph_n_quy_t_t_i_th_m_c_l_p/screen.png",
+        "pngSha256": "f53a85d62fd3723e5f8a1a7f90a3d5bf15ecc35611cd2d4a2c396b4cb3039920",
+        "htmlSha256": "b7f47e48ba2f80a290ef964f4ccaed436b94b207df184ca348dabe569e8970be"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/app_001_kh_ng_ngh_ph_n_quy_t_t_i_th_m_c_l_p.tsx"
+    },
+    {
+      "id": "auc_001_auction_discovery",
+      "label": "Phiên Đấu Giá Đang Mở",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "auc",
+      "source": {
+        "html": "source/auc_001_auction_discovery/code.html",
+        "image": "source/auc_001_auction_discovery/screen.png",
+        "pngSha256": "5ba0a8661e28bb37d4f7950b757dd1ed3ddeb2fa240d422dc28def29ad42d0cc",
+        "htmlSha256": "e97fd2cebc11d7adbdc2302a23fc1a7715446120cc05e68e40be63939834fec0"
+      },
+      "darkMode": "class",
+      "title": "NEXUS — Midnight Auction",
+      "generated": "src/stitch/generated/screens/auc_001_auction_discovery.tsx"
+    },
+    {
+      "id": "auc_002_live_auction_leica_m6",
+      "label": "Leica M6 Classic (Black Chrome)",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "auc",
+      "source": {
+        "html": "source/auc_002_live_auction_leica_m6/code.html",
+        "image": "source/auc_002_live_auction_leica_m6/screen.png",
+        "pngSha256": "2a409d5cebbfc00731c6651010ef794196ae529f21d346419a199f9980030ada",
+        "htmlSha256": "3e83a3dda8ab715b15db30a0af4807637c31816e73ac4591ee1d0b7d09c4072a"
+      },
+      "darkMode": "class",
+      "title": "NEXUS — Midnight Auction",
+      "generated": "src/stitch/generated/screens/auc_002_live_auction_leica_m6.tsx"
+    },
+    {
+      "id": "auc_002_mobile_live_auction",
+      "label": "Phòng Đấu Trực Tiếp",
+      "kind": "html",
+      "viewport": "mobile",
+      "group": "auc",
+      "source": {
+        "html": "source/auc_002_mobile_live_auction/code.html",
+        "image": "source/auc_002_mobile_live_auction/screen.png",
+        "pngSha256": "092517699d8ea08466f4c4a3318dbf5aad1ae128391a7683b4f561fc016d8cb4",
+        "htmlSha256": "f0b38fc8849c1fb48a8ddf7778596bc4f34eca495f317e9bae9e9937f85ccf89"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/auc_002_mobile_live_auction.tsx"
+    },
+    {
+      "id": "auc_003_l_u_gi_th_ng_ch_thanh_to_n_24h",
+      "label": "Bàn Thanh Toán Lô Trúng Thầu",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "auc",
+      "source": {
+        "html": "source/auc_003_l_u_gi_th_ng_ch_thanh_to_n_24h/code.html",
+        "image": "source/auc_003_l_u_gi_th_ng_ch_thanh_to_n_24h/screen.png",
+        "pngSha256": "331b4f99e7ac0fe1fc312bbe61b45d9d66a19c9e4a75f834075f989a85a3057d",
+        "htmlSha256": "2f0100f543b918b6f58061ea1fba1e14012e84c2a1afd17c0c60a798fce3f576"
+      },
+      "tokenAliases": {
+        "text-headline-lg": "text-headline-lg-v2"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/auc_003_l_u_gi_th_ng_ch_thanh_to_n_24h.tsx"
+    },
+    {
+      "id": "auc_004_c_c_k_ch_b_n_k_t_th_c_u_gi_ngo_i_l",
+      "label": "Cơ Chế Phân Giải & Kịch Bản Ngoại Lệ",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "auc",
+      "source": {
+        "html": "source/auc_004_c_c_k_ch_b_n_k_t_th_c_u_gi_ngo_i_l/code.html",
+        "image": "source/auc_004_c_c_k_ch_b_n_k_t_th_c_u_gi_ngo_i_l/screen.png",
+        "pngSha256": "b341ebdfb909b4b7c84626892b2bf7f8258739f6fbdc4400fdca6231e2a936f2",
+        "htmlSha256": "78f47f2e5a0bac634fe09dde4aef64127d54f9a6d104e086b9a7cc621592b236"
+      },
+      "tokenAliases": {
+        "text-headline-lg": "text-headline-lg-v2"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/auc_004_c_c_k_ch_b_n_k_t_th_c_u_gi_ngo_i_l.tsx"
+    },
+    {
+      "id": "auth_001_ng_nh_p_kh_a_b_o_m_t_15_ph_t",
+      "label": "Đăng Nhập Tài Khoản",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "auth",
+      "source": {
+        "html": "source/auth_001_ng_nh_p_kh_a_b_o_m_t_15_ph_t/code.html",
+        "image": "source/auth_001_ng_nh_p_kh_a_b_o_m_t_15_ph_t/screen.png",
+        "pngSha256": "07b76489268e0fb8c3b616165fde4443bca9e52e09a8bf75d26ea13e4374c0e7",
+        "htmlSha256": "2a5b3e363e7906ee6c892c8fc11fefe5c59c67d644510e60b289f8b470a88530"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/auth_001_ng_nh_p_kh_a_b_o_m_t_15_ph_t.tsx"
+    },
+    {
+      "id": "auth_002_mobile_ng_k_t_i_kho_n",
+      "label": "Đăng Ký Tài Khoản",
+      "kind": "html",
+      "viewport": "mobile",
+      "group": "auth",
+      "source": {
+        "html": "source/auth_002_mobile_ng_k_t_i_kho_n/code.html",
+        "image": "source/auth_002_mobile_ng_k_t_i_kho_n/screen.png",
+        "pngSha256": "9040ad9febde2fed4e7f61e2cca77038d70d9818bfa1c5bc678a842888547f77",
+        "htmlSha256": "35682b4e6d1239d1d2ee5e7c7d3273fd064353545d45f3a29e95fc70ffa5e028"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/auth_002_mobile_ng_k_t_i_kho_n.tsx"
+    },
+    {
+      "id": "auth_002_ng_k_t_i_kho_n_ng_i_mua",
+      "label": "Đăng Ký Tài Khoản Nhà Sưu Tập",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "auth",
+      "source": {
+        "html": "source/auth_002_ng_k_t_i_kho_n_ng_i_mua/code.html",
+        "image": "source/auth_002_ng_k_t_i_kho_n_ng_i_mua/screen.png",
+        "pngSha256": "de2f024fd0c718ef4b01d7afc1a1336bb19f4df3904ea79bad61563981083f52",
+        "htmlSha256": "ea16e86988d4a3754457fa7d3e4512163a79e188093394c2f3840733f393fe34"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/auth_002_ng_k_t_i_kho_n_ng_i_mua.tsx"
+    },
+    {
+      "id": "auth_003_y_u_c_u_kh_i_ph_c_m_t_kh_u",
+      "label": "Khôi Phục Mật Khẩu",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "auth",
+      "source": {
+        "html": "source/auth_003_y_u_c_u_kh_i_ph_c_m_t_kh_u/code.html",
+        "image": "source/auth_003_y_u_c_u_kh_i_ph_c_m_t_kh_u/screen.png",
+        "pngSha256": "f678ba298cbf74cf06a9d4060f0c85010847387dcebb26e49010448d2e2db4ad",
+        "htmlSha256": "20c1c74090ec8e06bf98e17b6912a6df33cbddfe8893f2e80fb1cd6c26144a60"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/auth_003_y_u_c_u_kh_i_ph_c_m_t_kh_u.tsx"
+    },
+    {
+      "id": "auth_004_t_l_i_m_t_kh_u_3_tr_ng_th_i_token",
+      "label": "auth 004 t l i m t kh u 3 tr ng th i token",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "auth",
+      "source": {
+        "html": "source/auth_004_t_l_i_m_t_kh_u_3_tr_ng_th_i_token/code.html",
+        "image": "source/auth_004_t_l_i_m_t_kh_u_3_tr_ng_th_i_token/screen.png",
+        "pngSha256": "cf34b4c428add742c7a8f3e1342eadb649d7692173e49e1a0d77206b0cea37f6",
+        "htmlSha256": "1b98b904ba40e3c25c17be14ba4b5adef470dd734cc6b5f68a26382d06e53974"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/auth_004_t_l_i_m_t_kh_u_3_tr_ng_th_i_token.tsx"
+    },
+    {
+      "id": "b_n_l_m_vi_c_ng_i_b_n_ch_s_sla",
+      "label": "Bàn làm việc Người bán",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "b",
+      "source": {
+        "html": "source/b_n_l_m_vi_c_ng_i_b_n_ch_s_sla/code.html",
+        "image": "source/b_n_l_m_vi_c_ng_i_b_n_ch_s_sla/screen.png",
+        "pngSha256": "e5e2e595739804c796f3edf5e4abc66db376e40df9b8964785170c638548a896",
+        "htmlSha256": "79a23b4b9e3abe0dad8fe4b95608296834b48f299533e8bd64516cf18c657115"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/b_n_l_m_vi_c_ng_i_b_n_ch_s_sla.tsx"
+    },
+    {
+      "id": "buy_001_t_ng_quan_ng_i_mua",
+      "label": "Tổng Quan Người Mua",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "buy",
+      "source": {
+        "html": "source/buy_001_t_ng_quan_ng_i_mua/code.html",
+        "image": "source/buy_001_t_ng_quan_ng_i_mua/screen.png",
+        "pngSha256": "23a17979a3b4e2553e8f60e32ddb36c21f51d0a8a3e97b65f78ab9c77dd5e980",
+        "htmlSha256": "7643912f09879a1fbd6b8cccada19df10a18fc1cb47daa3ac9d9f9f48bb74b4a"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/buy_001_t_ng_quan_ng_i_mua.tsx"
+    },
+    {
+      "id": "buy_002_gi_h_ng_a_nh_b_n_buy_003_tr_ng_th_i",
+      "label": "Giỏ Hàng Của Bạn (2 hiện vật)",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "buy",
+      "source": {
+        "html": "source/buy_002_gi_h_ng_a_nh_b_n_buy_003_tr_ng_th_i/code.html",
+        "image": "source/buy_002_gi_h_ng_a_nh_b_n_buy_003_tr_ng_th_i/screen.png",
+        "pngSha256": "56eb2bf4f8191c2b18609028af5c58b964f676fcbc55232d3a21bc12dc96b9f5",
+        "htmlSha256": "9396efd9211ab647ee49a5d8022914bcb751d0a9da35758b8daad2884664f0d5"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/buy_002_gi_h_ng_a_nh_b_n_buy_003_tr_ng_th_i.tsx"
+    },
+    {
+      "id": "buy_002_mobile_gi_h_ng_a_nh_b_n",
+      "label": "Thông Báo3",
+      "kind": "html",
+      "viewport": "mobile",
+      "group": "buy",
+      "source": {
+        "html": "source/buy_002_mobile_gi_h_ng_a_nh_b_n/code.html",
+        "image": "source/buy_002_mobile_gi_h_ng_a_nh_b_n/screen.png",
+        "pngSha256": "60001b5f15c6e3116eeb07440889b396d0a38960533f4ac222c0e5d6df32295b",
+        "htmlSha256": "c077bfd77d4171398b9553375956d0bb5550b04ebf9190b0c49783c6a20dbb16"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/buy_002_mobile_gi_h_ng_a_nh_b_n.tsx"
+    },
+    {
+      "id": "buy_004_checkout_a_nh_b_n_buy_005_bi_n_th",
+      "label": "Xác Nhận Đặt Hàng & Thanh Toán",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "buy",
+      "source": {
+        "html": "source/buy_004_checkout_a_nh_b_n_buy_005_bi_n_th/code.html",
+        "image": "source/buy_004_checkout_a_nh_b_n_buy_005_bi_n_th/screen.png",
+        "pngSha256": "1e124b1a5c07e0d86635d3e8002201a4ef09d4b40b1ea93b91ae5734aa94dfaa",
+        "htmlSha256": "c4931583d67616448c07e5c7a6d4a099a48d873e92799e27d39fb93be695dad3"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/buy_004_checkout_a_nh_b_n_buy_005_bi_n_th.tsx"
+    },
+    {
+      "id": "buy_004_mobile_checkout_a_nh_b_n",
+      "label": "Xác nhận đơn hàng",
+      "kind": "html",
+      "viewport": "mobile",
+      "group": "buy",
+      "source": {
+        "html": "source/buy_004_mobile_checkout_a_nh_b_n/code.html",
+        "image": "source/buy_004_mobile_checkout_a_nh_b_n/screen.png",
+        "pngSha256": "cca4ae20e6eeaed3ae74c001bcdf4171ea43ef19482a5b71c48251ed1dd157a2",
+        "htmlSha256": "a6be00bb8b09be2a5e4e96f60960e564f13255ef4145c8d09891511860c41a5e"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/buy_004_mobile_checkout_a_nh_b_n.tsx"
+    },
+    {
+      "id": "case_001_h_s_kh_i_t_o_khi_u_n_i_ng_i_mua",
+      "label": "case 001 h s kh i t o khi u n i ng i mua",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "case",
+      "source": {
+        "html": "source/case_001_h_s_kh_i_t_o_khi_u_n_i_ng_i_mua/code.html",
+        "image": "source/case_001_h_s_kh_i_t_o_khi_u_n_i_ng_i_mua/screen.png",
+        "pngSha256": "7e99066b210356337ed36d35934aad92df2349705410b3a77d4c25440867d1f2",
+        "htmlSha256": "4ce0e05900c78f42b8516a943af3d420de1603212e50749d111722ef21f2f33e"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/case_001_h_s_kh_i_t_o_khi_u_n_i_ng_i_mua.tsx"
+    },
+    {
+      "id": "case_002_d_ng_th_i_gian_b_ng_ch_ng_khi_u_n_i",
+      "label": "Chén gốm Chawan men ngọc CER-001",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "case",
+      "source": {
+        "html": "source/case_002_d_ng_th_i_gian_b_ng_ch_ng_khi_u_n_i/code.html",
+        "image": "source/case_002_d_ng_th_i_gian_b_ng_ch_ng_khi_u_n_i/screen.png",
+        "pngSha256": "6913d85fb67dce33687320df9fcec8204ea05d0f7561f243f1691d58cd04c2a3",
+        "htmlSha256": "488e9d8dd886bd7c647352cd59dd6bb28649aa5f4706cddff05be6b30d6ab31d"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/case_002_d_ng_th_i_gian_b_ng_ch_ng_khi_u_n_i.tsx"
+    },
+    {
+      "id": "case_002_mobile_d_ng_th_i_gian_b_ng_ch_ng",
+      "label": "Dòng Thời Gian Bằng Chứng",
+      "kind": "html",
+      "viewport": "mobile",
+      "group": "case",
+      "source": {
+        "html": "source/case_002_mobile_d_ng_th_i_gian_b_ng_ch_ng/code.html",
+        "image": "source/case_002_mobile_d_ng_th_i_gian_b_ng_ch_ng/screen.png",
+        "pngSha256": "7a0fad5badf1e0e0b8b729e63a68fd4350cf96336d0064a1465643efcc8bd1b6",
+        "htmlSha256": "7decf2e407fdfdd271a159d0e8256ab73514be319c00e80edb7e132ae22ee993"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/case_002_mobile_d_ng_th_i_gian_b_ng_ch_ng.tsx"
+    },
+    {
+      "id": "case_003_ph_n_h_i_ng_i_b_n_b_sung_b_ng_ch_ng",
+      "label": "Biên Bản Phản Hồi Đối Soát Hiện Vật",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "case",
+      "source": {
+        "html": "source/case_003_ph_n_h_i_ng_i_b_n_b_sung_b_ng_ch_ng/code.html",
+        "image": "source/case_003_ph_n_h_i_ng_i_b_n_b_sung_b_ng_ch_ng/screen.png",
+        "pngSha256": "0e5ab07215a9ac706de4be2e8e60d50c3fffab49d77d53a004a41de1818c3d61",
+        "htmlSha256": "21a140cf8d2724d526ed628d3924343835bbc82bb860ad2449351ad52f6dd1e0"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/case_003_ph_n_h_i_ng_i_b_n_b_sung_b_ng_ch_ng.tsx"
+    },
+    {
+      "id": "cat_001_danh_s_ch_s_n_ph_m_ki_m_duy_t",
+      "label": "Quản Lý Sản Phẩm & Kiểm Duyệt Niêm Yết",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "cat",
+      "source": {
+        "html": "source/cat_001_danh_s_ch_s_n_ph_m_ki_m_duy_t/code.html",
+        "image": "source/cat_001_danh_s_ch_s_n_ph_m_ki_m_duy_t/screen.png",
+        "pngSha256": "702f523108bf60c3d78bf09679d1f880be896e0ec59880ee8626b125c0197155",
+        "htmlSha256": "91212a801d1041de3ca239600cf446fb131f203cf15bdfd99306f857a94f92b7"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/cat_001_danh_s_ch_s_n_ph_m_ki_m_duy_t.tsx"
+    },
+    {
+      "id": "cat_002_t_o_ch_nh_s_a_s_n_ph_m_a_sku",
+      "label": "Biên Tập Sản Phẩm: Chén gốm Chawan men ngọc Bản Thảo v2.3",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "cat",
+      "source": {
+        "html": "source/cat_002_t_o_ch_nh_s_a_s_n_ph_m_a_sku/code.html",
+        "image": "source/cat_002_t_o_ch_nh_s_a_s_n_ph_m_a_sku/screen.png",
+        "pngSha256": "cc29dcf47bf0aa2610f8db2ab423652ef27a8ec04991b38f701e1b14272d814a",
+        "htmlSha256": "5fe31e357d2f09462b8bfed55fa786d69cd329d358689c393b25a0c974c5c67b"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/cat_002_t_o_ch_nh_s_a_s_n_ph_m_a_sku.tsx"
+    },
+    {
+      "id": "cat_003_l_ch_s_phi_n_b_n_ki_m_duy_t_hi_n_v_t",
+      "label": "Chén Gốm Chawan Men Ngọc",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "cat",
+      "source": {
+        "html": "source/cat_003_l_ch_s_phi_n_b_n_ki_m_duy_t_hi_n_v_t/code.html",
+        "image": "source/cat_003_l_ch_s_phi_n_b_n_ki_m_duy_t_hi_n_v_t/screen.png",
+        "pngSha256": "fd43fe36ed0bccea9a4cc7e79bf1d210076add551ebc8d5c10ac8cbb5fa5ce22",
+        "htmlSha256": "bf953abf6398fa3db4fbcb9f51caca6dea73ee4e6c1ac179801c7aaa8a151e3f"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/cat_003_l_ch_s_phi_n_b_n_ki_m_duy_t_hi_n_v_t.tsx"
+    },
+    {
+      "id": "ds_001_design_system_component_board",
+      "label": "Đặc Tả Thành Phần Hệ Thống",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "ds",
+      "source": {
+        "html": "source/ds_001_design_system_component_board/code.html",
+        "image": "source/ds_001_design_system_component_board/screen.png",
+        "pngSha256": "36ab922e575ed644e1258f0c06cec9d9fc858a5f66629e13a8775254c3b40aa3",
+        "htmlSha256": "7c184a6f3d2482d9932effdda7d3260aa26123e8464c79c9f3748759d3bc2fe8"
+      },
+      "darkMode": "class",
+      "title": "NEXUS — Midnight Auction",
+      "generated": "src/stitch/generated/screens/ds_001_design_system_component_board.tsx"
+    },
+    {
+      "id": "duy_t_ng_i_b_n_nh_ch_c_l_p",
+      "label": "NEXUS Admin & Governance",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "duy",
+      "source": {
+        "html": "source/duy_t_ng_i_b_n_nh_ch_c_l_p/code.html",
+        "image": "source/duy_t_ng_i_b_n_nh_ch_c_l_p/screen.png",
+        "pngSha256": "886fb79c85d5f389e8944a00d3ca1cf907c54754eaaeec16fca4094c2d10a216",
+        "htmlSha256": "d2543317127dcdb1fe2727843fb8b518d58cff99042d8102195ea5b8f4f13632"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/duy_t_ng_i_b_n_nh_ch_c_l_p.tsx"
+    },
+    {
+      "id": "exquisite_studio_photo_of_handcrafted_vietnamese_ceramic_tea_bowl_chawan_dark",
+      "label": "exquisite studio photo of handcrafted vietnamese ceramic tea bowl chawan dark",
+      "kind": "image",
+      "viewport": "desktop",
+      "group": "exquisite",
+      "source": {
+        "html": null,
+        "image": "source/exquisite_studio_photo_of_handcrafted_vietnamese_ceramic_tea_bowl_chawan_dark/screen.png",
+        "pngSha256": "2e9b982096e9d649ce766058e6d77431cd3d855355bd8e36924adb67694f9071"
+      },
+      "asset": "/assets/stitch/bowl.webp"
+    },
+    {
+      "id": "fin_001_b_ng_k_doanh_thu_ph_5_minh_b_ch",
+      "label": "Bảng Kê Doanh Thu & Quyết Toán Bán Hàng",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "fin",
+      "source": {
+        "html": "source/fin_001_b_ng_k_doanh_thu_ph_5_minh_b_ch/code.html",
+        "image": "source/fin_001_b_ng_k_doanh_thu_ph_5_minh_b_ch/screen.png",
+        "pngSha256": "ea39efc49e1e45c49e559eb47424dbfea320e349bc943b763488927f4a56d062",
+        "htmlSha256": "dfd807925fc14d03e3239dc2662408a128e85e49d648bfe5e9c8f5289cc14107"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/fin_001_b_ng_k_doanh_thu_ph_5_minh_b_ch.tsx"
+    },
+    {
+      "id": "fin_002_tr_nh_gi_l_p_chi_tr_payout_simulator",
+      "label": "Trình Giả Lập Chi Trả & Đối Soát Payout",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "fin",
+      "source": {
+        "html": "source/fin_002_tr_nh_gi_l_p_chi_tr_payout_simulator/code.html",
+        "image": "source/fin_002_tr_nh_gi_l_p_chi_tr_payout_simulator/screen.png",
+        "pngSha256": "b0487d0fe74d19fa6b059bfd04f106ca272b13a3857aadda9b72a973b78d5a73",
+        "htmlSha256": "95771240be333a82b8216210d533ad55e89a2acb4749d9bb4d767d7e37006b3d"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/fin_002_tr_nh_gi_l_p_chi_tr_payout_simulator.tsx"
+    },
+    {
+      "id": "ful_001_h_ng_ch_ng_g_i_sla_2_ng_y",
+      "label": "Hàng Chờ Chuẩn Bị & Đóng Gói",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "ful",
+      "source": {
+        "html": "source/ful_001_h_ng_ch_ng_g_i_sla_2_ng_y/code.html",
+        "image": "source/ful_001_h_ng_ch_ng_g_i_sla_2_ng_y/screen.png",
+        "pngSha256": "aaee48982ff6279dc8fcae65244f05c76d55f0230cb9cee1527d4e25f420fe87",
+        "htmlSha256": "c9aa59ba5fe697bdbfa1fbdf8ecf5d8f0686d162b9545d2a05247886c4a0bb25"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/ful_001_h_ng_ch_ng_g_i_sla_2_ng_y.tsx"
+    },
+    {
+      "id": "ful_002_b_ng_ki_m_nh_t_h_ng_c_ch_ch_n_h_y",
+      "label": "Quy Trình Nhặt Hàng & Kiểm Tra Đóng Gói #ORD-001",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "ful",
+      "source": {
+        "html": "source/ful_002_b_ng_ki_m_nh_t_h_ng_c_ch_ch_n_h_y/code.html",
+        "image": "source/ful_002_b_ng_ki_m_nh_t_h_ng_c_ch_ch_n_h_y/screen.png",
+        "pngSha256": "6ba9f5ab13561dfb228b7b61e207149f62241dbd0beaa6d0f38f239f105f3efc",
+        "htmlSha256": "81711b1bc8781ea7a1a671137b5bc5e1bc4d528f7888e6e71474a3879d82a4b6"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/ful_002_b_ng_ki_m_nh_t_h_ng_c_ch_ch_n_h_y.tsx"
+    },
+    {
+      "id": "ful_003_v_n_n_ghn_simulator_b_n_giao_b_u_c_c",
+      "label": "Điều Phối Vận Chuyển & Bàn Giao Hiện Vật",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "ful",
+      "source": {
+        "html": "source/ful_003_v_n_n_ghn_simulator_b_n_giao_b_u_c_c/code.html",
+        "image": "source/ful_003_v_n_n_ghn_simulator_b_n_giao_b_u_c_c/screen.png",
+        "pngSha256": "34610e8cd198f5619d4bc9d1d495cabd3843539b6a0e330c9430c561d83de529",
+        "htmlSha256": "e694bd52846f5390e7497379131064998d0d240ff4ed43e2b54195e114b85871"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/ful_003_v_n_n_ghn_simulator_b_n_giao_b_u_c_c.tsx"
+    },
+    {
+      "id": "inv_001_ful_002_mobile_kho_nh_t_h_ng",
+      "label": "inv 001 ful 002 mobile kho nh t h ng",
+      "kind": "html",
+      "viewport": "mobile",
+      "group": "inv",
+      "source": {
+        "html": "source/inv_001_ful_002_mobile_kho_nh_t_h_ng/code.html",
+        "image": "source/inv_001_ful_002_mobile_kho_nh_t_h_ng/screen.png",
+        "pngSha256": "7e11de68f9eeb0f5c88ae06cd497ef0d5b094325ca54785b76ae4d98192c3978",
+        "htmlSha256": "b9851906068fd8ca583ced4b7322488f2f5306e17da262bbf324fd60a56c5c5f"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/inv_001_ful_002_mobile_kho_nh_t_h_ng.tsx"
+    },
+    {
+      "id": "inv_001_v_th_t_n_kho_c_ch_ly_ki_m_d_ch",
+      "label": "Vị Thế & Cân Bằng Tồn Kho Hiện Vật",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "inv",
+      "source": {
+        "html": "source/inv_001_v_th_t_n_kho_c_ch_ly_ki_m_d_ch/code.html",
+        "image": "source/inv_001_v_th_t_n_kho_c_ch_ly_ki_m_d_ch/screen.png",
+        "pngSha256": "ccc5c2a7af6802c289fb8fbe3cdc323e338de0e79f6e83bd0db599b22517594d",
+        "htmlSha256": "98aed94dede60c3f2045538bffe5d7b051a0fa975e3114d378e6c01f14aa7781"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/inv_001_v_th_t_n_kho_c_ch_ly_ki_m_d_ch.tsx"
+    },
+    {
+      "id": "inv_002_phi_u_i_u_ch_nh_ch_ng_m_kho_cam_k_t",
+      "label": "Lập Phiếu Điều Chỉnh & Nhập Kho Hiện Vật",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "inv",
+      "source": {
+        "html": "source/inv_002_phi_u_i_u_ch_nh_ch_ng_m_kho_cam_k_t/code.html",
+        "image": "source/inv_002_phi_u_i_u_ch_nh_ch_ng_m_kho_cam_k_t/screen.png",
+        "pngSha256": "aef6da0ae87aa51912de487950aedad9ef32008fa4296c5d193bed0676cef5c9",
+        "htmlSha256": "65a60fe619648927c156d40efd0db37161abc8bc6e7076ca4298dfbb92f24dbd"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/inv_002_phi_u_i_u_ch_nh_ch_ng_m_kho_cam_k_t.tsx"
+    },
+    {
+      "id": "inv_003_s_c_i_gi_ch_tranh_ch_p_m_n_cu_i_c_ng",
+      "label": "Sổ Cái Tồn Kho & Cơ Chế Giữ Chỗ Món Độc Bản",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "inv",
+      "source": {
+        "html": "source/inv_003_s_c_i_gi_ch_tranh_ch_p_m_n_cu_i_c_ng/code.html",
+        "image": "source/inv_003_s_c_i_gi_ch_tranh_ch_p_m_n_cu_i_c_ng/screen.png",
+        "pngSha256": "647e5881c75447dbb2389e6a8f9d7c6ec268bdcdc0b1a747a31fde0b69063082",
+        "htmlSha256": "675069115d3211403bac4d485342013c3847fe54c3f5a7c9520ad418d34456fb"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/inv_003_s_c_i_gi_ch_tranh_ch_p_m_n_cu_i_c_ng.tsx"
+    },
+    {
+      "id": "luxury_handcrafted_full_grain_saddle_leather_camera_strap_with_antique_brass",
+      "label": "luxury handcrafted full grain saddle leather camera strap with antique brass",
+      "kind": "image",
+      "viewport": "desktop",
+      "group": "luxury",
+      "source": {
+        "html": null,
+        "image": "source/luxury_handcrafted_full_grain_saddle_leather_camera_strap_with_antique_brass/screen.png",
+        "pngSha256": "8ba64cb6b7d49ab97dbc85d67da6728916e7216a1c08992dcd05f8436b115d24"
+      },
+      "asset": "/assets/stitch/strap.webp"
+    },
+    {
+      "id": "mysterious_midnight_art_gallery_auction_house_exhibition_dark_moody_interior",
+      "label": "mysterious midnight art gallery auction house exhibition dark moody interior",
+      "kind": "image",
+      "viewport": "desktop",
+      "group": "mysterious",
+      "source": {
+        "html": null,
+        "image": "source/mysterious_midnight_art_gallery_auction_house_exhibition_dark_moody_interior/screen.png",
+        "pngSha256": "389de41f8ab3c39251f3fc4bd1b6b6f75fd03b3cf4ef18c71f29e3df36a239bd"
+      },
+      "asset": "/assets/stitch/gallery.webp"
+    },
+    {
+      "id": "ops_001_tr_ng_th_i_h_t_ng_outbox_pattern",
+      "label": "NEXUS Admin & Governance",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "ops",
+      "source": {
+        "html": "source/ops_001_tr_ng_th_i_h_t_ng_outbox_pattern/code.html",
+        "image": "source/ops_001_tr_ng_th_i_h_t_ng_outbox_pattern/screen.png",
+        "pngSha256": "296cd7d6e59abee94dfc3a7631199d5e0a24c2d7a7dcff1bf89ddd13e7c7b8ae",
+        "htmlSha256": "4ba3bf0e743167e3ac849f51c30e423f691d0ee504502349529ed0ef0796a2df"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/ops_001_tr_ng_th_i_h_t_ng_outbox_pattern.tsx"
+    },
+    {
+      "id": "ops_002_job_queue_lease_dlq_replay",
+      "label": "Hàng Đợi Xử Lý Nền & Quản Trị Dead Letter Queue",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "ops",
+      "source": {
+        "html": "source/ops_002_job_queue_lease_dlq_replay/code.html",
+        "image": "source/ops_002_job_queue_lease_dlq_replay/screen.png",
+        "pngSha256": "472d3f125db236c502842d48097cba78badaee24f1b3b8badd19896438210797",
+        "htmlSha256": "e1a54a6ccdc0721fcfa852f50e7927e8d1bc4cf51089f69268ead79e90c2bc6a"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/ops_002_job_queue_lease_dlq_replay.tsx"
+    },
+    {
+      "id": "ops_003_k_nh_th_ng_b_o_a_t_ng_c_ch_retry",
+      "label": "KÊNH PHÁT THÔNG BÁO & CƠ CHẾ THỬ LẠI ĐA TẦNG",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "ops",
+      "source": {
+        "html": "source/ops_003_k_nh_th_ng_b_o_a_t_ng_c_ch_retry/code.html",
+        "image": "source/ops_003_k_nh_th_ng_b_o_a_t_ng_c_ch_retry/screen.png",
+        "pngSha256": "948d03471638c331c2d692dbfee8608dd3875817d6c6eadbb55e4660310814be",
+        "htmlSha256": "f500ebcbf50be9b5ce984690bffa97f21d6daf17ea87ce8fc389afa97c47802f"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/ops_003_k_nh_th_ng_b_o_a_t_ng_c_ch_retry.tsx"
+    },
+    {
+      "id": "ord_001_danh_s_ch_n_h_ng_c_a_t_i",
+      "label": "Sổ Bộ Giao Dịch & Đơn Hàng",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "ord",
+      "source": {
+        "html": "source/ord_001_danh_s_ch_n_h_ng_c_a_t_i/code.html",
+        "image": "source/ord_001_danh_s_ch_n_h_ng_c_a_t_i/screen.png",
+        "pngSha256": "280efb9887e970451c028ff7e4916b53dca5d119349a826079c629be5a6e34eb",
+        "htmlSha256": "5bd6da3401dc45953ade250cf1f0d14b4e8066ac995466d727b9dd8111e4f358"
+      },
+      "tokenAliases": {
+        "text-headline-lg": "text-headline-lg-v2"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/ord_001_danh_s_ch_n_h_ng_c_a_t_i.tsx"
+    },
+    {
+      "id": "ord_002_chi_ti_t_n_h_ng_to_n_di_n",
+      "label": "Hồ Sơ Đơn Hàng #ORD-001",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "ord",
+      "source": {
+        "html": "source/ord_002_chi_ti_t_n_h_ng_to_n_di_n/code.html",
+        "image": "source/ord_002_chi_ti_t_n_h_ng_to_n_di_n/screen.png",
+        "pngSha256": "3937b6198da00dc13028a3b2bab46822f2aeb11a85e8a47ae23d91307f7d8cb3",
+        "htmlSha256": "e0266648d7e18c66fedfbdb6a022f213f6246e75cc080d5d96f05ed9fa9ff24d"
+      },
+      "tokenAliases": {
+        "text-headline-lg": "text-headline-lg-v2"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/ord_002_chi_ti_t_n_h_ng_to_n_di_n.tsx"
+    },
+    {
+      "id": "ord_002_mobile_chi_ti_t_n_h_ng",
+      "label": "Chi tiết phiên đặt phẩm",
+      "kind": "html",
+      "viewport": "mobile",
+      "group": "ord",
+      "source": {
+        "html": "source/ord_002_mobile_chi_ti_t_n_h_ng/code.html",
+        "image": "source/ord_002_mobile_chi_ti_t_n_h_ng/screen.png",
+        "pngSha256": "4e2a6383290718e93456af1ba86b205d96a2bff9214a912032fb7dda0010801d",
+        "htmlSha256": "e70c196166804721b25ca5b793a3b12c4ae4f5f97fe21ec8906ab6bf5f452468"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/ord_002_mobile_chi_ti_t_n_h_ng.tsx"
+    },
+    {
+      "id": "ord_003_x_l_ngo_i_l_h_y_n_h_ng",
+      "label": "Quy trình Hủy Đơn & Quản trị Trạng thái Hoàn trả",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "ord",
+      "source": {
+        "html": "source/ord_003_x_l_ngo_i_l_h_y_n_h_ng/code.html",
+        "image": "source/ord_003_x_l_ngo_i_l_h_y_n_h_ng/screen.png",
+        "pngSha256": "d104f8c2e2372a31edb13f0079684de066964cb27d452555201cce254443f7fa",
+        "htmlSha256": "a5522fc442007873f1d69a46464399e1549b03850b88a0688ac637b47003b44d"
+      },
+      "tokenAliases": {
+        "text-headline-lg": "text-headline-lg-v2"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/ord_003_x_l_ngo_i_l_h_y_n_h_ng.tsx"
+    },
+    {
+      "id": "pay_001_c_ng_vnpay_sandbox_tr_ng_th_i_pay_002_003_004",
+      "label": "Cổng Thanh Toán VNPAY Sandbox (Mô Phỏng)",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "pay",
+      "source": {
+        "html": "source/pay_001_c_ng_vnpay_sandbox_tr_ng_th_i_pay_002_003_004/code.html",
+        "image": "source/pay_001_c_ng_vnpay_sandbox_tr_ng_th_i_pay_002_003_004/screen.png",
+        "pngSha256": "a173ed5c494fc84568cbec3b83e5f76bf31871a9d9b622d00fa63fb40254eec2",
+        "htmlSha256": "9b8a34f1284888cfc8dbb87c03aa23e7a063bfb8e6acc39488c041209efa6f61"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/pay_001_c_ng_vnpay_sandbox_tr_ng_th_i_pay_002_003_004.tsx"
+    },
+    {
+      "id": "pro_001_m_u_i_ng_i_b_n_quy_chu_n_p_d_ng",
+      "label": "Quản Lý Mã Ưu Đãi & Chính Sách Chiết Khấu",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "pro",
+      "source": {
+        "html": "source/pro_001_m_u_i_ng_i_b_n_quy_chu_n_p_d_ng/code.html",
+        "image": "source/pro_001_m_u_i_ng_i_b_n_quy_chu_n_p_d_ng/screen.png",
+        "pngSha256": "6c69c91309f4bc97c07d7c08ea0daa920b7077bde1704a308cbca0b58b95827f",
+        "htmlSha256": "636d8fadffcca46dbf94df2c42d2e56750a06c3886f2d8f5f0e098ae80b4e799"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/pro_001_m_u_i_ng_i_b_n_quy_chu_n_p_d_ng.tsx"
+    },
+    {
+      "id": "pub_001_immersive_homepage",
+      "label": "Những tuyệt tác, chờ một chủ nhân.",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "pub",
+      "source": {
+        "html": "source/pub_001_immersive_homepage/code.html",
+        "image": "source/pub_001_immersive_homepage/screen.png",
+        "pngSha256": "c6317ab65c03be5edc091872c479113c8618b31a1268525e693e524c749f0b79",
+        "htmlSha256": "164bfad4a564840868d9f6f441a37ab2b788f9f9e60b0a364246d83222118119"
+      },
+      "darkMode": "class",
+      "title": "NEXUS — Midnight Auction",
+      "generated": "src/stitch/generated/screens/pub_001_immersive_homepage.tsx"
+    },
+    {
+      "id": "pub_001_mobile_homepage",
+      "label": "Những tuyệt tác, chờ một chủ nhân.",
+      "kind": "html",
+      "viewport": "mobile",
+      "group": "pub",
+      "source": {
+        "html": "source/pub_001_mobile_homepage/code.html",
+        "image": "source/pub_001_mobile_homepage/screen.png",
+        "pngSha256": "32ce33509a8b3a8871972370d4fbc4d9784817d1b785bc4f08bbe4a4b605b596",
+        "htmlSha256": "0b37b500b6f96e0139d60ee1f982326ba4f1a0fec33c974c280f531e9f0f1655"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/pub_001_mobile_homepage.tsx"
+    },
+    {
+      "id": "pub_002_paginated_catalog",
+      "label": "Bộ Sưu Tập Giám Tuyển — Sản Phẩm Cố Định",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "pub",
+      "source": {
+        "html": "source/pub_002_paginated_catalog/code.html",
+        "image": "source/pub_002_paginated_catalog/screen.png",
+        "pngSha256": "76564d66ecfc73c95f1bcfcd9eea4d25d8f26b0ee62196ab9151374838c77a8e",
+        "htmlSha256": "520e57a354c68a3484fd5b6dfe5bcaa6d47cdcdb2e43929b4c21a6c3fce7851c"
+      },
+      "darkMode": "class",
+      "title": "NEXUS — Midnight Auction",
+      "generated": "src/stitch/generated/screens/pub_002_paginated_catalog.tsx"
+    },
+    {
+      "id": "pub_003_ceramic_cer_001_product_detail",
+      "label": "Chén gốm Chawan men ngọc (Mã: CER-001)",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "pub",
+      "source": {
+        "html": "source/pub_003_ceramic_cer_001_product_detail/code.html",
+        "image": "source/pub_003_ceramic_cer_001_product_detail/screen.png",
+        "pngSha256": "b806179346cbdd844e5463a761a29b6207ff09265060657d02ec6712aa5a4867",
+        "htmlSha256": "5f6706810be71b809ca277c4697efbdee4273616752141ef68eb8d9bcaaef9ca"
+      },
+      "darkMode": "class",
+      "title": "NEXUS — Midnight Auction",
+      "generated": "src/stitch/generated/screens/pub_003_ceramic_cer_001_product_detail.tsx"
+    },
+    {
+      "id": "rec_001_x_c_nh_n_nh_n_h_ng_b_o_v_7_ng_y_l_ch",
+      "label": "Bàn Xác Nhận & Quyền Bảo Vệ 7 Ngày Lịch",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "rec",
+      "source": {
+        "html": "source/rec_001_x_c_nh_n_nh_n_h_ng_b_o_v_7_ng_y_l_ch/code.html",
+        "image": "source/rec_001_x_c_nh_n_nh_n_h_ng_b_o_v_7_ng_y_l_ch/screen.png",
+        "pngSha256": "9f18cfc36ae1d138a59470abeee669d7a0e56f3c0a94b38c2deaf407d4c3f8c5",
+        "htmlSha256": "519b5dbbd51859e9d3170d0b7316172388d86edfa5a7492d96d2b670e52b5e8e"
+      },
+      "tokenAliases": {
+        "text-headline-lg": "text-headline-lg-v2"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/rec_001_x_c_nh_n_nh_n_h_ng_b_o_v_7_ng_y_l_ch.tsx"
+    },
+    {
+      "id": "ref_001_tr_nh_gi_l_p_ho_n_ti_n_i_so_t_giao_d_ch_g_c",
+      "label": "Cổng Đối Soát & Trình Giả Lập Hoàn Tiền Gốc",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "ref",
+      "source": {
+        "html": "source/ref_001_tr_nh_gi_l_p_ho_n_ti_n_i_so_t_giao_d_ch_g_c/code.html",
+        "image": "source/ref_001_tr_nh_gi_l_p_ho_n_ti_n_i_so_t_giao_d_ch_g_c/screen.png",
+        "pngSha256": "2e60c0fae277fa80e9fab9dc3421d9140c16d1ca09a814aebad9b818c0f42da3",
+        "htmlSha256": "8871e84d0a95332cdfa16da5876f5e6983c1f670c57de3a7e2a8ecd6dbb842e7"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/ref_001_tr_nh_gi_l_p_ho_n_ti_n_i_so_t_giao_d_ch_g_c.tsx"
+    },
+    {
+      "id": "rep_001_nh_gi_x_p_h_ng_n_h_ng_ho_n_t_t",
+      "label": "Đánh Giá & Xếp Hạng Đơn Hàng Hoàn Tất",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "rep",
+      "source": {
+        "html": "source/rep_001_nh_gi_x_p_h_ng_n_h_ng_ho_n_t_t/code.html",
+        "image": "source/rep_001_nh_gi_x_p_h_ng_n_h_ng_ho_n_t_t/screen.png",
+        "pngSha256": "8ad4db9ea29dd3378cffba58240c1b454d51dd2552e25668e8d7be18a26f72a3",
+        "htmlSha256": "3e713be609ff52117c9c2eb5b673d448cc99e0513b86555821d12438ec7c51d7"
+      },
+      "tokenAliases": {
+        "text-headline-lg": "text-headline-lg-v2"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/rep_001_nh_gi_x_p_h_ng_n_h_ng_ho_n_t_t.tsx"
+    },
+    {
+      "id": "ret_001_h_ng_d_n_tr_h_ng_b_n_giao_5_ng_y",
+      "label": "Bàn Giao Hiện Vật Trả Về Atelier Mộc",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "ret",
+      "source": {
+        "html": "source/ret_001_h_ng_d_n_tr_h_ng_b_n_giao_5_ng_y/code.html",
+        "image": "source/ret_001_h_ng_d_n_tr_h_ng_b_n_giao_5_ng_y/screen.png",
+        "pngSha256": "2e10738acfe1ab4bb6671a4ff3a57f74c9ec508ce0e26e4d5ceac8247ed661d4",
+        "htmlSha256": "1316d4bd6208842e47e78e796ac05ddf6884235901ecdf031c61768329a800f7"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/ret_001_h_ng_d_n_tr_h_ng_b_n_giao_5_ng_y.tsx"
+    },
+    {
+      "id": "ret_001_mobile_h_ng_d_n_b_n_giao_tr_h_ng",
+      "label": "Hướng Dẫn Bàn Giao Trả Hàng",
+      "kind": "html",
+      "viewport": "mobile",
+      "group": "ret",
+      "source": {
+        "html": "source/ret_001_mobile_h_ng_d_n_b_n_giao_tr_h_ng/code.html",
+        "image": "source/ret_001_mobile_h_ng_d_n_b_n_giao_tr_h_ng/screen.png",
+        "pngSha256": "ae612765005a7740be8e2348511de3d040293e2362156f4ff2d7e882d67d3e45",
+        "htmlSha256": "0019a08d20f479c27893792d45286a52674311bdd127aa1f6e6064af71e3c6eb"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/ret_001_mobile_h_ng_d_n_b_n_giao_tr_h_ng.tsx"
+    },
+    {
+      "id": "ret_002_th_m_nh_h_ng_tr_v_c_ch_ly_ki_m_d_ch",
+      "label": "Thẩm Định Hàng Trả Về & Tiếp Nhận Cách Ly",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "ret",
+      "source": {
+        "html": "source/ret_002_th_m_nh_h_ng_tr_v_c_ch_ly_ki_m_d_ch/code.html",
+        "image": "source/ret_002_th_m_nh_h_ng_tr_v_c_ch_ly_ki_m_d_ch/screen.png",
+        "pngSha256": "ef6dcd1ffc9a5da0d4725590730b61d93a6f3beb33cf852928ceed35c2b4d337",
+        "htmlSha256": "82d006a1ab3b3a5901dc29e295af790e8fc3e877c33745f02b636e6fd31c768e"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/ret_002_th_m_nh_h_ng_tr_v_c_ch_ly_ki_m_d_ch.tsx"
+    },
+    {
+      "id": "rpt_001_b_o_c_o_gmv_d_ng_ti_n_c_l_p",
+      "label": "BÁO CÁO DOANH SỐ GMV & PHÂN TÁCH DÒNG TIỀN",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "rpt",
+      "source": {
+        "html": "source/rpt_001_b_o_c_o_gmv_d_ng_ti_n_c_l_p/code.html",
+        "image": "source/rpt_001_b_o_c_o_gmv_d_ng_ti_n_c_l_p/screen.png",
+        "pngSha256": "14998f9b4e2f78a07bcb2a113043bce92d686daa8b22eb4d7bab36ed0e9769d3",
+        "htmlSha256": "4d84baccdef3bba864a0cab87b117dca7b01dcdec7996f6b79598f5cae719aaf"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/rpt_001_b_o_c_o_gmv_d_ng_ti_n_c_l_p.tsx"
+    },
+    {
+      "id": "s_c_i_b_t_to_n_k_p_append_only",
+      "label": "NEXUS Admin & Governance",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "s",
+      "source": {
+        "html": "source/s_c_i_b_t_to_n_k_p_append_only/code.html",
+        "image": "source/s_c_i_b_t_to_n_k_p_append_only/screen.png",
+        "pngSha256": "2f22ba7f4951c6d70fa8924e2e1e7d828a62b735fb74038695003c3df55331d6",
+        "htmlSha256": "99de2a0cc93f0f6c28eb8bb1a01a8000b15fb12b903cb59b6619bb12b95877f2"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/s_c_i_b_t_to_n_k_p_append_only.tsx"
+    },
+    {
+      "id": "sauc_001_phi_n_u_gi_c_a_t_i_gi_i_h_n_tr_n",
+      "label": "Hội Đồng Đấu Giá Của Atelier Mộc",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "sauc",
+      "source": {
+        "html": "source/sauc_001_phi_n_u_gi_c_a_t_i_gi_i_h_n_tr_n/code.html",
+        "image": "source/sauc_001_phi_n_u_gi_c_a_t_i_gi_i_h_n_tr_n/screen.png",
+        "pngSha256": "1b560b350fbdf9bb49c26e98a88f34603421bcfdf7e1dad1775a8d818d8d3863",
+        "htmlSha256": "0a45d17537c6c01c8a382df2bf6a3f2964dbd9be3f73604269331e1dfd4493c0"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/sauc_001_phi_n_u_gi_c_a_t_i_gi_i_h_n_tr_n.tsx"
+    },
+    {
+      "id": "sauc_002_thi_t_l_p_phi_n_u_gi_m_i_ki_m_so_t_sku",
+      "label": "Thiết Lập & Khởi Tạo Phiên Đấu Giá Độc Bản",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "sauc",
+      "source": {
+        "html": "source/sauc_002_thi_t_l_p_phi_n_u_gi_m_i_ki_m_so_t_sku/code.html",
+        "image": "source/sauc_002_thi_t_l_p_phi_n_u_gi_m_i_ki_m_so_t_sku/screen.png",
+        "pngSha256": "2c209ba6d9de28b59faef107723e4c3d39358bed2b15c6aec10847a25d0c8062",
+        "htmlSha256": "555f078546720fd434534750cad36c86c9db3477b3d569018d1e262f4774eb18"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/sauc_002_thi_t_l_p_phi_n_u_gi_m_i_ki_m_so_t_sku.tsx"
+    },
+    {
+      "id": "sauc_003_tr_ng_t_i_ngo_i_l_phi_n_u_gi",
+      "label": "Trung Tâm Trọng Tài & Xử Lý Ngoại Lệ",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "sauc",
+      "source": {
+        "html": "source/sauc_003_tr_ng_t_i_ngo_i_l_phi_n_u_gi/code.html",
+        "image": "source/sauc_003_tr_ng_t_i_ngo_i_l_phi_n_u_gi/screen.png",
+        "pngSha256": "7bedc8ba4a60f16ac72c64a7d9d700398e18dc07e6715ac99b0658ee16f11eb5",
+        "htmlSha256": "acbeed03e2ba50eec4a48c6b07eed1dbb36e118ae731943e06878a2b4ba6b0d1"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/sauc_003_tr_ng_t_i_ngo_i_l_phi_n_u_gi.tsx"
+    },
+    {
+      "id": "sel_001_b_n_l_m_vi_c_ng_i_b_n_ch_s_sla",
+      "label": "Bàn Làm Việc Đối Tác & Kiểm Soát SLA",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "sel",
+      "source": {
+        "html": "source/sel_001_b_n_l_m_vi_c_ng_i_b_n_ch_s_sla/code.html",
+        "image": "source/sel_001_b_n_l_m_vi_c_ng_i_b_n_ch_s_sla/screen.png",
+        "pngSha256": "77abb4d1e219283817fe8ec38d0811520ab3b97c0616020619cd4abd9d1500ae",
+        "htmlSha256": "1ff65a898e6026107106e1bc35095760e25de7e45c9a59e77599253a6bcace99"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/sel_001_b_n_l_m_vi_c_ng_i_b_n_ch_s_sla.tsx"
+    },
+    {
+      "id": "sup_001_h_ng_i_tr_ng_t_i_i_u_ph_i_a_ng_nh",
+      "label": "Hàng Đợi Phân Bổ Trọng Tài & Điều Phối Khiếu Nại",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "sup",
+      "source": {
+        "html": "source/sup_001_h_ng_i_tr_ng_t_i_i_u_ph_i_a_ng_nh/code.html",
+        "image": "source/sup_001_h_ng_i_tr_ng_t_i_i_u_ph_i_a_ng_nh/screen.png",
+        "pngSha256": "4e89dac870f3c3693fc79318a133032a426ecf2a84d2dc98fabfc38db608c68a",
+        "htmlSha256": "33a9891e19670c204a1a2858e5da4659b385c67a9ae0c0ed4f906475b24e59c5"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/sup_001_h_ng_i_tr_ng_t_i_i_u_ph_i_a_ng_nh.tsx"
+    },
+    {
+      "id": "sup_002_chi_ti_t_h_s_b_ng_ch_ng_snapshot_c_l_p",
+      "label": "sup 002 chi ti t h s b ng ch ng snapshot c l p",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "sup",
+      "source": {
+        "html": "source/sup_002_chi_ti_t_h_s_b_ng_ch_ng_snapshot_c_l_p/code.html",
+        "image": "source/sup_002_chi_ti_t_h_s_b_ng_ch_ng_snapshot_c_l_p/screen.png",
+        "pngSha256": "75b8f03389fd7a0c276dd3731fb597a35964e74be10e521bc876fe5fe9bea25f",
+        "htmlSha256": "a47eee642b104ac92323f6ad11ab51ccbb77d7568ae4dd169e7ab839514b8577"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/sup_002_chi_ti_t_h_s_b_ng_ch_ng_snapshot_c_l_p.tsx"
+    },
+    {
+      "id": "sup_003_ban_h_nh_ph_n_quy_t_6_k_ch_b_n_th_m_quy_n",
+      "label": "Hồ sơ Phán quyết Trọng tài #CASE-901",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "sup",
+      "source": {
+        "html": "source/sup_003_ban_h_nh_ph_n_quy_t_6_k_ch_b_n_th_m_quy_n/code.html",
+        "image": "source/sup_003_ban_h_nh_ph_n_quy_t_6_k_ch_b_n_th_m_quy_n/screen.png",
+        "pngSha256": "333dfb69af8a369adcc7d88a6d34147c74463c3fc9541cf9ed57aea1556c6ed4",
+        "htmlSha256": "c3b7f479f9859db03ed8c517d28a01cb018c323384933b09100ead0c082e3fae"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/sup_003_ban_h_nh_ph_n_quy_t_6_k_ch_b_n_th_m_quy_n.tsx"
+    },
+    {
+      "id": "sup_004_ph_n_c_ng_nh_t_k_ki_m_to_n_xung_t",
+      "label": "Phân Công & Kiểm Toán Trọng Tài",
+      "kind": "html",
+      "viewport": "desktop",
+      "group": "sup",
+      "source": {
+        "html": "source/sup_004_ph_n_c_ng_nh_t_k_ki_m_to_n_xung_t/code.html",
+        "image": "source/sup_004_ph_n_c_ng_nh_t_k_ki_m_to_n_xung_t/screen.png",
+        "pngSha256": "11d624c4f3095b9fce169b7e812d8d2da6c629217604ee652c5faae267bc135e",
+        "htmlSha256": "950f02a7671da5ba040a908366fcee5566d101db615664d9188920721240744a"
+      },
+      "darkMode": "class",
+      "title": "",
+      "generated": "src/stitch/generated/screens/sup_004_ph_n_c_ng_nh_t_k_ki_m_to_n_xung_t.tsx"
+    },
+    {
+      "id": "vintage_collectible_leica_m6_black_chrome_35mm_rangefinder_camera_in_mint",
+      "label": "vintage collectible leica m6 black chrome 35mm rangefinder camera in mint",
+      "kind": "image",
+      "viewport": "desktop",
+      "group": "vintage",
+      "source": {
+        "html": null,
+        "image": "source/vintage_collectible_leica_m6_black_chrome_35mm_rangefinder_camera_in_mint/screen.png",
+        "pngSha256": "8dc62596ed9f6307dddecdffc02ceb5002cd8b36c84f6f2a06d953922d5e828b"
+      },
+      "asset": "/assets/stitch/camera.webp"
+    }
+  ],
+  "images": {
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAEZt9kRA3ybCTmPdEfdJM2CeeQNiHzj3eInjF0s9yJ1FOkxw80Y5R9L8io7G1no6g9JkPVjB3NY_J6lpcKYUGNz8dSh4dobIiXsmK4FUP3BTVPowiUUjEEHdzU8JYYHaMtKRHwWgTwzuVEwrrl4vLMj6E4PCI-LMmgnNEot4xh_7qTWnY9ItoxYroCk5_mcvGQ4O8S6gBS3MgFhoSlo_T8DXELwahkvzrnAdCo-_BnPe4FgSsVNLW-6w": {
+      "local": "/assets/stitch/remote/8a2736af624380a3.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 286,
+      "hint": "Nocturnal editorial studio portrait of a sophisticated Vietnamese male collector in his thirties, wearing a deep obsidian tailored turtleneck, cinematic chiaros",
+      "screens": [
+        "acc_001_h_s_x_c_th_c_email_s_t"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDUtx39LsObHGnyK3R3soIMMZI2K5Xm3pH6q5EuK734j4Ck5PYH1q6yHtYHuF2GnqpHPPns7c2ITmH00ehJzEeUc-FQyG5P3aDmQVlUTr2QduCoQRb4Lz9gh3BzT6xn-aPj6Y6nGlC032GtrLln5mpYgK6Kp5PkTu7XvhQsP3sKkP_O1670_VCyMuAIaOF1x0yqV_-llFriRZBfiwBykoP8iWrtjqEn0PXiUOsiuscaBan98w0A0Nh-Ag": {
+      "local": "/assets/stitch/remote/e3c1c35c095e4c9a.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 512,
+      "hint": " ",
+      "screens": [
+        "acc_002_s_a_ch_nh_n_h_ng"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCVqN7TbhSDk8trHPfYMKcZPI25kZcsPSaZvBWBkUTJp476YRODFWgmes6L2uK6dh1GwF_XUVsr_oX8ac_s9M0cT_OolJ7QH_DOdIyfY5r9jsLORRah33niNGwyWH8f7kAB-RBMKTqIXl0_FlE483SB6DKlMgpTczR6XCDDKCK-WK_nuFoBFiRQTY5RAJgL5V-0nqlPLDuJ3Hdg5hsEzJ-mIpE9DrCJmu9kV32yYUwHDimlbppHDX5TLg": {
+      "local": "/assets/stitch/remote/3db034ef0df98999.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close up photograph of a vintage leather bound authenticity certificate document with golden embossed seal and luxury typography on obsidian dark velvet fabric ",
+      "screens": [
+        "acc_005_ti_n_h_s_ng_i_b_n_5_tr_ng_th_i"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAOm-3deDykzoWOPO2eqR5qFTdXFpphjKM9Rx_m9x_ntbFPNRouUZuucHYnuH_Pz36Jrz1VmyFjl7U1e_fDcBVJZTI0O-l4ulVWoYKTO_OcKUL6-0ygdk60ohsY7ko6vEa1B97NfyXs3WVDjS3ainN6QUbeqfL5_rb1JtaAyyOH5ofZKWVlls76HmP7cr7Ph6n16Z9wV6TShbaDnh2nt0yeIIDbZv2tD9WCr2dNw3W4pGSYoKacy4sR6g": {
+      "local": "/assets/stitch/remote/00f63332431d3fb6.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "High precision macro shot of a certified vintage swiss horology watch movement with visible rubies, gear train and serial number engraved under directional muse",
+      "screens": [
+        "acc_005_ti_n_h_s_ng_i_b_n_5_tr_ng_th_i"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuD1JAq7-Zv-Ek-s08RwnS4StwACGFo_BpPm7yN4zBX3w33Sf2DbkxyAWRerU7OtFpb85oZ_oBf7rxoYhFycRxXR0rrNtBmjKtwnUxiLmHIK1So0au-k_afvkmfd6--nfbgF0hmnGRUOmkneg_wq6dWAocCzXRNBsWXZJEqnWsIfgun5QvmGHcpkdOAHmlrY6cGeZhlPjqaRVyyMpOdDLfQ9ZupNWgLLuc5_3LdiosWEiJqfgMQ2WHbtqQ": {
+      "local": "/assets/stitch/remote/3cd1d7122d3c02f6.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "High-end private antique showroom storage room with humidity controlled glass cabinets, brass hardware, and minimalist dark architectural interior in an exclusi",
+      "screens": [
+        "acc_005_ti_n_h_s_ng_i_b_n_5_tr_ng_th_i"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuC2OWLslzUwXkBB65lZyz0TSAijwtwW8PQEYAy_r574oO5r4YvjEMCpPekK53aWvco2LaTNV-QAmD8Xjc-ftTzzGNqiK666U0seku_GPkc_AcGDt3QLGTu__uEXdwnSdpOjZKHLpyJr4J53GRZZfn7bCPEwPw5XyLjhTpY5-rjYa_QPZTmQV5B0CIMj04AW1BHhp80Wm0DvqBM91-k7fnl7g4t1K8B-MSOqfD4qg64XOXBOZj2mb6rPwg": {
+      "local": "/assets/stitch/remote/646448ac35dcac21.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A macro studio shot of an antique Patek Philippe Calatrava platinum luxury wrist watch resting on dark midnight velvet with delicate golden rim reflections and ",
+      "screens": [
+        "acc_006_h_p_th_th_ng_b_o_c_i_t_k_nh"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBnoT9lHRRV-wumNL-wgEflDRDWbPA6KpK9T7ZudLfe9c0bTU2TGlMCthIdc2ezV6UextrC2B0n_b-hnNIn0uHoDX5xIV68FhCAaswX8U4OwiGAeZaUejJTX3RrStKtRCVTO2XqGd1zJEyaHZ3zf-YwibjlGD3Ls2R2IZWg5i69OOgXiiD2AY1d0gG_Y04LJwjJLFRmwH4waj9A7KeXIGiungw0y8Fq2nRq5WnzjjmwIhcduiKOW9oaMA": {
+      "local": "/assets/stitch/remote/7f7faa3692e3d38f.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A dramatic high-contrast photograph of an ancient imperial Vietnamese celadon ceramic tea bowl from the 15th century, glowing gently against pure obsidian darkn",
+      "screens": [
+        "acc_006_h_p_th_th_ng_b_o_c_i_t_k_nh"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBHfgS4dy7JQgBrktECZz6bC_4NLkbAi8EQRU0-f6y65NrDI5TwYsiG0bchU-q5ENmPv7JUnjuoNcPlG621nmVoUXF9dThwO-TEigNi3SFSd_3fGxU6ZDg92_3VyGVhxao9BuS4YK3WkocbgpOuEnzTh7pN8YQX_TvwYntlWzk60wiTrPl7v4QLs9SpPSRzPHgwonH0RmL9jrKo0-Rsw8VqWcEV_Gc_LSNwSq6fDryWrYLC4PJzokQugw": {
+      "local": "/assets/stitch/remote/dd3379fd66fdb9ce.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A rare vintage chronograph luxury watch with an obsidian black dial, polished platinum casing, resting elegantly in a dark velvet auction presentation box under",
+      "screens": [
+        "acc_006_mobile_h_p_th_th_ng_b_o"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDnhaEseXlYc3z2yd0v6qEqWmxwZRy1uhZNofRj171CrSl6YEN5uGv-TpExfDWQJiW_l4rikNPD4MZrCmdargHaN9KvxlvxfIFoHuAZkIsKdlHXS_G9-DiYk8uq71Unawg27ZwanQDvj0dutb0aYG02dc1MZD85rAo4ATm142YaG3R41X6R8AKc9eKQ_dQ6vkTC1CZL_MN6TDkbICdd0FLuSmvV2kbyqwbod157jYTFTZWNV5heZbS5uA": {
+      "local": "/assets/stitch/remote/cc9e35d6f95f321f.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A delicate antique celadon glazed ceramic vase with intricate crackle pattern, displayed against a dark charcoal stone backdrop with soft rim illumination, arch",
+      "screens": [
+        "acc_006_mobile_h_p_th_th_ng_b_o"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCDViAMDFZ8k1iR2exG8FLJQ6eyf5FLJ_KPGSYUVlkglfFF7Y83giOnleK9QV9tIbwmpZbxykQ_1Y-B3KUNkkTL2UPzSDtPEPHHgatRgV2Di2GJiL0L18C8vXPpgkMDde6pIpFcw5NOFCs4oO2YaPeXitXyhIMgkIj4GKs-wVo4BL1ulkeb4KomZZ0vplPaoTTCDcFeTI_MHCADIZUb2O_V9IRUoMVN2sgELcQcZVDNDBbzhnlyfynV4w": {
+      "local": "/assets/stitch/remote/bb14cdd5cbf453ca.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A refined studio portrait of an antique camera restorer and collector in a dimly lit workshop, surrounded by brass lenses and vintage photographic gear in noctu",
+      "screens": [
+        "adm_001_duy_t_ng_i_b_n_nh_ch_c_l_p"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDipKiaOH2NNOINuY0yOMAF75AOYV5ImvfQwfK_0tyDuTC1i2B6yEUaCyil1UR53faBU3UOQwSPEvYyBP7bGaGUtzI-swaLNNaTRf0cMiMXYx0XXAvp20SH_zXwiril7SUr3_zp7O4KL0Gifvcm25j7ilthRM7yyOsu5KmvFAq7QfYVOCc7Hc_lhkARoI4em6QwdNwtFCRbyzqXKM2h6_ZllzNqF4LB_Xczpfmmdrwhp9RwPswrVyPyzw": {
+      "local": "/assets/stitch/remote/e5f4204d56858d49.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A vintage 1968 Leica rangefinder camera sitting on dark walnut wood beside appraisal documents in midnight moody golden lighting ",
+      "screens": [
+        "adm_001_duy_t_ng_i_b_n_nh_ch_c_l_p"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAPxG1y000lixr5TpmEZZLW6mzydaLHQ7apCF6vYkTr9cYdfn_aIWUJj1kL4r3Kdn3b6wJdBEpT3vaVXOX1RFQjpJcNMSuMSMWwAR2uKrBRGmNaZX3kgST-EgdtbtwTiHwd3s2hF3EQRI4rxIleYdgqur5nIOeW8wqBlCeUwJZzZgRMasnbH8kCqqLaANDDRuMKFLmbmKdOZ8feo6EV7gFc_nAmdvYJlr20qeYxGr_g582YX45P4qrsRg": {
+      "local": "/assets/stitch/remote/c7919670804c3c46.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Precision optical glass lens elements and inspection magnifying tools displayed under soft directional warm spotlight ",
+      "screens": [
+        "adm_001_duy_t_ng_i_b_n_nh_ch_c_l_p"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDCl_6qqa0UkUg9evoOaB9HknGeV3pVBycxs0SJc5fRnXrnro33GDtUZwK9H4orqu8BmTTIEsCRXB_l1FXRNm5VDsUvegjen8egw_fiJqfWXNp-hHek_inDVeE1feNPUktpQwipvnUBWynIZvlyMVRkypkUsLoC3aUHCVq8IkwK6tpxbd1DikeBf8M-qZ_7S7J2KvRR5Sh44KMDsWsdwNR5FmopBdLigFLqM6nMKeHi1BUWNGcrwjcMww": {
+      "local": "/assets/stitch/remote/d0d401e6ae8f4498.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A vintage Japanese Chawan tea bowl displayed on a dark velvet surface with subtle warm rim lighting, showing raw earthenware texture and subtle hairline cracks.",
+      "screens": [
+        "adm_002_ki_m_duy_t_s_n_ph_m_so_s_nh_phi_n_b_n"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuB34SBI26p2OWGc8fVPhr716naHZ5wqSh1qdpIX6u_W7kqmT3fyx6LeLAsICyqE4fROVHoynlaXfs6HEapWomObNWsrcN_BxLWLAcgMkbTaVke2L3LMBqPuZzIwa9TLi5YU4DLIT7HS-dRQCERgn_FlbOor-_jeiDiYIpGoGcejctM0wx9v9XSF3IT9xIFESuJsYoAINdENEQ3IRryyI6GY_-pw_RNcalSIPMacekfPkGdl5049HRvKkQ": {
+      "local": "/assets/stitch/remote/ecc350c8111aed62.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close up photograph of a vintage tea bowl base showing ancient ceramic clay stamps and pottery seal in moody atmospheric light. ",
+      "screens": [
+        "adm_002_ki_m_duy_t_s_n_ph_m_so_s_nh_phi_n_b_n"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCdSBDIBcGtBlEi7c8Y1g-Yly8CXNouzTuCFaL-6BnX20wit9-ZFxaozI7e6zqiMlhhp-fK-2JUW3QfvYfgx9aCv3CFMDe2g937K43yXF0UxHROUigH8tzGrJi6S-Fw8UpoVVf9sVnlVXI_Nri2RbxgwyDK-Xb-m0H22KMBb_fsk5Z2DOFCESsy4se32zoJPLEL_qNyp_XJw_cAbVpMMZSLo07su5-bK8u64V0aDUAOQUtB8Tm8P741_w": {
+      "local": "/assets/stitch/remote/1fcf8f15159d118c.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Macro high-resolution shot of Kintsugi gold lacquer repair lines running through emerald green celadon crackle glaze, micro pottery details under laboratory lig",
+      "screens": [
+        "adm_002_ki_m_duy_t_s_n_ph_m_so_s_nh_phi_n_b_n"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCN2rZb0OVUAYF4s_DqIh99gJhDIIGWxmmRN3OTkAMHl0DK-wmho4S7a4Tq-oFOhaOE-qq03IADN4IUDm32mYpmFFXRs2IkOshl7FeQtMPi8zerP_20i6vQ2AZF82-ITpzXQtTIA6PkvX4KbFVXR5a2neqQqkItQFGKSraxDbGfEf3JfHMAdfnhNWz7kVi52k0TSti_8Lnem7GdwOfgP2zGuapNTjCgHRDLrndYkWN9qwjgoIIZvDgP3g": {
+      "local": "/assets/stitch/remote/63714930ceb5f9d3.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Traditional Japanese paulownia wood storage box (tomobako) with black ink calligraphy and red seal chop inscription sitting beside silk ribbon on midnight dark ",
+      "screens": [
+        "adm_002_ki_m_duy_t_s_n_ph_m_so_s_nh_phi_n_b_n"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCguUarDNQ_dH9HwSEMmJu9Eyc-Ohprj91FLb8-Mijnl6egMNZqlWZjEROqnnK4L6dtqfbaq4AAqOU2ol-KHBVkr_dKqujlEGbEl17vD6Y0rVXx6Ek8C13KzQG8bobCEkJDnLLwnhAYB82-50YNUHnfSEsl0ZYcsIKcpg2neLQKXB_TC0HRT2I1HHJ4je801ehvroddybnEueqmVBOacbGJvl9ULD6PP-grsu2uLbR-HR-nsIAE6I1XdQ": {
+      "local": "/assets/stitch/remote/f1e5cdb535423d40.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close up photograph of antique Japanese Chawan tea bowl with crackled glaze on dark velvet background inside luxury auction display ",
+      "screens": [
+        "adm_003_c_y_danh_m_c_r_ng_bu_c_b_t_bi_n"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDTpp5oPRBODOR1NS6Oc2bpE3MsF3P1v0QYGL1--_aOz3BgxtN-qTI8DOPEG5EHt9JSZu57ydanLAP1GNGY4LAkOyFytRoFhbzDybEQeJAvfZSdy6t-2PakkUyq8WYSxb4SXJsnPF7pwIblTU-VVmvt7IH5ULXHe1I4LJPhGOw1W54RGog-eSbIUfWZxwjGt5sKHa1RGYj0V28Hv44PwkU3e9xDPTro44fcALgcxzXtxFgY5VmQ0NqizQ": {
+      "local": "/assets/stitch/remote/bb96bff151a5314f.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Exquisite vintage tea bowl ceramic antique with subtle celadon crackle patterns photographed under dramatic museum spotlight ",
+      "screens": [
+        "adm_003_c_y_danh_m_c_r_ng_bu_c_b_t_bi_n"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCrs1BPnQODkWMERT6xc4cGw8PM95AaltRz4DT6G_QBYXZj4tI6cZd0ysZ9K3cyMaJtfrAnW7jaEk52gTfIZu_tUl-JmwEC7FG2uxORp5WrAQhoS6POn3bmlP7BZkV-wvdlX190imWuIg7RlXFO5DsEjCoAX9xe2Zhx90FbMKscJHzJVrfZGsIUhjIKsnI19lW_rvM-Oi4eH1WeDDt8B-WY7FkC4MKZCumNq81QI9-TpoBZDfji5ke4ZA": {
+      "local": "/assets/stitch/remote/dbd175384b1b1451.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Editorial portrait of an Asian male art collector in his late twenties wearing a tailored charcoal turtleneck against a nocturnal ambient studio background with",
+      "screens": [
+        "adm_004_qu_n_l_ng_i_d_ng_che_m_pii"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAsH1s7RpYvBPGaPYKHLiIvL0an0GploKQfcd50uJhP8X4z9TmBU7QPtZhq4IxzGsciqFDOTi-b0PhNawAt-MU5uvdtprP6BzaGl2TjhtYwER_ZHQuf6RQmpVc2VaVQiWu9gwIQCQgUxylxvKKcq7la2dxJ0u3JYI9u5tLWZ-QdqXQCYhWohXZvNHKWpYCmBXIBByHQlNW84PRvCmk0doXxT8Q3fu4TO2mugTvZSz7F_vijp-CGI2PUPg": {
+      "local": "/assets/stitch/remote/a2399fe15ea1251e.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Editorial close up photograph of high-end Vietnamese antique wooden cabinet work with hand-carved mahogany grain under dramatic ambient museum lighting. ",
+      "screens": [
+        "adm_004_qu_n_l_ng_i_d_ng_che_m_pii"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCkA3XSrtt2OYT6nnkLn68pk9MuCIFKzoUVH6kxVvS4uZqWb2xBvS5WFPI3zcsWFsm2b1FTjBlD-pQVOmmEEyPJgnK1iCiazw7pc7nTQkuVP71ItExsHCQCEXS4shuNZfmAOyfKj4LxqLVkS6Bg-H03Mr5HfBLggTn4TcwwrXemOyC0sowqJ9cS9naQ4lwrQzqXrXYh1YmGm--uhJNuO4AieTg0DWTr_iSvvhw87XbvVUcB-GJV_OIBHQ": {
+      "local": "/assets/stitch/remote/524b1ab468c32e75.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Editorial portrait of luxury horology watches vintage chronographs displayed on midnight velvet tray with precise studio side highlights. ",
+      "screens": [
+        "adm_004_qu_n_l_ng_i_d_ng_che_m_pii"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCeHsvliwS2RImDk0ZFTzYsgcS1MVdagN3d7C5j93_ufDVn3aLHPBb_MgE1qCUq2DHJV_MdCa7V1k1imNwg-BrvYz4sjum1LkOnf0HMEkb0EUj2SQnROv6CjchHRBOvQxJq7Mv9687Xdr-3t-TUvRyb6x8HCd4H8xLUWGAspob5mnN8DxZIQCdmBN9wlQ3gpWnCFzpcdyNWyq9e795l5-uVLVCQUpVpt3705sM8rDN26KMI2-4LS34LmQ": {
+      "local": "/assets/stitch/remote/b68c4c2c7a79ce12.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Vintage Leica M6 black paint rangefinder camera with 50mm Summicron lens in dramatic museum dark moody lighting, reflective brass patina edge accents, antique l",
+      "screens": [
+        "adm_006_x_l_u_gi_ch_t_i_vi_ph_mm"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAoRg9mPATv5sF2sqspfI6rPCa56j-ezPKR7yv53OoEyC08JtDopxgtuLdp3WPP4wuBnVAt8FKabbee56gQ2JYUT_N0SICCFqxcY9g2XJ_vy8TjViNmDOUmS-VSt-ApjHmJ9ILJ1Cy6AM9XlkpQO8it965sYnlv7J6Zt4adJyQdbEKyxKCzI9_UBlq83rdKNTIgYLsPAaxqUebKgi37kvNZuXMA5uvIPQfyGcRQr5oa3paSc2DEAqbf5w": {
+      "local": "/assets/stitch/remote/b66bdf14682760fb.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close up archival bronze ancient Vietnamese Dong Son replica ornament in dramatic dark background ",
+      "screens": [
+        "adm_006_x_l_u_gi_ch_t_i_vi_ph_mm"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBRD_hQCX2OIkHBRNODxXBYAWX63wYR4Jh7hNJ8JwAK3_2YoCFr62h1F48nsHZxagy7q8udxAaqu8Gb_50sAlI-tNHtr6-MsgmG1ryJiPJ5N4nQWWQVs022PfGkwQt29o3ys7MsZp5fLTmsE8TMfL4IFnATyyLv7pxFJuwiCxLsOxGbY_fDfibABvnuejZwYtgE06knKSsdliFCN0t605rNFcNZj1YpSyCDWIjQ8A5YG3QxBOQQrOq3CA": {
+      "local": "/assets/stitch/remote/9fd976b3cffeeae8.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "High-end luxury antique pocket watch macro photograph with precision brass gears, deep obsidian midnight reflection, elegant warm gold lighting, archival museum",
+      "screens": [
+        "adm_008_c_u_h_nh_h_th_ng_type_safe"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCuiRjDIs7ju0Ri9VnGVA2uQrXxGDxVvbY61YG-nzwHPAgEsSch5MVrtEufPpuRg1wGPqEuCVzQoua01G6RBM642IrTUuwPeNoBhslcByyEz19uVlIY17tmxKQceApvDef1IaRMXIVtZnYtC2nfONiPhMSvz0H-7Sm2-kdyCI8WCXDueFvub6m624YobSUQNRCmjwoCki-Qbz7PkBwdztz-XWNf-VYQ0M1LMqZ5HPsjSIc4599Xji7_4A": {
+      "local": "/assets/stitch/remote/7e680bbf34407e50.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A delicate hand-carved Celadon Chawan ceramic tea bowl with subtle crackle glaze, rested on a dark charred cedar plinth with moody antique amber directional lig",
+      "screens": [
+        "afi_002_i_so_t_thanh_to_n_pg_ph_n_b_n"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBoIOwkvEMhCYs7zme4B4tTgXHQJ29tcSz9aulZYjZzruBxNJN2Xu6qG8rhVqc6UE-7yNUPnGWxMt3zD4BClO08C5zI5vZ_91DN8tx2ORPZXeVUXxiBCwf52oYUIYubUvoe0Sg7flL8LyNsSZ2qvGAXIzothYl6W8MZjKJBvhK8KRycgL_v-Vi8HjPb3yOE8xYJQ4MYM9y0V11JxW6EipOInWr8IVESLe90lWzcdhLWlvHgAze_SHZrsA": {
+      "local": "/assets/stitch/remote/7122f0ab5c4905d5.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Bespoke handcrafted pull-up leather camera strap with antique brass rivets, laid across a dark obsidian textured slate surface illuminated by warm low-key drama",
+      "screens": [
+        "afi_002_i_so_t_thanh_to_n_pg_ph_n_b_n"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCfNxrPjL459mmyNTP1DxEdBr5WWBT6vLByuUeojekXe1jMwRcrOSmwOq5oRtkaxN7VhzQKd2igiyKiludlXxSALU1xsGYkSDwLXK8-3B9BPF_yN0syaNfnvCUGWawRPNTsByTRg7cYCOYmefO3nZBGJ2wTVlRgdKLyGeMSgPuDxP7wi2cXuycqpVFlyUYqhXXTwk_3PBuHlPf7PRLiIZlBEWqFcuw-wERSbC3vNN2dz1M0mCK6K1Ue4Q": {
+      "local": "/assets/stitch/remote/0632dbff2ca570f9.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A macro studio shot of an authentic antique Japanese raku ceramic chawan tea bowl resting on dark textured charcoal wood, warm soft golden ambient spotlight, de",
+      "screens": [
+        "afi_003_ph_duy_t_ho_n_ti_n_ph_n_c_p_ch_ng_tr_ng_l_p"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDEmPYwXUXiSBEmR7PTvAiRrw008h-NWpVdktGDwa5Mg1j3-h9ctDX6x1kj2oIdy9Qovkqj9iQ5edX6Ry4TPWPHFqcmtl0b5zO5aiarQsDP9JYp5CC7LHHJ03j8t6pfG08AdTBzQtPCU--ngCbcPYuYbNMY-3v2h5N-mNQmeqjamQZ3DZMsFaJ6iaq4BdCLowqlBenNANw0pz-psfYmJx-HLB_VO5RzvQpaikBAsW2kYmB1FsFVrJFlmg": {
+      "local": "/assets/stitch/remote/985646b3728cf41f.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A pristine vintage black paint Leica M3 rangefinder camera with brass patina brassing on dark slate pedestal, dramatic directional rim lighting, gold ambient hi",
+      "screens": [
+        "afi_003_ph_duy_t_ho_n_ti_n_ph_n_c_p_ch_ng_tr_ng_l_p"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAdhyYxda8Md3lCxxoahBH97IFgYvxQBwyxH_NK1oPqQ3HypY-K5YATf7V4qPeXfx9v41weuQlGzngk0Y5z0ic_9FcO7yR772Z-Ui9Z7_LV6mI28GAvNjbwC9DW2wsNl1iUsijuz776C07FFvSHSt_DAuXq3h6vjMNP_a0Kx3sOqQnlzPzr7booh-SZLuWNDfA_C2MGfVA745KXFOCoinRphBpVq9Es9i0nXwkgGkO-3c9F_vZCRmF06g": {
+      "local": "/assets/stitch/remote/f05a7fce78e0103d.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A macro studio photograph of an antique tea ceremony Chawan ceramic bowl, celadon green glaze with fine natural craquelure, dramatic midnight studio illuminatio",
+      "screens": [
+        "app_001_kh_ng_ngh_ph_n_quy_t_t_i_th_m_c_l_p"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida/AEtjO1Uos5jH8VJBkrNzF-G4jWFxY6FBbFnxbdSwxO-vBNIe2GNQKt2CFK5m3D8zwfkDT6s1n5eMeFgjm-i5SxF1PxdBkOOZadRdtACpgOUoW-m4MxnuLxdJh-ljowltBMPFzMNobd8N1iMUm6gxzV_DBsedXPKfN6tuYsR5L6TXBRv3gfM-YKF-SVrZuo6EAEHT4uhOGcHDuKC1Dp8OefboSgR2-J2j2c_2E0kYTQLh1XTiPocTtb49PyiOGPo": {
+      "local": "/assets/stitch/nexus-logo.png",
+      "rule": "original-logo",
+      "hint": " NEXUS Midnight Auction Logo",
+      "screens": [
+        "auc_001_auction_discovery",
+        "auc_002_live_auction_leica_m6",
+        "auc_002_mobile_live_auction",
+        "ds_001_design_system_component_board",
+        "pub_001_immersive_homepage",
+        "pub_001_mobile_homepage",
+        "pub_002_paginated_catalog",
+        "pub_003_ceramic_cer_001_product_detail"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuB9eCL0ikuHoz2798M_Z6sHJSC9VIc8WT45wbhnbZCNu3Og_JnpRd32_6d_vGKsHaARIvw0j4deabroCCXegAUV_b6GXp1Dq8k_g_WO-9IH1FWh64ch3-LNhClOFn5WANV1wgXt2ShX9q_TjozapXO04XQVKEDigxy52EO91YZ5vyxCN0QSKBmHUFerzu58gg-gnMTu3EMrZbpWcJxKDt2N_aRw4QrmjyL2D_rm5LuVqJGjkSrm79j2-w": {
+      "local": "/assets/stitch/remote/f9cbad159d7b699d.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 512,
+      "hint": " Profile",
+      "screens": [
+        "auc_001_auction_discovery",
+        "auc_002_live_auction_leica_m6",
+        "auc_002_mobile_live_auction",
+        "ds_001_design_system_component_board",
+        "pub_001_immersive_homepage",
+        "pub_001_mobile_homepage",
+        "pub_002_paginated_catalog",
+        "pub_003_ceramic_cer_001_product_detail"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCVur1fc3Wf2Cjhox9QSBxFTdmCkZeYyTBaEFYYBljPwhe8EVIJZR2SZHj-NKyL4xAn8H4BNqdznV6NF8KvJZiEM2VuU_j9QhoRjmE43Nyj4I_dq_VTwo6CRvL_Ynb8NGVjqdRugTPXYlCIUozJAa6KeyAIF8mcLVBVoR_PvwV-ynk6LzhE8FrQRlwkYcqkaoLIV3MIBT66la3nwFbk_k2vn1yQp2zrUkEH5lwJ6sWKOZ36bOk5MPuCsQ": {
+      "local": "/assets/stitch/remote/c8a208d25829f776.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close up photographic shot of a Leica M6 Black Chrome 35mm Rangefinder camera resting on a dark textured slate surface in a moody warm amber lit room, cinematic",
+      "screens": [
+        "auc_001_auction_discovery"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDg_kSkZmsCeRoXU0Vw2MPmV8_VdyYznXZ1vMZ-40W3CYczbW14y5V9lnMSM0BbDpOa-CbPTiSyGkrsOiHCOzToWkuiYmI1fIbkSlrrH9KILhXTLaHU61rR3XPCrSCz4kV_3cIDCJckrfGoYwTHkP6OUG2P0tcNXogMasNNjS0ChoskTftCuFeGVKuGIRfF-eMR9ik-36GBltXXpxMZePkNCnu4zYvIajxQzzhncj0kPa5DMxCobSvFVA": {
+      "local": "/assets/stitch/remote/b131f4839e5fa1ae.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Exquisite 19th century blue and white glazed ceramic vase on a velvet pedestal inside a nocturnal luxury auction showroom dimly lit with purple spotlights and c",
+      "screens": [
+        "auc_001_auction_discovery"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBpNFzDlhcxXkDrLoGe5IOSGXf2pprDSW_Ip_CV0e4cm3RH4_qvETy3vHdgzDfAl1aIVugqA1cWD3tp9EsiPqr6GgUTc0FCdc65krcyufSdBNkmYTAVzXUBIiD_5-NlhkTRqlHXdfAKhfZ_nzBDwRxWPf-iM9HyIJXTy82L5V_D3v2JoeAJ7x70Xp2WXAW7AIOq9VH_bIFTrrEcduSzLQirsa4fIwJ_MF5w5sRz56EfZT2LDd1k6kQS3w": {
+      "local": "/assets/stitch/remote/992200249405ffb8.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Vintage 1968 Omega Seamaster Caliber 565 luxury Swiss wristwatch lying on dark brushed wood table with antique magnifying glass, golden warm rim lighting, rich ",
+      "screens": [
+        "auc_001_auction_discovery"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBLQPRsny0VwDitt-6fVcZxzKDJoODVJc9kKIik8UoQLC2-k8LrrSFRSPhbbxk6_BtUkJYHNAXjpCBpNHuNu4X1-FCWWzoGTnpBiBIaSPr6JgdH3wY-w3iwIMshsQuuHvr_Ogevuv56aTaxHLdM8bpEYs8p431WhNKxB_FhB8MtGFldbS2yeSHSGbHjdMK7XE95SgBAoNAGA-U121wHvVRKWx11nrfkf_RPQ0O2iywF8FBrIy5y4s8RoA": {
+      "local": "/assets/stitch/remote/e37a6b4f7c2f3106.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Authentic traditional Vietnamese woodblock print art hanging in an exclusive private gallery with dark purple moody ambient lighting and antique frames, rich in",
+      "screens": [
+        "auc_001_auction_discovery"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAghlNOMZ_lRYri-XZdLqtSK7M1yKhJ61RzakEwxFybNSRSiDbOyM_qoz7xiSTsymw5l-j8Cq6ohHZdzJxxRfdMe_RMfVX7PMe0IdHDMQkOcnMGSz_UFcdWcZvFVJYH4igQi_boqK9oV8ZQxK2tMVT3zK174WcKnNAZdP7wdDulKAO9RJqZfpNfJSolcDsKFlKprQX17uCN02Sa1VjsxHWXD6SgJhX-0QRLozEWC_2twaPKLdOmiG7PEQ": {
+      "local": "/assets/stitch/remote/68adc2a586d62ceb.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Vintage Leica M6 classic black chrome rangefinder camera with 50mm Summicron lens resting on a dark tactile slate surface surrounded by analog film canisters in",
+      "screens": [
+        "auc_002_live_auction_leica_m6"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBa190CA5ENbxKvfjUopNl_22H4jGx8XjKAOOlmt0eS9DdNH9O5ZpyrGZiE8_qy5uHLcTcYZMwBSP5_z4Zv-L8sFHcB_-wJ7R2VqIGwSiNcxZVviuP-sAkzOgEIKPjqPl4ehRsyRpIGQ1ZzIHI1_d8IsvoB_iaVMwHQrJVPCqh32Nw-b9AP_N5ZtJ9Y0BI2ENrepQ_kEPva2Wb0zhrH7sbMncR2_Zb0QHbZnFnXngPOkFildGsw-V4g9g": {
+      "local": "/assets/stitch/remote/ee2a7decadbf7c50.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Front view angle of Leica M6 showing rangefinder windows and iconic red dot emblem in dramatic dark ambient setting ",
+      "screens": [
+        "auc_002_live_auction_leica_m6"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBuKJrIhXbDGXECjoz9xfDtseGRCh7IsC6wZlIVC7GH6djTbd9JKMLZHI0NpWwDyaxnGytwy39dRDAVNb6Ku1txNpBuD7z8i0SAmU7gVZBu8La7hbdYPmAt5NVGdNFAuYTPBYdNH4shlhukhALddPnlrxCY9axJib6Rqoa-HtBiR4yvaNsBB8zzrxxPaeifxS8K7EBvV_LSnEfInS7x_jqejiJYC4Tt_czLmf0wbBNinV99FN2HCnjCQw": {
+      "local": "/assets/stitch/remote/22c84409a2d97f5e.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Top plate engraved shutter speed dial and film advance lever of Leica M6 in macro luxury lighting ",
+      "screens": [
+        "auc_002_live_auction_leica_m6"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCLkkWqzBtHuo6Izba-CwbYPW6dvNUF6jlIHxOUelz7UIUQZkgnZ3aSaHMIc5sORMYxJp5hjw_65ZLmC916GDc7_hd9kwtWXYZcQN3C0dPK-fYNUPChEHbzd0VRRp4Krw-MRP-lppGEIUub_7jq4A3pwtnJTQSZoMzrjUiRBVrj0_riCZ_pIaSDYkCq_MdoTLm5qot9VIpf0JYjapm_jEpHuQC-AQqxFKVzsutuN1hX7ixaAmPMhXTSLg": {
+      "local": "/assets/stitch/remote/c8ff740853a23127.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Rear view film ISO selector and viewfinder window of vintage Leica M6 body on black stone ",
+      "screens": [
+        "auc_002_live_auction_leica_m6"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCZc5lKrqvJGcwXXFBraWwEW9LfffFX3I7Pu1kADGbaiDwugJOGKCSy1mu4kREkh6HQ9JnF9ZjNvidOpBl-zY0M_kDaqgOUar0GBgaOWI3eezN7bZZtwW80toNI2SYRSSuqLTKKb3nBAAG2oljlVhs-h1n5gN2Lc0XgPJFOjXxqVhAjsR6BFFyCQWPIK8BLdEZaNW-h-kaKoNu4xW2HjRulCCkNW9pTb5s_0uMNOfDev-sZqD0r5GmFiA": {
+      "local": "/assets/stitch/remote/b096c26348572d60.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Original leather case and authenticity certificate paperwork for Leica M6 collector lot ",
+      "screens": [
+        "auc_002_live_auction_leica_m6"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAbFpqrhWH9g7dlZe8NWfZLOhMPiycZa-Dvwd044P_7HG5HNPELChmFYWYHRnwfZ5rmFOQYK-M8I8elPMbq2ZfDtB-8X2QC_sqLI0VjKKCIQFhOPKS8GgvYxXG2ISr4VZWmcESyXluxyHJtPvVZPMEIaJ5iHnuceuhZyTvDjT-ATLlMYXFrgcW7Cv56Pb_XxkwkmEFKkxz8YO21Sxo1ILxbDSr2KIc7zLKTyVdwJDOOQGjhCx_DKfOI-Q": {
+      "local": "/assets/stitch/remote/b0c9aa1d734ca226.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 382,
+      "hint": " Leica M6 Black Chrome Classic 35mm Rangefinder Camera with 50mm Summicron lens",
+      "screens": [
+        "auc_002_mobile_live_auction",
+        "pub_001_immersive_homepage"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCyjK5F8ujU0ti-dFb7O4cnV1_Ny-B4-i2RQWx2pzsJF-qoNrcYbnnqZrNiYUXq4gULhPTDZkzvFugkZTLHdA1OlZLsJKaTFaWij1UqrU2DRuGN4QrkWcRsAg60_2qjk_sa9502W8zYKuo5cqBPQN-A7FrVQnEHDH_QLiD4ELRkr4RL0cQK-DHpxkrLxbOmjC-Ilh95Bh9jwkJpg_PAR1fn-RTXUaDc19yfS-btFFrubHnLa4K8qCu3kA": {
+      "local": "/assets/stitch/remote/0ed36fceb2147f02.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Exquisite vintage Leica M6 Classic Panda edition 1984 35mm rangefinder camera fitted with Summicron 35mm lens, resting on charcoal textured slate, dramatic warm",
+      "screens": [
+        "auc_003_l_u_gi_th_ng_ch_thanh_to_n_24h"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCRuLuJExy65SStuKUDspy-Y3PGXOm5iUd3EppTZCxlDs0CejzOuiH5EDoKPdtBgK2kQADKEyXXDyaCMQHWYatddZBDSidplk30L4HIwusNBuugPkHYcKggpwo7tEcHcvCwGHED94Ftg6ELe15Pv-oMt8y_N9ErruBOrcceUIV5utaVGl7pUILSHxZ34zBaJFal5NIEwmD9Jgpqp3cuOIk2gj2eC5qpNNh_5yae0cVBkcwJBl4xaefJEA": {
+      "local": "/assets/stitch/remote/215150718ea94d0b.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close up of a vintage luxury chronometer watch with black enamel dial and gold hands inside a collector display box under warm moody spotlight ",
+      "screens": [
+        "auc_004_c_c_k_ch_b_n_k_t_th_c_u_gi_ngo_i_l"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCATPfuuyvaablz9baqL5vUR93i84JG70p4dOmgnM7unMa7UdFkjLGU2CfIy0P1N4T_M46OwuvWhMDt4dGJEuxKxs6ogn6X36hAxD7XLhGcSugzv_FQJvkj_ZZjkSYc9r-0DUJFlL44jaFxXU82xfpmV47nZo5tmHYICEVRQRgVxqRDSvhbs4YWkhezYppF--JApchVxzXtm7KoqJCMRyc6taoF7DPRhcXrBqM5dCI2fgYE0H6T95wP3A": {
+      "local": "/assets/stitch/remote/845b5eb8df5af4dd.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Rare antique blue and white Ming dynasty porcelain bowl placed on a dark velvet display surface under direct spotlight ",
+      "screens": [
+        "auc_004_c_c_k_ch_b_n_k_t_th_c_u_gi_ngo_i_l"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBNjKbGD14goaPPpD6i6LxdcFVMUE5plKqRz6vZ594sNNJ85uD9P2epFZbnbuUB3GPbXDkXfTBnXz53XUfZWVNB-5F5gtx11YACuKaLZzLKhhXgfiilcv2CcDu1hSdrX1SqQs_3wQ4dbYeSuyUk5T-tH5O_C_4Gd0ZMhnwodbphAOf-GwAe31q5dFI7XOVgwZf3Va6Gpw44aCrsbPPv9tkmwf_Rq8ayhN38F7KtjMIIpx9yi-UF3zQhZg": {
+      "local": "/assets/stitch/remote/b79d67feb6ffb90f.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A luxurious vintage Leica M3 camera chrome body with black leatherette displayed on a dark walnut table with dramatic side lighting ",
+      "screens": [
+        "auc_004_c_c_k_ch_b_n_k_t_th_c_u_gi_ngo_i_l"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDGz_vyvBO0Wl5lO_RVE5JenSPiF5zx_WX_EevzvqkJDnwgOSejzBAYpBfYlcbwATySfiw8C1mmKl2W54ZQPImLfQcdi0VfYztPYa-Pc2V1cGa3y22kqNQ1VL4IO_m-LCaTMSgyZ_y0u24vgtr57nU84SK4zvwwfuVIvb-frn7-H6mWFj3RbQshtRK5NJa9LY5SaSCC5euL3KForKDW2G3dJ6IKDEY3HyNa649kV6EVf6Q8eiJj4lY3FQ": {
+      "local": "/assets/stitch/remote/96cf71cf3ee1d04f.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Chén gốm Chawan men ngọc celadon cổ điển của Nhật Bản, vết rạn tinh xảo kintsugi trên nền gốm thủ công thô mộc, ánh sáng studio tĩnh vật sang trọng, góc máy cận",
+      "screens": [
+        "b_n_l_m_vi_c_ng_i_b_n_ch_s_sla"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCT4dOQPwyxYn4b1U-YU_AzU6gr2M4zogJtQMCQT--QwJFopxvLWL-J-lwN5v2on76Tw-CkLnnpGip8SWTvZr-74rqo8UQ0RNFWwehnUwd2qyQuyQ_RtiHCUOczLIJd6QoEvq4-wOMcyzFnMLw7VgfPu09M35IWm5NbpJuREhh6JAPbYmSmBJuFbsTCJTcAhP71b7O6u_xze7ZIFGyf7SQ-L5MCC3q9QWF3pzyb3_92JzwHg2wYgjCvJA": {
+      "local": "/assets/stitch/remote/a4386231af5c8d78.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Dây đồng hồ da cá sấu may thủ công tỉ mỉ màu nâu trầm trên nền đá cẩm thạch đen, chi tiết kim chỉ màu vàng nhạt sang trọng. ",
+      "screens": [
+        "b_n_l_m_vi_c_ng_i_b_n_ch_s_sla"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBR4quYcM3eJyS37t2dUAFbdZWUK1K8N0XmOkeQ1SMzAF1XnOvprWaXKdfSxH4FOthOyYM9lIepq_KYtKKpvlkrJZYFx5yER8P9DG1CIPyE7zvJUpq_eZmmke0uEm9wLw_RQSWjQht61Ka7srn3rvB87OuT6kcrp8m3GbXMpfZSVyIG4RcvHyipC_Jjm4OjfiXiSvLu0uE87GO0UectCc7XVKq7JVD-mcPuNB1vU0Up_0s0JRYe59jP6g": {
+      "local": "/assets/stitch/remote/666645a9f3f5d5bc.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Hũ trà gốm mộc tráng men tro củi nung củi truyền thống, màu sắc huyền ảo của ngọn lửa tự nhiên trên gốm, phong cách Wabi-sabi thanh tịnh. ",
+      "screens": [
+        "b_n_l_m_vi_c_ng_i_b_n_ch_s_sla"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBju9qE_dQG9-BrHV9lc7qWTbHHqfkRxgsLnhAHiPIZ2BBIpoLvyD1H4XrtZB4CibvbYfmN5J378o0OLmLrbDcouT_4HTFkWvam38Y3DvxZJrSYvyvpwz6SPkdlP_nd5iaY5w1bUW9jHgsZ9gOSPCy-SDeEJS974e2dYe3P1Blg6SND2jxKYUQFmOcyxvaJq-vPnK4RgV_8fzbcxLgA7PMtG9h3AmLEusn3GKHxUDaQ4uQgsJISNQ6lNg": {
+      "local": "/assets/stitch/remote/cf428e467072f501.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close up archival studio photography of a vintage silver and black Leica M6 Classic rangefinder camera, moody cinematic lighting, antique bronze undertones, sub",
+      "screens": [
+        "buy_001_t_ng_quan_ng_i_mua"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAcIgO7L7JF1t8507pl7UwBi-8-IEjQE2YVAXeXX-R6sAqL3MvXlJFGnIDf8wxGjF_4FOYIakpq-KEd_KRjxtlo1OfCXIN9WFDV8-KM-sWFQSILFmpDPg8391pL3sLLK5gsLNqLzQyWd3R-gXnlNR8FtGZ2GB3RVFin9A0d_7HRoUZTMXwzcd0y-nqOpM9R1UV1cy4sHrLM-V_cN8B0ym4-3OurERCNiSfzNZaxmG3nkhsKtR5tW6SwIA": {
+      "local": "/assets/stitch/remote/9d5a8686f0c180e9.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A delicate handcrafted Japanese celadon glazed Chawan tea bowl resting on dark textured ebony wood, soft natural side lighting, muted jade green reflections, tr",
+      "screens": [
+        "buy_001_t_ng_quan_ng_i_mua"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuADArV0CziB49pthAtXPTOe4m8h3oXcx4wUKBSzPuLjWfi5PUititskWJQb_lJSsjVsq6qC6ZaMN7BZU8m7dWz0vYvEG7fbfZA_2v0sBOZn_dDj7TO8wK_VEA-MoBLtAiPU0KLzpgI1IGZVMbHN_SeT9yL2wC1ioNkd-CEvLd3hGtlheP3eOia728HHIDQ9vA60vRXoVl34s9v0beJ3gWhjrM8aFxisgGHxfafEF4t3DoXBYlreYTiZ7w": {
+      "local": "/assets/stitch/remote/b2d6459b149c14ae.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Artisanal genuine leather camera strap STR-001 stitched with precision brass rivets, displayed on dark charcoal matte slate, moody luxury vintage camera accesso",
+      "screens": [
+        "buy_001_t_ng_quan_ng_i_mua"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida/AEtjO1XNyvGHYNenBp-FONk_j0sFVOU9dZmJ0VJmpr-MsmzbkCowLZMVLQJXZr-FbC5LwI6PZ6KfHaIRfh7BRXqI2zgCQee0yO_kxW9MontGw8SzrAwMEjOVs86n2AHT6k_B-Cz39xvFGfCfKlf0G3EAihGEfpindly9E6siGEiLwADJyM702r_aoONSMu3xI8Yhl7alKYk3qUbf9HhZHVlyOxogUmMWDh_OsSgN9OdoGc-EX9X1UkrurQqSq9Q": {
+      "local": "/assets/stitch/bowl.webp",
+      "rule": "original-asset",
+      "hint": " Chén gốm Chawan men ngọc",
+      "screens": [
+        "buy_002_gi_h_ng_a_nh_b_n_buy_003_tr_ng_th_i",
+        "cat_001_danh_s_ch_s_n_ph_m_ki_m_duy_t",
+        "cat_002_t_o_ch_nh_s_a_s_n_ph_m_a_sku"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida/AEtjO1VfwW7MOAZmEFBr2bhGESbIvw6lHoPBUUz3u14JOWfiNbeW1M0rytnBOa4ekey6LNz5DUHdYdwd7Ejh3Ul-XP4jCdcjwCyyL2MxT3qVYAUwo84GCgj9eKP1UeaM12XTatOAWysaJIMkj60o5rCg_T9mBBZk4GB3Qa47Q0LEA_8mjK6CA3sl6SWyg-txideGfzfeQyi6jbSAk8vEuWQKqwgAxW44YHG6di3GkQ8yjuaKsJf77DrJD_MbArnv": {
+      "local": "/assets/stitch/strap.webp",
+      "rule": "original-asset",
+      "hint": " Dây đeo máy ảnh da bò Saddle STR-001",
+      "screens": [
+        "buy_002_gi_h_ng_a_nh_b_n_buy_003_tr_ng_th_i"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuD8ylh1dM45uQMW4YaDG1HqEJ4YsN44UhRPe1IdsvP4mmffxTjhDHCfdDwxNCPHwMCQB_4OK4-_ErFhAXn2CR_eOsbRc71SosJaup4rm7oXte0r1-HXoCWWIQee5s67H4hhaRKdsnUyNKdLvJKePEizzvyp9QwdCXAv214OZV0bhooIRw0K7QGH-SN3pf3LBnRDDucWnw1w6rsbAYxqKlCO883BGg5oHSGvaWN7Mdpw7DsUKsUIuX54Kg": {
+      "local": "/assets/stitch/remote/17dceb45010af7fa.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Chawan artisanal ceramic tea bowl with jade celadon cracked glaze standing serenely under soft cinematic museum spotlight on deep charcoal dark background. ",
+      "screens": [
+        "buy_002_mobile_gi_h_ng_a_nh_b_n"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAClUB3QRZ31IvLdfvOdZxAznpxQbwQzPO2tp0DceO4wh5YQwA3J9KbdLrFKEU1gkDJe1_b1IpdCyaAsebE9LFOmeIdMoPjr_TejRrVKBXkC0yCg3L0jBtlINvUIOqstIQ-CiB7yPg6bVwzzhAO31MywRqOrIiutrYKRGUmh2-0qg2WYXvH5Y_YAz7d6y-pGFXLT44fZk5-tAAkfnVIWtiqoHgKgAIpubTrnFh-JkAy3p0owA7C_0W_7w": {
+      "local": "/assets/stitch/remote/1db4584358fd90e6.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Handcrafted genuine saddle leather vintage camera strap coiled over dark slate stone texture with antique brass rivets and discreet hand-stitching. ",
+      "screens": [
+        "buy_002_mobile_gi_h_ng_a_nh_b_n"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuC2MElHOXsC_fTeoxh-a44PX9Op3k5iBLZgYWgvmjdgPDE4r2IYogdxCLOu_Np6MveUlbDqXtXjCw0vWCnGQB_68rKEC057wx0goEd79c4xqzggJ8KDPKl-QKTuuy_kRuAq9kabXst0_WYP3q7ToXroEc6-IBdhGmZ-r9mioUbbeQ6jdGmPwoiLJHKh0jsZrXJPt-JmJ0eerZZN5arz7YpBm9fxC_WUgFejwjgSlj1V6DQi_IytC-RPtA": {
+      "local": "/assets/stitch/remote/737bedd5f0676c07.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A masterwork dark celadon ceramic Chawan tea bowl resting on dark scorched wood with subtle gold reflections under soft studio lighting, ultra sharp macro textu",
+      "screens": [
+        "buy_004_checkout_a_nh_b_n_buy_005_bi_n_th"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCxllLk-24N5AVU5GqYrLSw9mUCRuRhjszdfdjEFsEJdmar1-cfK2xqYPNvcENxHZlkI_k7G_uL_zN1Nw_Vc7JCinyN7V3MiVB3cg7mfuD3_unHwxhbIu46m6lJv5o8r1bzS1dpCeYjQa2-8eZsk6RneYzYA2F4oytFOGGD-vlWbS9fC7Iirq13TJFb2ABB8283wEkkacXoVDPSZGroF2xucsH30DrG8WWIa5wTBNrJBwlUIXgz_ODWfg": {
+      "local": "/assets/stitch/remote/c1e7c97e938be920.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Handcrafted vegetable-tanned saddle leather camera strap with antique brass buckles on dark slate minimalist surface with amber highlights ",
+      "screens": [
+        "buy_004_checkout_a_nh_b_n_buy_005_bi_n_th"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBNwnLtWwq0rArm1sAjsy3HY57ExR7wBxuRTqfh6b_rtJibLafcTLqJ7Y17rycZHCIFTolJSS4JJFKVIVsZa74zeEQSnWE6_4Zf3eWwyuT76a_Px1uac_dGl0JVVMwCVJ_hz7ODl_YurmTFpj4haa-tlj5jA1OzJkiud2wzKuNC5f-cCs69fYauEF0NJmzUsLjbzLod_U2-qb6u1unke6ccpXFFohpZSXtoCJzizazMoIQDPAqlaclJyg": {
+      "local": "/assets/stitch/remote/2ebe454787509102.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Chén gốm Chawan men ngọc thủ công truyền thống của nghệ nhân Mộc, bề mặt men rạn ngọc bích celadon tinh xảo lấp lánh dưới ánh sáng dịu, đặt trên bàn gỗ sẫm màu ",
+      "screens": [
+        "buy_004_mobile_checkout_a_nh_b_n"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuD0ZkKnd95rTRHzYyeRUT7CDVaJvlKPHpjHgFiDBaci53eON7i4rNgli-EDr_pYsvQ6D30eWLpP_me2ZbkmAqjgcfbR1aa2n79v0iqkNnedCRUSjpe6NbrORHD0jL99GjPbTc8RWOvYjiOIjRa7GJU8ANVPx9Kxc2bZudoNXEBzuOMgtroFnqxjtqJab956cVefvVtRBmsBJzSaEHOjDz_qjMb60RKBjGPvHeQRRY2q_gTpfJA3US7-Xg": {
+      "local": "/assets/stitch/remote/353b87d974c431d5.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Dây đeo máy ảnh bằng da thuộc cao cấp STR-001 màu nâu socola cổ điển với chỉ may tay chỉn chu, chi tiết đinh tán đồng mạ cổ đặt trên mặt vải nỉ nhung đen. ",
+      "screens": [
+        "buy_004_mobile_checkout_a_nh_b_n"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAESaKwSD0waGCVfqVhslpyS65TMIRKcG4-2tC5SoOzES9mg1PRaO_xl2jcToqcIH6swCbn-dGemXRalp4LBfwO0ukfI_pnLnZ6-n5lNuaHAvPRjDjZX2OZRlDEZ1tn4hco9Xp9td7aPAJxI9_uQHT1eOj6Bc6zMu82CTXtKFLXtqrrG4GIzOVC89vsWr00qkh6A7t0mUDdvppoVdaLPibGPj3Gj6ZuajcOAf86DeimpwttK-3mNNRPcQ": {
+      "local": "/assets/stitch/remote/cb01cb0001429a0e.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close up dark moody photograph of an antique Japanese jade-glazed tea bowl Chawan with subtle crackle glaze under dramatic low key spotlight on charcoal stone ",
+      "screens": [
+        "case_001_h_s_kh_i_t_o_khi_u_n_i_ng_i_mua"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCCKqB1Mgsxf9mXoSGJGiUJqNk7g3AfmSLU6YcfQTJJbA7rBQH80SYCePYDxAiLQw4atimoMJiDH-voEjAhLxSMev1usxIQ5KzBOKF35NPLO18WRip9-Iwyqy23AQvrEtCWkQLvQLf8VqB3M0I4ucVsKelwrp2gLEcykupKECF4KFL4oXT_ZO1DxU0dmpZ7G98Z7vstFl8UzbA-cRXYIyKSC0I177cYqaX7yjIDgUCmC9dR70EbrrQfCQ": {
+      "local": "/assets/stitch/remote/1cdb2a653d625711.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Macro macro lens photograph of hairline glaze fracture on celadon tea bowl ceramic showing chipped glaze and defect ",
+      "screens": [
+        "case_001_h_s_kh_i_t_o_khi_u_n_i_ng_i_mua"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAkTMzujX357CE0kl0lwdffUcTT3MwPQiFnhyGytNbeexmb-WQ8JpOz0pW6mT_XiQwOERc9ydm2oid-rAaFmS2jxovWDZEyU2Wdvyj28S0oMNN_PYCKMB1qbwdB5v-Ghu85Jxa1vO9qsgu4d3rikKex12EeTQ4hrc1VcdybpuOb2gugBwZXTtHlSwWFxr44UloRnslvse-7ppYV8_Z9m8N7rOmpi_S8WyRrWWBxxG2k0sFqwn_uqWOpqg": {
+      "local": "/assets/stitch/remote/3a863b9c6effccdc.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Photographic record of delivery receipt document and unboxing wooden crate on dark textured studio table ",
+      "screens": [
+        "case_001_h_s_kh_i_t_o_khi_u_n_i_ng_i_mua"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCv0BzXcV5inFVw_VJmEn61lx6KJuqpCUQ7pwWHEiBm3jI1E5yDpSvMxRgyeAdrPwU8QPi1BiCNdH5SpwbY_rLsHs4fvR26GHs3m0iknUbhwq2IBjIIy8YtzxUP1eifhtleqkCyvRoDOhFKPe1rmk9hyojZ_rO1MA3mJbnsYIJ-NkLIyWYId206Gv7UTwdN3ui8rFnAaRSC7rfXL3ZVQcDzG8OS4xnZMA5Lc3BR_Wngwoi3Ncb2XGBvQw": {
+      "local": "/assets/stitch/remote/09cdbaf4a0731304.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close up high-resolution macro shot of the fractured base of an exquisite celadon ceramic tea bowl Chawan, highlighting delicate glaze fissures under moody stud",
+      "screens": [
+        "case_002_d_ng_th_i_gian_b_ng_ch_ng_khi_u_n_i"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDtSvw5gffmhocjuGuoSMtMvjlHmjUu5UntBbmJJiCGcSeNxfOEq4oVZ-ncSGzeGMCdHjZwNkI1gAXuGagmfJJxT_Vu4aFoaBh6ys2p8H5oHkG9WqSCWgQ-_KFPRkng9ITj61eSo75NuORQVRvdxFFXGCLS8Y7M6X8OQ76fTg6p7Fi5x3GM9Jubu24J3U4mT-NjBsWQLi9FgSOLT7UYpmO4wZjlNUCKNLtpDy-WYayDNfutXH5Zq1ubKg": {
+      "local": "/assets/stitch/remote/bfb90bd0450fb685.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Authentic traditional Paulownia wood presentation box crushed and dented on the corner from logistics transit impact, with carrier barcode tags resting on a dar",
+      "screens": [
+        "case_002_d_ng_th_i_gian_b_ng_ch_ng_khi_u_n_i"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDwMe8hXgM0WxTiAj45qoxfdbXk49XY4b6q2RvjppIxhJKcEEQzwOyRa9Az57-DFKIYNej_FAK7VEfONONR73V3i3PJ5rPpyCc6o_TD-84vYTlY2waL9nhLP4WKJCmUHs0uukgGkKj9MVaSGJgy0GgS05XcZ5Bp3mNNakLJOKsUxdP2r4JSJmZ0-BgXa60w48QNoUpJ-dx279iY_fiGZ_8KC6qmuhKotrTtEOlPGDky-CphTnd0cmS3qA": {
+      "local": "/assets/stitch/remote/b30974fa12f6b6d3.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Top-down desk recording frame showing hands carefully cutting a tamper-proof postal seal on a wooden collector box with professional cinematic lighting and warm",
+      "screens": [
+        "case_002_d_ng_th_i_gian_b_ng_ch_ng_khi_u_n_i"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAckwvze2VNOy4KcAJr9AC9lXpT3vWcZImRGMtXYye3K0QYMNUMQ9s6efpRJNHT42a83mg8sCiqet_ELAmPP06itpBTdBTYw4oFMgcUe5zsDtynjNWeunfMzoyU-zuKuG7LQiwVHqDbPNQ9rXXdG2aqRFLSe983BGTCsi0DKr0Xvi-Q7aKZpJq9KaWjpb3_c7bzEMJWmdIf35o3rm6-XZ1ZIjPGfqSmvoYni5seGrrt_R9S1mJJyzQbeQ": {
+      "local": "/assets/stitch/remote/90e1bbab8f470af0.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Macro close-up shot of a delicate celadon ceramic tea bowl base showing a prominent fine fracture line of 3.5cm, warm museum exhibition lighting, obsidian backg",
+      "screens": [
+        "case_002_mobile_d_ng_th_i_gian_b_ng_ch_ng"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCMEWKMh25jmTzIui_H6lnVKv6yby1geu2Qux_NxGw7UCLVSCUH-4GOxLzV0Ky3uwZHC79RyjnJUQJrLTwwd_Q-oAQhHcjMXCuQeMQwh9WHOFSzWAZbl4SBtADZCjqGpxxemmlOhgUjA42bVOVlyjDRh8x6x__Ks1JiZcBjD6HbnGWcI-qGtmbXMwdTyImHdNVJ6t1eTRD05yvQ-qSDnn0dSDC1mkh_gfa0DU2XLnjEGKJuWPEAaE7rNQ": {
+      "local": "/assets/stitch/remote/2606cfabb0c0ce7e.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Traditional Paulownia wood Japanese tea ceremony storage box with severe crushed corner impact dent, dark atmospheric luxury styling, crisp wood grain texture ",
+      "screens": [
+        "case_002_mobile_d_ng_th_i_gian_b_ng_ch_ng"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDF9ax_eaIHDJzB-SEST0iTM6hG0VeUuG8he40FCIV723ZqtTZRizw5xoKj2V0SHZ4wArAmsYaAHCw6Oe_W5PahDSU3i84MtdIGgvT-qKvkuwTPzjME2BURaDJCNBOSvVc-he96rr6QEL-KbSt8iSOwFIRdl-JtMLE7vcRWN-2g7T6rT0sfK-eNxO2-3zV1lJuRA5kFF4XQxAla6zl9C-hFe9Jn2114PUbeZBCbPZQENHOkJYvRtwGXOA": {
+      "local": "/assets/stitch/remote/0104eebb7a595d17.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Still frame from unboxing video showing hands opening sealed bubble wrap and inspect damaged ceramic antique bowl, warm studio light, moody backdrop ",
+      "screens": [
+        "case_002_mobile_d_ng_th_i_gian_b_ng_ch_ng"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuC3Hmz6NpIkrp0YqPnV5Zlv1e2Y_-dxsALJFmJ5yp_m7ivkguaUzPrWLCyajri_wBRZGQjeWc17xwl-udTzgZ55pHV-ytFz9Yg73dkb4f7w3tGLNQ6s0zoFGodyjP-GM5vPIJXaPGwS2VOkL0C0zHYwELfaBJ6yyOjJ9pbTw93VUdWyqRUcb5-2B-YzzgoKjUEMGKkLF7aF3CPlLbUr2_9rFTOIacoe9cl_ULG2Z9c6tC-RppbVOq924g": {
+      "local": "/assets/stitch/remote/68dc154ab9b64007.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Official delivery note receipt paper from courier service with handwritten remarks and inspector signature on dark wooden clipboard ",
+      "screens": [
+        "case_002_mobile_d_ng_th_i_gian_b_ng_ch_ng"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAoMqObDjiHArF0MG2Hv8Wid1Au7MvMsv5D__nvx64jM4i6QrBmkFw0aUAb0arfIinNbiRnzgtQkdxdovGJf5NwNf6TK4iLR_UX1DGy-sUTOaEbSMh9qvUtYGLih0Y-PMUMQIlucTbV4zRFP4InXXTuoFplCCoDVf41IK17r2WkoAaKz1oItXhARS_llPPdQK_O0RuPB4pzBBu45VKTAoSm17K78siaAq6jHYqzrjsaVsE9GnuSOSKXTg": {
+      "local": "/assets/stitch/remote/85f74efd3e36c315.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A museum-grade studio photograph of a Vietnamese antique ceramic celadon bowl named CER-001 resting on a midnight velvet pedestal. Fine hairline glaze fissures ",
+      "screens": [
+        "case_003_ph_n_h_i_ng_i_b_n_b_sung_b_ng_ch_ng"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCM9QlPVWdlo-ZLvS_IglYojx7r8eHvlsAQy6balwXLts3WzJqBmdilwcEfNftf2NOtUgPHZRhiauCCY4XuGmtogcPs_XwT7v_ED3qjkliriOdEreBJ8e3pZ7IPuXdJ9pOu_X-X8pwOipSMe_03z0WG9dCQJQYRLiAesq6Yecbn_5fOdV27yqBuU9rh9yG2T5MBrV2D25Nl56mjju4bQ_UMd6skFtRD1Te9P9GMA7vJj2IuGRLJ7k3G6Q": {
+      "local": "/assets/stitch/remote/6545f1f0b147aaa9.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close up shot of antique handcrafted chrysanthemum crackle glaze tea cup, dark celadon texture, studio dramatic lighting with deep obsidian shadows ",
+      "screens": [
+        "cat_001_danh_s_ch_s_n_ph_m_ki_m_duy_t"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAWabdzY_5d4onjnOP2McbcBUbs28u4D6LwoQHNF3MSJDY59HMAOUCjxNMVbeCSRLrOSVjtRAiuX5-hOwCuEI_5rLQW789byLWU8hEqPjpGSaPnOweHCNrl9byGL1ROjnR5TqMiKmXc6W1mFfLyIqFf4umICartkDaiPbjwZ89vXnXXCewGhoWvK3aM7g5_an24d_RGsNAiCccJIi6Zj9aafcM2YnGxJTkI6Ij9lhGFe8W1NdybjYk3NA": {
+      "local": "/assets/stitch/remote/79dd6198493811dc.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Artisanal hand-thrown natural rustic ceramic plate placed on raw dark slate, organic imperfections, burnished clay tones, studio lighting ",
+      "screens": [
+        "cat_001_danh_s_ch_s_n_ph_m_ki_m_duy_t"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDv342a_OmEdx3BBZ_fYHL7Mrf2j47nJnkLL8LpK17VsRxkMgHm94nIJ9ULajP4O0SQidGb92kJaBwKBIAQ13NoIpkcM6jwefLeATfZwM9jqX2dcjpvx3tsPrKNWlMMiO0lPGUam35BYF5ATQUafShRlEXcJPGScGkTbCDwsIDqkKjgg2l18jxIxoKXVne2CRol8K8Bi3_GYjgZvTN6QyN259LeBb9qkiMbA6E1KieM80WcW9B8KdpeQw": {
+      "local": "/assets/stitch/remote/db95ba452a0c1cc8.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Traditional Vietnamese lute shaped ceramic vase with ash glaze transformation, rich bronze and deep amber crystallization, dark museum backdrop ",
+      "screens": [
+        "cat_001_danh_s_ch_s_n_ph_m_ki_m_duy_t"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDIq6pi7kmpFmqL4QV1x42DO8P09D5pOLmkiyit8VCTfTVuGIi4eGv0NTsuJ8JIem-Em69e-4mgHpZE0dCQ8nqd144Y5De5VgO2yN9yBrikTSXIiEg4U3UShf8ZjTmEXQ5uOrxAaoXDD6DtJPGCRocg0X-jJ38UYg6fKnbd2f6cxsf6_XcvpySAo69-5iD1qd3oDO3jf6BK6FJbQsuASt3jBLqCbw2OX9mAAR9HkbWQHNaUJu38l-q9rA": {
+      "local": "/assets/stitch/remote/c7da99865fe0ef02.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Handcrafted metallic black ceramic tea caddy jar with hand carved wooden lid, metallic iron sheen glaze, dark dramatic chiaroscuro aesthetic ",
+      "screens": [
+        "cat_001_danh_s_ch_s_n_ph_m_ki_m_duy_t"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAhkFxAUYpDjiTmFStJjNt_HUndviSzR3qLCLV71oan7WPfCn4nVQwyyUVOecfWbeBYT-tDThldzXlaOJYWTvUt1pKMqqH2X2ltu6v2CErSeYEAvw2SZNOBH8MhJjbDMV8dPzeuKp6nN8p7nM5sTDbuoWLbuBztfVEDh4UJI9bw8mTu6Y4OdxCHEIc_O5vUvPVC7zq_8WaeM11KMNPc31nXz060KuJlcxK3z_P9gVkRXurDOZdT6BYF0Q": {
+      "local": "/assets/stitch/remote/086a9bb97c3dce11.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Set of 3 rustic stoneware sake drinking cups with raw clay bottoms and rough glaze, arranged on dark dark wood board with warm candlelight ",
+      "screens": [
+        "cat_001_danh_s_ch_s_n_ph_m_ki_m_duy_t"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuC3KOe8mIhgtGkrfs2NVW2YbP35nsw_0Qb-XoSj_uzsIyUMpbjmA7qd01EgP1bMezuO_WwtUGGhFCPIX5j3_GSCs68yUizT6DLNILJDYW2oO5OLYfF47cJc3WTJBvBymzmT45LiEceT0R__ewo2cheR_mxeCn4jt6-35gIHIIIsh26gTjc1kMPXTRxLv0vAMPHYr4fDLBD_K0JkpPXbua8gZGeDjVDae0z6kEJJKLjunO8Xee9-caMrLA": {
+      "local": "/assets/stitch/remote/ab0c71da8ea74c65.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Macro studio detail of delicate crackle celadon glaze on a tea bowl with rich organic jade green tones and earthy ceramic texture under dramatic lighting ",
+      "screens": [
+        "cat_002_t_o_ch_nh_s_a_s_n_ph_m_a_sku"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCTSHOoRwyYGE2RsljvVDaXHmBTffnx_urmsQZRcmIbvobs1IUNgKpqt-bDPj2rHXSmXxFjG-UEGht4vDZcdPnFycW_WhLbDkUNkZN-Pl2xBg5zrVTQAcxhqGoFFrI-7DPfaZ_sVDdTNG67D7hLkINTMHDLR8uE6DA5eR-HBU2XZeaai1AlADVdMeFe3E0sWegWv6G5Hs22RfosIS-3y0LAxgFH_nJnd-5ry5BP9o5i5DnyJLurICOHLg": {
+      "local": "/assets/stitch/remote/ad5d7f0bbf9ae148.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close up photograph showing the bottom foot ring of a handcrafted ceramic tea bowl featuring the carved seal mark and signature in dramatic side lighting ",
+      "screens": [
+        "cat_002_t_o_ch_nh_s_a_s_n_ph_m_a_sku"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDwkSJJQmd8jxjBqlTLt0e0mY7KzJUOLLzou0cnlQl6U9FcG-mOox_8IRvmnyQEBH1oW6YJlg_HM169rHj0eVvEYzCytntfBKWPI72zjXVzm16I_dFmLJpiSUYpq91qt9h5c2fZu2kZWXWwM2CuOBreHxzp_c9KJaa0fqsD5aWd1MSAlDywAZ_9iGdfMxvfNrH8hh-Iys2LMU4q6tymQdJzmP_NzgVTRUnhAJuCHpgnNePYMothRFiXMw": {
+      "local": "/assets/stitch/remote/39ea552246eb7f57.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Artisanal Japanese style Paulownia wooden box with tied traditional Sanada Himo orange braided cord on dark textured slate background ",
+      "screens": [
+        "cat_002_t_o_ch_nh_s_a_s_n_ph_m_a_sku"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAIp31pEvKsdHicrbdXYDGGW5L2p0-KzytlzMYIFlbKtrliB3DsSIsSy6eCn9eo1mXLAeobE6bN1VheOJ-wV4QEpJPv3NziwEbqHYMraaRN4rINEp3zOfFnEtspOMz-l84iJAupWYXcSSV1TjIA6VFjhPccCkR5YfvhS_oNTIF_5VzDoLJjyv_T-ACnJwc3O8opa6vbSxUY0fwtONpH77nOX2LOyxVpliFEKPTHSYDLh_CWbL9PwrEoJA": {
+      "local": "/assets/stitch/remote/cf624ef411e7359c.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Chén gốm Chawan phong cách An Nam men rạn ngọc celadon cổ điển chụp trên mặt gỗ tối, ánh sáng rọi studio tinh tế, tông màu trầm ấm nghệ thuật ",
+      "screens": [
+        "cat_003_l_ch_s_phi_n_b_n_ki_m_duy_t_hi_n_v_t"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAD-rpx1kfSX5kS0tTda-WZay9t_SiicLcijEGF5_hwAbLVL3DLVaZfjTg5aSDrEP6bifHsYK_bVRj9iFx7aVx82c-BVI9N6KBl82Ru4UhemJwMXny2PaaIhX1Vx-Q00yQWKpJSTeMaiM3LPsMB85nWExrw8p20kk6e7BCIGkaqezeIvRFMfNcwaZcuGsc0kAjGM7YbJ_orxbJnnR8TyZmQtmJ00l0DqkfMRnz_Oq2CIo1EttCJBMG31Q": {
+      "local": "/assets/stitch/remote/46f850cb5de8ed83.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Hộp gỗ Paulownia cao cấp khắc triện Mộc Thạch bằng laser sắc nét, cạnh chén gốm chawan men ngọc celadon cổ điển cùng giấy chứng nhận giám định con dấu đỏ ",
+      "screens": [
+        "cat_003_l_ch_s_phi_n_b_n_ki_m_duy_t_hi_n_v_t"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDP18bNGwNpSfQP5r6dI_AynGYLuLaF2X_ggfCven0Ydh66o2eYxmmvLBZQnyH5h5zMHtESoHQ_isaV8aSmEApybUvenQ3zBnlPs2mmONBZTmQmilt165Ev_RmjvRC36ysdmd6rziaGUTa1x4GqMXTOuXQjmFDh1sMF93Cbrlv41dgkUCxTPbBluWDBH1xoci-lfbVn8TMozVEg1dxdUu3WP0zaaxqWLHIRvLUmx12tAFnnSOc0RmZiFQ": {
+      "local": "/assets/stitch/remote/9e79a20c8b2f8008.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 286,
+      "hint": "A moody nocturnal auction hall dimly lit with rich amber spotlights and subtle violet mist. Displayed on pedestals are an antique dark ceramic vase and classic ",
+      "screens": [
+        "ds_001_design_system_component_board"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAYSJNoD_trxCWLJPanHB5Z57l1NxzTcFrqNcW2H0npKbIn-pu3DaOawfCnQ4nyUVDsMG8wKYNtZEtTYGmfXh3vJPBBfBA0Z19MHl5H8AE4Sr3FMAU4udXLvLNbwUxhHgBNI7DFwolXi3EN1cz9tA1jHrYMRDgaZ6jLKWoR-WQGU1ks_Jg2y-Uh-OItSMBdk30VvEH5fuB3PyRmcT2FMDX02gZgDiu85ZZ-ecvmwY-WuPQpadkfxR7PmQ": {
+      "local": "/assets/stitch/remote/f39a0b9767e0e56b.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close up photograph of hand-carved Vietnamese lacquer wooden plate with golden dust leaf in deep warm chiaroscuro shadow midnight background ",
+      "screens": [
+        "duy_t_ng_i_b_n_nh_ch_c_l_p"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCTz1bz6Tcfqr2i--FIPW3OA2AvO17105dnUS8D7t6s5goejHKcZBHD8IMRtZptmVp4oxXlWF88jwUs14W04EOGMlrzuUv2_Sq7W22wr6hTFcIrsm_JLrkjfyXhl50H0fAdLhPF8vP8Q_P0mBeV0t2W1k9KgVEtaXocgYrPeeiLdUL93OekuyPNzkNto6bmRZbCtiFdtzVNrXmaaNupVBRr5v3tUel1nzZhnbA8X_S7mCXMPPptxqh3vA": {
+      "local": "/assets/stitch/remote/6690bd4069eb7901.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Ancient Vietnamese antique celadon ceramic vase displayed on dark velvet pedestal in midnight luxury atmospheric gallery ",
+      "screens": [
+        "duy_t_ng_i_b_n_nh_ch_c_l_p"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBLwgT6xzcCdDiq1c0p7qdgLyTH824biWt8QCVZ-Kpp9IPMl2MpdJpFqol4ZolEeDJZAIsK7tdtSx8ip0sA09aC92m5_IbOXNCVDaXGzPBHea7StgTLVSNdehUpG1xrZ-5nFGtioQfpz5AnM-QlH-PLCBa9ALXMM6SkW_h1vNjwdziSYGpMjhZNsNrGlPxElRODeQOlvO5Uvfr4ATco40woH1ZVppQIsy8XsLJyskzNUXnNjz9rq8Svcg": {
+      "local": "/assets/stitch/remote/432cbab98d06826d.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Classic vintage mechanical rangefinder camera with brass mechanical gears illuminated on dark obsidian reflective surface midnight aesthetic ",
+      "screens": [
+        "duy_t_ng_i_b_n_nh_ch_c_l_p"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDVm9FtGbOQNO81gTwn0A1UvdsZN1lEGL-t4CS4FCmk8Qgxhr6gBgkFhJaOPToEZhSr2v64QCfOcv6KocN3WijnJfPaGuLw-hwaHumracryfSsHGCSoxpaRgwRAAFAyaMdKT0KWEeLdlVdm4_r8y9hmCTFhTMEL0fNrsAtYq-jggJTTzXOuO31_JriDSDDVIAHTPnjn6J0cO1V4iD9zOD8QymC0r-NrH5LxrYGAmc_lSebeXIQzn3KOIg": {
+      "local": "/assets/stitch/remote/1a011c536c0cd6a6.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close up photograph of a vintage Leica M6 Panda rangefinder camera on dark black silk velvet cloth under warm antique gallery spotlight, dramatic golden shadows",
+      "screens": [
+        "fin_001_b_ng_k_doanh_thu_ph_5_minh_b_ch"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDG0IE9NPaD9U_ngHW4doa2f1NPlOZCW-mkfZKBj-Bwxb_pyQEx3H234bHxmu4wN0sC9RJBQw_FmMrPYW131phqzIqWuBGQPQ_VMzcEQoReNxqYUUWoHBuomPj_8Entg2M_m7749XbbbIZpPBhgyTG_QkH5713kmdmH3ed9H7ldBQu3ophR353vkvlN-vdflz7AvZRUNlqTyVOJCfFbS7u3xZveSpVdt60J98-5KaCtkAf8IBLcwsaURg": {
+      "local": "/assets/stitch/remote/decd21533c88a837.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Chén gốm Chawan men ngọc celadon cổ điển của Nhật Bản và Việt Nam, bề mặt rạn vân tinh tế, đặt trên nền nhung đen mờ trang nghiêm của phòng đấu giá đêm ",
+      "screens": [
+        "ful_001_h_ng_ch_ng_g_i_sla_2_ng_y"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBygK2_JGWrsDwpgoXNd6l-JLX6XYwO4W24AKqMRYOZuXcvC8PDK-5nT65FasLiuzMnx4N66oG963FFKmBNdOBMTw1JEJeuTzcysuIBckrmNadm3IWynvcHdURcm4yT28mEnpvBl3OxA7F1ButQWGFxgmEE3p4b1J4E78R1lLfns-dE9vQ5Abt3KPKrsxV5F6fGXxLAXwxAvgVUiv0LMg71z1RRqhK32sEMZcPj-NQi-tTtM_VPSsK7vg": {
+      "local": "/assets/stitch/remote/d47dc2625ebb4132.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close up archival studio photograph of an antique Chawan celadon tea bowl with delicate pale jade green crackle glaze on dark textured clay pedestal, soft museu",
+      "screens": [
+        "ful_002_b_ng_ki_m_nh_t_h_ng_c_ch_ch_n_h_y"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBXq6aBG1bph_UWdLDuQ3gkh5ouFGWmht5jl0amwu-jsDNahHA6RMXoCH7Zh36eLFczpQ4bNY_2BhB2uQRGhiMnZUtQRHDsDeKsb9FoPOWrvwKrhh4De0to65OHXNE37zRuqDTh2JiR7pixG0SW0bom7ti4oHGdSKH_zjRM6CnGUCaAOliVWeHBTYvvkwBRlJ0awpXlUhQ6J8GFXmvWXLkcx3RCY8tg8webtX0pv1vfdAWnGXiIcwelFA": {
+      "local": "/assets/stitch/remote/539cc6a32dcee61e.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "High precision inspection camera photograph of handcrafted paulownia wood box with black artisan ink stamp calligraphy, dark indigo blue Sanada Himo ribbon brai",
+      "screens": [
+        "ful_002_b_ng_ki_m_nh_t_h_ng_c_ch_ch_n_h_y"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAve1rg2qqwz351iCFXnvSi-eKMkyIhidEcYUIkTtfwzpDSGvv4tVmoEA-Q5urzNjKl01M90Cyoqrz-rVUt7EsyMsuJwA7304__sMfiPwtKtSoqtr34xRhSGUg3yQP5ECp-pCZYyEt9ywvJ20WYuXbffz_lMI44BZjkCneu6pDvtBwZQVTXK7o0KN9qe_Ws4GsJbop2G2NuBytdtgpk0QH644reWZAK2yJz_tHkahJr5OMN3q-8MkcciA": {
+      "local": "/assets/stitch/remote/aaba7a04f019d3d6.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close up photograph of an antique Japanese Celadon Chawan tea bowl resting on deep black velvet beneath focused warm museum beam spotlighting subtle crackled ja",
+      "screens": [
+        "inv_001_ful_002_mobile_kho_nh_t_h_ng"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuD6M9jZAQjFPiPh-Wbt6Crwe3WudK7KgGEb0AkGIzvZbSTdEslnnsM5ztgc9D4TD7cMeThfWfF86d8-Y0xnlnCX9PJHeG2dRAMLRwWYng-CK3pCBDacem11Wqr9jplBfPQJFP08nug04XxMq-TjplZR3s_3IeNTbUnDZ5jmmITqZbESUvFRusFT_9AZ3MxMbULrYatdwn4stpwJn7USXSd_L8AaCvFrYun6AJM58QLuC5ElkFzs92KggQ": {
+      "local": "/assets/stitch/remote/8c0181e8567124f0.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Chén gốm Chawan men ngọc thủ công tinh xảo, phủ lớp men rạn ngọc lục bảo cổ điển, ánh sáng ven ấm cúng phong cách midnight luxury trên phông nền đen trầm ",
+      "screens": [
+        "inv_001_v_th_t_n_kho_c_ch_ly_ki_m_d_ch"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDAe-YhKGs66T8cQcfcP8S5qwKY98OKdcszKbaq23sjrLVLYBSGvvYAHyqvbpLTZX1Ek7DCoR4D0TCbtVuirNfb-bE6ygi9XRgyQKqApGGm1Tuk9n-z5EZgiL3jTinE7Z83m9sm9QZw30FTCsaUmtmGLvnVXBEigfzO4Cut-9Wh91GN6BaqhOewm8zQG6Vj9mf0qNFvpbVUIk4qxYa3wj2rGnFlhHkKSCJ4Jy8LWliuQPkt8xLLRCCzMg": {
+      "local": "/assets/stitch/remote/b58ee64ec2ea843b.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Tách trà men tro cổ gốm mộc mạc phong cách tối giản, lớp áo men tro màu vàng đồng cổ điển, tạo cảm giác thiền định trầm lắng trong không gian xưởng gốm bóng tối",
+      "screens": [
+        "inv_001_v_th_t_n_kho_c_ch_ly_ki_m_d_ch"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAYdUjaJdPWhCz_avCTzPHrPK0dTzdUZJYVv_HyqiBDtPpp4tEsAah5OZtKElq9uAazBfo6POWpUaMLvZt7H15krPuIiQtzQ-yDCTVOH0SoYiqzlvSctgyQwLYSVxHu_n3MUGzsYV1QxsZHvUBCwZ8mny5YaWbWNdaOZV6EYHi232aMWHv7yvoiYOamFdxi-cC2uFrim0K3Pss0i1WVBxDaIWkDSEyewHkf4Xp2xEk21AdjFjyxX-MA6A": {
+      "local": "/assets/stitch/remote/ba2f9f70d1116cce.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Đĩa gốm Sét Sông Hồng màu đất nung tự nhiên, viền cạnh uốn lượn phong cách tự nhiên hữu cơ, được chụp cận cảnh tinh xảo trên phiến đá đen tuyền ",
+      "screens": [
+        "inv_001_v_th_t_n_kho_c_ch_ly_ki_m_d_ch"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuA6vRM5wbRATHKnwCagUKjJVgNAVZ7w04PqE_c6sGU1gFn17FtvC2qyH13ezsZwYRL6poyJeZqd9OdGtc-cT7S44VkYhkI2G0KO4sxvMTetbrI7JKqfUwqjXaNC_3tfJvCXZOyFZVlm6DryadBJPCgFTtfN-PnvlVMERAkHVyisX3smeelOTUWHl3z2MWZIqej97tQviuHS2M1Jt9k3O4HsV1GSBWN9qNF-leZZb2DkSSSOyTTJQT88pg": {
+      "local": "/assets/stitch/remote/d8222a784ba6cf3b.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Bình gốm mộc Men tro củi dáng cổ điển với lớp rạn tự nhiên, bề mặt thô ráp giàu tính mỹ thuật lịch sử, đặt tại góc kho bảo an tem niêm phong đỏ ",
+      "screens": [
+        "inv_001_v_th_t_n_kho_c_ch_ly_ki_m_d_ch"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCUxgdUE0HvYXbKk8F2qssCnzqP_qgJxkEiLZsfYFd5YArMqC206eclxQzpRRVGSWCZORAhvCmoCugaHQrhu86oW02NFIySHC8-kjGOakDMdFfSbPBs6qX8pR7WN5Xm1ozFmCiM6e9hmtYWVugjd-DOfL4GXmaQhaz01gCclZjUBz-_cRTFZq6nSchUx4yS26rrmVeG-jti358Pekp4TnLmiKhF7GcOTEgIn6nVfi6nH3KrdLL5kC6jBQ": {
+      "local": "/assets/stitch/remote/d02d9087779abe0b.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Chén gốm Chawan men ngọc celadon cổ truyền sản xuất thủ công, men tro xanh ngọc rạn tinh xảo đặt trên nền nhung đen mờ ánh vàng kim quý phái của phòng trưng bày",
+      "screens": [
+        "inv_002_phi_u_i_u_ch_nh_ch_ng_m_kho_cam_k_t"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDOa0uMDRW_HptYg31hqzP4Abmioh6eaaMsLUXlBWAsjQ3k5UQnJCEvYwevyjF57F7EoECnpJ-ozL7Q8mw6VEz9F3Isw7Psr5mdygjzzgWyw0oR-ZDUaIHkra50Xqpc8VvMRWiwEIETF1WeOD7gf1tAM4fHoXZz1ZsgvVEBKtACXODORf3bgNIJ12XPxjzi4ugWXJK_mI7eMGlaZevwN_-sSwXyWvmh-OwipS6hFq85R9ef-hp5ijWJUw": {
+      "local": "/assets/stitch/remote/0121eff7ebafe8e1.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close up photograph of an authentic handcrafted Japanese ceramic Chawan tea bowl with dark wabi-sabi glaze, soft studio lighting on velvet background, high edit",
+      "screens": [
+        "inv_003_s_c_i_gi_ch_tranh_ch_p_m_n_cu_i_c_ng"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAKmH7f_JVsxhK97lGvrZNpCBeHCTGFoCmVEd65Kx6aKbL-qm80KeBTrVNGf1mCXZyTbniPdY6Jar53rXTtWKfvJLY0fvXqN1QMKlaFwH6bDjJ9ScvC8larTNFRpIfzDrYPhgfxmzSDUQSCTCxI4eSv-8ReK0BoK1RTydrsGee5lHL-XJ-YP3U90M63NMKDKIGznsRabE2U4W10h1aYqe4O3TxUlPiIzW_q46WzD27i75jmDLBPIS3zgQ": {
+      "local": "/assets/stitch/remote/9edd64beea476f16.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Refined vintage lacquered wooden storage box with mother of pearl inlay, warm antique golden reflections, moody dark room setting, luxury editorial ",
+      "screens": [
+        "inv_003_s_c_i_gi_ch_tranh_ch_p_m_n_cu_i_c_ng"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuD8UJCvjNLfOzIAuZn66tGrOwkDm8pcX2v_kzbRZBnhjkR-XsGHSeeyWjfjqE5WaNuWJ9YiXAY16HsmSDMtVcENvnkKjzUZG_0ytvgRvQY7ohehxCaDDeOx670WGrRFTxXMpuJC4jEwG4JiE6xTXe_8HunfO3WFrin8akkyu7jPdCkpIJPm3dpH80hHqk0l44exn-PKdadxtm6Jttc5zMMV353hSkPOXN3XEwBe8iue-q3w_bsb9t0EoQ": {
+      "local": "/assets/stitch/remote/b3b052ec7a602985.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Rare antique brass and glass vintage marine chronometer clock, exquisite macro horological gears and dial, warm candlelight reflection in midnight shadows ",
+      "screens": [
+        "inv_003_s_c_i_gi_ch_tranh_ch_p_m_n_cu_i_c_ng"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAc2GLtQT-pljsP0D43Qeb7fVyhKGKdRB_NpwD4CkekM-SfE-DID-R80K3mvydBYB14dS3O3e4GflLSfFiI-5YWP6xnIesHLIGoeNHC0n2Jonaj95yPXdFFZtqSiRnrb4QuQQo9BJwh5uS3gL4IcLTfehQ-uB6TNlePvZhYxGpjQuxrto1ra1nJhbhAFaOIprumXLz8INqq7njznCSeI516ruFJRzftNI-VbiOr2lqJp2a7hNOUlYlTjg": {
+      "local": "/assets/stitch/remote/2b81eb5fdf0506a6.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A museum-grade vintage Leica M6 Classic Panda 35mm rangefinder camera resting on a dark velvet surface with warm studio rim light reflecting off its dual-tone c",
+      "screens": [
+        "ord_001_danh_s_ch_n_h_ng_c_a_t_i"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuD-oz-ygom4ZCidNR57sUx1cGdaZm1uh078xOKWiBMRCSLdO9Qri3ttUapd7tq8gmt-BrYwCCQjzOYNy4eTsIBuZiDuAp3PUWQHYlPYQKDdmDvDcG_pxx_t58XhafA3idIhPcyEbbsrMsaNsctygso-HQfuImTQuU6-_caGF9k4h9xMzXgEzo-mL7kaRaimnhLGr5hcwmXU9fu2D2D2CsxAuqJ16-tXicJgs_a5LoGYH_dsXAEEzDQkEg": {
+      "local": "/assets/stitch/remote/cde4622a6b98d86b.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Exquisite handmade ceramic Matcha Chawan bowl with natural celadon crackle glaze sitting on a dark charred cedar wooden plinth with dramatic moody side lighting",
+      "screens": [
+        "ord_001_danh_s_ch_n_h_ng_c_a_t_i"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuB8llPci30o5NvFOfzjbIWgz9lrBUyLKcsAoq84FnZy9hLBXSytGN3Evi9V5ehOG6iwjIGV7fdFJeMzbpyJF7uh_mSulBv0jg62ThgJIXB6HqjaWTGQe7TbnEk_R3zWaATebzGIbWqh2VwwVyxjltEZReYdeT8YvVjeYTeyP6nvWd_lUJe-YWqP6NFej_2FFxRdwNJdBYWe4_SDKrwL7QbOWONz8rUCvQD2Grv0xPSoTztDr__mzgtlUA": {
+      "local": "/assets/stitch/remote/16bbcde607f33b57.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Rich vintage brown saddle leather camera strap with hand-stitched wax threading and aged brass split rings laid out on an antique wooden desk under directional ",
+      "screens": [
+        "ord_001_danh_s_ch_n_h_ng_c_a_t_i"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAu9qP6fXvuAqxA0T2O4HMcbcdehvSrcb0EaVa4-ZoTG85st3fngwxyJN_3zQ7do3X_jyZ7ua1bO5CKDDQ7PpXWs-PlKFFjiuNM5TBtjv2CZfMVgEouEn_jNpbaCcmsiikbU4zuk4Li4YsPACD3Ja7-vtPaEQstTk1_cXl8V-8FfMm1BMxYvpZZcnVQT6lDDqEY2iFekkUHnhfRUZ_uCmkq7U6wVcxuOIvX006dnbVVbeW4d-iWfP0rjg": {
+      "local": "/assets/stitch/remote/0bb69c7ce5aa1c78.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Chén gốm Chawan men ngọc thủ công truyền thống tinh xảo, phong cách tối giản Nhật Bản Wabi-sabi, bề mặt rạn men ngọc bích ngọc huyền bí trên nền nhung đen mờ sâ",
+      "screens": [
+        "ord_002_chi_ti_t_n_h_ng_to_n_di_n"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDNZ0dZqZ20C7lphBmmEABIsABNcWZvcfT7vuKvqwg28mF--NqEjpIB0mVH0OyLZvD2QzGcEie1JObNNhSQOFoU7foojtJV08jBmlqnh3XG0TjqFdz71sIPI08mEytQBs4Prc53jkgq0EKTiWe0CGluiX5pVfzYCcZYhIEQk5KaI6_ZT67YYUNIAez2lz7x6Qr3vkbpVpMrTdaFiGqFW65rztAo-mZspieeyF3u7wEiHuDC0uY1coeJug": {
+      "local": "/assets/stitch/remote/b44f4458b7cd518a.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Artisanal Celadon Chawan tea bowl crafted by Atelier Moc, cracked seafoam jade glaze with micro-crazing texture, placed delicately inside a dark paulownia woode",
+      "screens": [
+        "ord_002_mobile_chi_ti_t_n_h_ng"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAfG3TBB7zMeJN610jNwI3quFRdZiEPGoAF976t_oInH2xM2C_wGzFiuhoMQ1bg43moMs-TdMVI1IC-fvFUuaNT_nW0fjL9dUgQNxWYZba4CjtZFABzr_JZTisLBN4PmWywI1MTwzOoSvps8NGLfWQ4XB69YWAhfDa_jzDceSP--7VC6QZCkLAagjsUrt0hK7lSnVeM1vIzde0iLyYo_WVAJVE9UUbVeFlFsUk1VmNDt-y8DtpQaFgkNA": {
+      "local": "/assets/stitch/remote/7abf5ba3951ba845.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Chén trà gốm mộc cổ điển men tro rạn nhẹ nhàng đặt trên tấm lụa tối màu ánh sáng studio tinh tế chuẩn mực mỹ thuật ",
+      "screens": [
+        "ord_003_x_l_ngo_i_l_h_y_n_h_ng"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAYD2ZYU3wuqIQu3budzqnO31J95grZGBcNZ1zSzvaPOHxZzp8zP32PIBc9DnPikinL5MAlqftdKgQfRRNI3VlbZWTC3Oe9vc4byWe9K4QwK96oG0ljTE8TF_nw0lhxQfzTatPTQB-NFWXn8doxBvi3ze6KfbsksmNJfpeLumCpnXQIfa0CTjc0v3nOvbrF_gdbts4Ip-wjHGPA0ubv6wGA4js96sPhZ4sAlX6hr-PMHvRy1piPEr5jPA": {
+      "local": "/assets/stitch/remote/4c8ac12774fa35db.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Exquisite handmade Vietnamese dark celadon ceramic vase by Atelier Moc, soft warm spotlight, moody studio photography, deep charcoal background with golden refl",
+      "screens": [
+        "pro_001_m_u_i_ng_i_b_n_quy_chu_n_p_d_ng"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDlnDkEpE4oWdbaOfO-CnfXkgCJ7ktDYWmrtiolKpRBCvRmds0OLl3E1O2AlhYk7rGusTBOvBMmyW-0Fs281ije9TWXTol49Q72EZPhO04o43APVJNYp34Qk7TdiALCU-ANdETFgVIMrwvFWh5Vifmc37SgxwpSh2FBJqcRmX5AXFCWYK-i0oVhLsK5uI2mrd7pWNGZVaothx8mPbN2l9YQyuj0MEG04oBa3-d4xFMKGUlrHTQUYsRiGg": {
+      "local": "/assets/stitch/remote/f5d2769aa8f85c5c.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Artisanal Vietnamese carved wood tea tray with bronze accents, dark midnight tone, soft dramatic museum lighting, editorial still life product presentation ",
+      "screens": [
+        "pro_001_m_u_i_ng_i_b_n_quy_chu_n_p_d_ng"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBunuZ9MXgg9aaDiMNX9cNfkkCMTivQWnE77RkjcUsy67U7WdKauoMKkKNQcGwCZEgNe0fZVEWtUxySL2OKPyd6_1BfgQhZ79Wz5Nnom1CAPyesWPGjlUzWd2_3c2XW5Tmm5kiv31GbK7zHUzUdf4rF32vdEgV0As5jOffO4VpqTjmEfehaCE35WTt5dhoZ_7N-FQW7g_roUQ5hayoyLFyQaHtQl1QZd88UYUQnHOSQcvNCLFiVkAE1dw": {
+      "local": "/assets/stitch/remote/cc3be502aab2a60a.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Handcrafted high-end Vietnamese stoneware tea set, matte obsidian finish with subtle golden glaze lines, placed on dark slate, ambient soft gold illumination ",
+      "screens": [
+        "pro_001_m_u_i_ng_i_b_n_quy_chu_n_p_d_ng"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCM88fTEbN6GGBsDJqoWI1knpaXUuD2NK1b8OawMjw9lg-egQMgQT1j78HLut0NkKQ8--OAkR7Q0dRPrSdm-__YXlkYmkwkttFcmwRr0S1Vv95kIoKnrDu9-Hlyi5bttF-r28l3Up_hXh-b3EgtTMnfAapXQabAr_TdxdkwYWcs5z3kajIoEB3njFeaJ5miPyK9ernCjmO1AFRJ6nGSBzHo6zNhK4TzIZongk8-sy-jNvN0mZpGuqSMGA": {
+      "local": "/assets/stitch/remote/36186cab8564b424.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 286,
+      "hint": " Không gian phòng đấu giá riêng tư nửa đêm",
+      "screens": [
+        "pub_001_immersive_homepage"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBw_kdLuQR0dOFIFGEqyZouRfVMzza4bSlgitZLfdTS3Qh_MktlAuRNyXuNHvzmxYGMIxV4uv6GvL08VCOeWYlkkx0HhdX_5Qn8WE5P6ptNDgxdXpXcE7WrC71vFx49-k0h59MvY18nup_dqjvLoV_ldeQ61si2n-3kcK8w7yhM-rjvYOcKev2mHCvA5_LlkXoZfeom8G7Ie1ZtubUQ_zvlL-Vr5O_pbJu4ftkn8orl--9Mw9CatcmbHQ": {
+      "local": "/assets/stitch/remote/0d014c7d5aa62e15.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 382,
+      "hint": " Chén gốm Chawan CER-001 men rạn tro đen mộc mạc",
+      "screens": [
+        "pub_001_immersive_homepage",
+        "pub_001_mobile_homepage",
+        "pub_003_ceramic_cer_001_product_detail"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuA_RvYY5JVqOrBWJhmPCk7G_hfu19VU8OUtwB2bHET46F0AYUTRyXJ9KsYRqobRhAucOUpuYFpIhjBmD-8YlCv2DfBK-h1SDX1l1RMQxXDPyTIgJBhFCFOjkMP9Xd3bok8sIvqyZwdHD_zrVMSni6Nm0wLt96FPd7O6UpiLtdHT8Yf-faz6Rtgz8zA1iFVjxEmdI2mA5wg6sBXt4m8fF_BMIsRCd2ibi2MFTC2BGtLImHGaMWcm3rIvNg": {
+      "local": "/assets/stitch/remote/443dbbb3cda56eb2.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 382,
+      "hint": " Dây đeo da máy ảnh thủ công Da bò Saddle STR-001 khâu tay",
+      "screens": [
+        "pub_001_immersive_homepage",
+        "pub_001_mobile_homepage"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBXMJir1DgxBogERgerDRZpwdHAu7ZRlX4AqiAHBGBu48svXnkail2hnE_tnsujhanGccdxaRA0pYZkvXFVGermd_t_WyDTIz5ge2i0waZ1Rs23mpeSYMMT-ye8gcqUCKJH7nUY7snNjP5JhlBSRIyWgr5SelzEzjmGRuQcO8jLHxve6tYKNaN2Zb9JoLd76xstBdBiiWc3tBSQGyi7qml9QwmvVZuG2PndfXLOog5oMmoar_YcGX7aWA": {
+      "local": "/assets/stitch/remote/4448c3d182a46da9.webp",
+      "rule": "original",
+      "width": 237,
+      "height": 512,
+      "hint": "Dark atmospheric midnight auction hall gallery interior, soft golden candlelight and faint violet ambient spotlights illuminating antique camera vitrines and ce",
+      "screens": [
+        "pub_001_mobile_homepage"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBW3KrOcokwQgyMo7BdFB9SCP32HrPCpfV58KYhLkG6lyQ4W_AZv69LRvzBZ8uaVjzfuvflL6WX1oZy4yaDhJtexuwa3Oi4uCi9e5SHDsPe1BC6CjHfFsBOTqSBT5JygcToUdv4d4nK-9ELkyoRD03LkOaRvDrF7-ymD4OolTpYRwtFMNiS2nTVt2lGuov3i9fq9xZlk6VprObkEvk07Y_GyHGaoLTQWYBMH_GHO_RWprxfTc7TIicgoA": {
+      "local": "/assets/stitch/remote/21514c0e654406f0.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Exquisite collector Leica M6 Black Chrome 35mm rangefinder camera with 50mm Summicron lens resting on dark slate surface, dramatic low-key studio lighting with ",
+      "screens": [
+        "pub_001_mobile_homepage"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCy3LyvnUK8WcKHzHedSNTh4ZhdjYICkvYGVP-uAjELCC-kFIjBq-sPyIZXyRaip0S6xjjgE_YkOevziZWkh4l48vA3TEeGr4LvsSlVLSHj-DjtebL2hWfR8y78pzuPJSNMnVjr0jRJviNIF3PO13ApkFrVI1pfbaKtXo68ZUI4iaoJaWq4GrQi3FR_EnH4XQ0jx9iEEqOlKkVhHsEzsebmOM0pdzrgJqfqZlTalKC2bTDEWsxieOPoRQ": {
+      "local": "/assets/stitch/remote/425921fad26ab82c.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A dark and moody studio photograph of an authentic Japanese wabi-sabi tea bowl chawan named CER-001. Deep turquoise and mottled crackle glaze with earthy raw cl",
+      "screens": [
+        "pub_002_paginated_catalog"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAcv1W8slxm2fewz2SZsh3wvSN0FzFyoHvMMM0rIicmFIu6PZN0-AJk6VrpyusuDx1TNIhj-pMXwWq2FbDKzgFGj84roUdCmYav48hZ0H-MGoTkyXn5oYQZkKUZymHEC3aLvXGQdykBaHoJqKt691eCbI8f76sFkMsqiPvY8RPqBkepFnL1yblQwT_kack-ZnIgO8NTmmiUDs3eaGWxiHs-rgdo7XmZi9-2JJ8wynSTCW2is-AcK0Q5vw": {
+      "local": "/assets/stitch/remote/b2bc2dc90d89bfdc.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Extreme close-up shot of an artisanal camera strap STR-001 made of rich cognac full-grain saddle leather with solid brass ring and waxed hand-stitched detailing",
+      "screens": [
+        "pub_002_paginated_catalog"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCioFG32TzOwuKTxgOVb95X6KK33f0yLUNWVchXwyIstl6ykMhE_0njFC9FQ5JQFUDUPdAcbDXTIymT4PYzrvtmc3HgZtemSUR0cJHyZve6IDLRQBt6J9MOUAg4Fi5Fu7hXTpicEHd7RkAf3IeoRt13as-LE4o0zSrVqpHaqDmCiH7999dNGvlRvkVQkuVX_q5-FTu2fYkbErWEPhXC8CUaD-g9NA_HuW5Aaudq0fQYYRLppHMe_4vd2Q": {
+      "local": "/assets/stitch/remote/2751a035a30f6689.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Editorial still life of an antique 20th century Bat Trang brown glazed ceramic tea cup with fine crackle glaze pattern. Dark moody lighting, resting on burnt wo",
+      "screens": [
+        "pub_002_paginated_catalog"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDDfpAKtmPQZF7j5DLSboaBDtED_uFYoUEo_FavvjUcSKbsZYfA-oqoC4c5f42MI0Hfc7B8EOZ1HjdWKCZOW6E1Z2sImwdYtIkjhqGZEwtqEUJHz-rJGxqCMmEsunIiz3g_xIVGzqMabEhPTvR3nYAeWtK2gJos1DngOhzceNLjK3SpgpHwtcxdy-Ma9D48_p_y8mZOnoGpcg6LP3_6UOjjbNzWiP9ZrMIuE-vru6y0Xz6oUYWURKEt9A": {
+      "local": "/assets/stitch/remote/693e3414294336ef.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A vintage black Summicron-M 50mm f2 lens resting on black velvet in a moody antique collector display case. Multi-coated optical glass reflecting faint purple a",
+      "screens": [
+        "pub_002_paginated_catalog"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuADw3totT4fmWIb2XCXNqCdc2969He12peVbXCbVmRIDw_XQTn-9367q7jCWqbFuSP6wbl_hOh5k8ZrMO5YOPD2YtBuIwCrEFca9-46M0IoqJXC1yUOPDRKJbEyLnOffTybG3W_G52qrt1C06iAV6t4aO8a3guFsdYAESbxzJULQ75JnzEt12dOVL5-8dkFkNJO41KngSw15g4k__y_4bP_226ewNFlIp-ozEcDwdNg7ErUK-Zyu4oYLA": {
+      "local": "/assets/stitch/remote/dff998dd2e7921a6.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "An artisanal hand-thrown wood-fired ceramic plate CER-003 with organic natural wood ash glaze dripping patterns. Textured coarse stoneware with dark mineral spo",
+      "screens": [
+        "pub_002_paginated_catalog"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuACjgXnV2gfR7_-OL0yplxxSAwYGpTfyZAaP_3dn7nWWtqOtqzzp2AiCw5myYE6ht6eM0tFZDNNdX7hPXa_NVZzVahUq2SnJkGfeo3GlhDvRYkQpBDYd6tm1MK7mtcNunG_LBPTfx1WQEmgnQaUG4DAjpt0Kqg8LdQzAp6kuEr73bUEIukkbwp2cFBeSs6LRtpFUJzGDdUQ9FGx96J2Udo9u7YymwJIAE6fwG821vEvXjSL6n8xHVtuBQ": {
+      "local": "/assets/stitch/remote/cdaed606e7677ed6.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Handcrafted custom veg-tan leather half case for vintage Leica camera SKU STR-002. Deep espresso brown leather with fine edge finishing, embossed signature stam",
+      "screens": [
+        "pub_002_paginated_catalog"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDXLdfyYeHS3niX5eFmqFboUARJIXnqJkKl3nlfEn7LhJ4IMhSACJHkd-XZn2Gfr0QFB0Sg3ZJdjS_ntV0FX5Pz8kgmkZ7iUPaP5Wzg2wNIigl8Le0xJQ3hOZUZ7sdmitgkxCjb5B0PjQtEcQQFVD4_wVsppIsSC-eg6ZsORBM8zps2JMWqenG2pu-p5HSPYAOsTAJT-48VC1AFA7LMISIa1Np2M7YqE5AcQPZdR1fw1JMQ4L6uLq-p9w": {
+      "local": "/assets/stitch/remote/70c5a875b28b745b.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Extreme macro close-up of fine crackle glaze on ceramic teabowl, obsidian dark clay body with glossy celadon jade mineral pool, golden tea-stained veins, sharp ",
+      "screens": [
+        "pub_003_ceramic_cer_001_product_detail"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuD32TJdvXS_OU8rB6V4sWVsFEnLRWXvlkC3uWaq6VMl5xbYxv2xulRDWTnhwU7VooigCp_xPx98Kdn9bZu6SBE7Qt1UacVlsJ07vfT9C2Vd-oMp_Yu4DKcc8ReKYmpWJd4z7K564iMXNFTMnMhfE18B8EbPU7m4_ADkdo_915t8X-6ULHxGcTOvPzhw5cPGCLT4WjUHViZcjKGrneXEF5JYvsaofkBDp7OwrWFUkjMneeggvb00XDi5aw": {
+      "local": "/assets/stitch/remote/7a3a94ad119b701a.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Underside of Japanese style handmade Chawan ceramic teabowl displaying the unglazed raw dark stoneware foot rim, authentic artisan seal impression stamp, rich t",
+      "screens": [
+        "pub_003_ceramic_cer_001_product_detail"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAVP2OhBsED_gcayxzkkGxtCk_T6VY7ogavZ7vaBoT8Bl19nj9RCRUpROZnjLtK3fIyQGRjolKVnsCEjcn36MKg5B16AYIzSG3Q0mxqRwSnZOK3H9c1ecuUuyzaTTetfHyoTLvXJ7Pjj3l6ydVc8eQhyT02IZWr6_nmBoe4frNWXdUE3RBKALArYZcZzI4Qe3jJTDbuee6VI1uH-8FZ_iifCEuses56hoDtGE7ycw-tCzKJurX7vli0DA": {
+      "local": "/assets/stitch/remote/e1726326675051a3.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Handcrafted paulownia wood presentation box Tomobako tied with traditional saffron silk ribbon Sanada Himo, beside calligraphy appraisal document for artisan ce",
+      "screens": [
+        "pub_003_ceramic_cer_001_product_detail"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAVzQtedADyx1XvjwXBGWcQF_bgA_XWxkF7SCf0gEy7iC0he9jhH46LgEKZ-4eUgJ2dZZOGii2_-dweQUvDfu50CNjL_vq7dnGFb5AK3zWKGWBWdzkxS-jGT-LVB-kMqZ1nNmpAoxBMMNgI5RaTItReh6llHhym_j4hWUNMHSnJbxQ28kmuYGHQRRDAc_3608DYopGHp4_Nuk2VGaQt5cp2rSW6E7lOnY2L0q9BDeot1czxCIHiUwoT6g": {
+      "local": "/assets/stitch/remote/d49908ea54685279.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Dark handcrafted ceramic vase with olive green ash glaze drips, rustic wabi-sabi clay texture, minimal studio still life photo with subtle shadow play on dark b",
+      "screens": [
+        "pub_003_ceramic_cer_001_product_detail"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBItUQowoakjgCBz5hJZys96JAwt1RMxFF7ysCN6RNh-LvpRZRgl35AoCv9YwNlNkSOmVUjQtm9aEkj9tHYiLEmEmZ8_JtnE1pWbrlPodHw_uhwADU8jo4M8eXBw6iKx01hSfaDLi77IwxDhBPkjjJrsXTnxMrzKufDXxwYF-pDsYe6wTsiRCTSW8DYHSqPAJqUVxOBkro2PZvjhRSHqHSQlq-oZhlUX8qW34yK1xKWpD74F7H_N_zv8w": {
+      "local": "/assets/stitch/remote/ab7f4af3e89f51cb.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Handcrafted ceramic tea caddy with dark matte black tenmoku metallic iron glaze and carved wooden lid, moody tea ceremony setting with incense smoke Hũ đựng trà",
+      "screens": [
+        "pub_003_ceramic_cer_001_product_detail"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuD6X3t6Nv2hSXAYUcvict69O_ub6CiZqkUkexjMEEwsVfWtbm0_gN_xhDFxEINA4gPV1aCsye8TLeLRZl5yVsCwOStnFK-XEhbiflHFZJz0WqUF3GQRooNuUdvFPw-R1_eTZiw1R0En9P9LdX_hIQyyshPIIuPQybg_9GPeZ6e18Cz5sPchL57o0WQDVRfK3VVZySwzRgDYuM1RNdIWw8z0FGg5stUS98JtmtpdlhxJ7wD6jSBw48zLcQ": {
+      "local": "/assets/stitch/remote/b7f7319b4a325db3.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Set of 3 small artisanal stoneware sake cups with crackle celadon and wood ash glazes, arranged on charred yakisugi wooden board against dark background Bộ 3 ch",
+      "screens": [
+        "pub_003_ceramic_cer_001_product_detail"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBGdyfNwxUxTVq0yMUDnu4bQIPBthnx05KcWj3pIg3XidfGzBHcQSSfigwsSZFI4MUoqSi0dyGuYQcJJ4fgpGKagYI_vy-u5rsduwM3mndDpJPupMqeznjHAA2Wz2hZLCZHeLdZJ4kKOlCzZ9LqjkmEEPIAuH43r51DTXcGQig-Bt3N6QtTGQ_z_ppED6B9wfcjk9lCk3YDFRJKVYYyvwD7-ue-qPyiDkH7sm8y827FbLZmQUUrm6DcxA": {
+      "local": "/assets/stitch/remote/f5da3648afe5deb1.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close up artisanal leather camera strap in rich saddle brown finish on moody dark studio table with brass hardware and hand stitching, cinematic dark luxury aes",
+      "screens": [
+        "rec_001_x_c_nh_n_nh_n_h_ng_b_o_v_7_ng_y_l_ch"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAtWhd2erLnsjMKThGL8nkhQuOqvVzbEV_GCOr86UGOahHpsXcB8TxtZPVoOX1HgJHsdeQZXFUh7VMj7HbNrzcv3ygZFWhaqweBF0Q9MTXeTv_mkGFsWTqpLpSElR1O3S7-d7tB2xQpBfErYJSB0quhvgL9qJKr60j20S1PxdWOcRu3sv5v84JJD339gBsKNJz3dAy9X_54rQE351ZqvoksLgJagT6ujAC2N82Ce71iTgIGf8kI7VyKbw": {
+      "local": "/assets/stitch/remote/8827eeb195d1835f.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 286,
+      "hint": "Fine art photograph of an authentic handcrafted Chawan ceramic tea bowl with cracked jade celadon glaze, wood-fired earthy textures, resting on dark charcoal li",
+      "screens": [
+        "rep_001_nh_gi_x_p_h_ng_n_h_ng_ho_n_t_t"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAyO0XQRNpNEmnVR2Wll5hIO8zfyz1j_HVzkNSC_fwHlEBUE-_FM__gnT6gEE2YX6RyFVTA-68GljAUY4hc1Jeeu3UVSKTtQiKN7Nx-GuY6_Pb8YMbNSM1iKYFOAOQe4dP-ZbB3bx3dA0kXVIRvgUoYKt4Vo--DZuhXC2k95GkPuDJh58LKkY8Clsrwc3x9Ghjoq02FeoGfPLcxCvlA1PXP09wB8tNgvM8_8mNTWNv65byVd8XrAUavUQ": {
+      "local": "/assets/stitch/remote/2fd5e608d99dfd2a.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Macro close-up photograph of cracked celadon jade glaze with micro air bubbles and delicate gold repair details on ceramic tea cup surface, soft studio lighting",
+      "screens": [
+        "rep_001_nh_gi_x_p_h_ng_n_h_ng_ho_n_t_t"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDT4KMJ_zIZWvdwT-x9_mQcMQme_J8yx_VwJbU8Ld0Ht2h1fPtsRbBxTL-k5D_RGnfa1RXDPnLTatUKgc6SZUFGPqutOMxGjzT-T1aSAgXdafj_qdPaDoj-7juBdmktX2Mk1dbR9JS4Ktf-FLmQ0cVgz7e9rTfpF_9RlpgajkRbZDq84HHemIwH1qKEbnDc4_HwruJT8esv1PIjQsWJeZZOsrr1MYfhb1Woxqo-xNZSd-jb4UHcvBuTWw": {
+      "local": "/assets/stitch/remote/680009cc1c6f7e65.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Photograph of custom Paulownia wooden tea box with authentic silk cord wrapping and calligraphic artisan wax seal stamp on dark wood background. ",
+      "screens": [
+        "rep_001_nh_gi_x_p_h_ng_n_h_ng_ho_n_t_t"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDMn-ox6s8iD2qTVq-zTNXv14k-w4wEPZusg2ryXqpyr6DS03Mife6zfVTRFB3nUD23UybMTxTLqCi7GORLZDTzce3g4zjWu63wls075Xr750jfz3e4Rypa72ToRlCaL676MZx7sZKEDJqAD_GDL3qnZ6-6-WfTO2HJ7Gy14LOZLuqnLSaZqfS97LTPsK5C0cGH2nxPTaxA9EGKBoYl9tAQnD2yTnkFCRbHZ-ud5-OAda4mtLT30ptHag": {
+      "local": "/assets/stitch/remote/231f82fbb8534933.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Exquisite Japanese antique Celadon Chawan ceramic tea bowl with subtle crackled jade green glaze, presented under museum spot lighting on a dark lacquered wood ",
+      "screens": [
+        "ret_001_h_ng_d_n_tr_h_ng_b_n_giao_5_ng_y"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBKKpkq3uPvqLVcjTh5h5pF8Z522z4uF2iXPwS1iXcp5xxIY3JAfvdlGqMWxrSzPqzsSv4ReZHo6w36FXG36n6sZj0AiL3TdKA5GR6eJsGLDceFUAmKD-ThzEwfrg_0FUemjt78S7qLFlwAAfwyU1KN7IaXJx_lheM2QpvCK32eE3K37yXUFfQetreNe451McAcI8NnWTNJRhgge7gHGOmmpSeex3jKkgi6uR8wXBY_kSVzZ13hSwgBLQ": {
+      "local": "/assets/stitch/remote/47d6b08a370d98f2.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Traditional Japanese Paulownia wooden kirebako box wrapped tightly with orange Sanada Himo braided ribbon cord on a minimalist dark studio background, refined c",
+      "screens": [
+        "ret_001_h_ng_d_n_tr_h_ng_b_n_giao_5_ng_y"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCima-2Zx9Y8tolosMTqaCXLrlt7h25H_c-Zjpz8cTDB_26sew6cehQR10YFRUyL6onUSwh49Vv3ZScVa99sjPY1Y2yjjio2RbCqlgI3RrNiAH9XjdCZSsF3AIRwe67Gwq-x9TVBIxYihu3faFxKL-3mgSSU5XOqNaU6Ro5o8BkrwEXKS6q5T36KxYEexDIzsBxfZhJlAuMMdC5NfC9MNXZEaMgXjkV5bvThrp1OWlKcUNLtl2SjBu4lg": {
+      "local": "/assets/stitch/remote/0143a06157876d48.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Ceramic antique box receiving multiple protective layers of heavy bubble wrap packaging with fragile warning labels on dark slate surface, moody lighting, crisp",
+      "screens": [
+        "ret_001_h_ng_d_n_tr_h_ng_b_n_giao_5_ng_y"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDGXA5E8Fe3bwViz3DCskchCwOGO6zILqDxEvDdhv1sqIDRUTDr4j5ip5bd2azEPq3vruCRqYxB9JLasLjJJEj9q_g-K52MzL44qGRQ3GdmmozJhbjUnRy1O99ixv4gqO-weqy_cYvfHeSl6MLympRh_ileDX0pwfzl7b85RYZApw_4Db9G8m5axV7Bla_hIMYIvjDZd32QJ7V_H-JsjCFWvrWYmn3E_L8TJ0vLxTtQJ9I-b-cTG0GRLA": {
+      "local": "/assets/stitch/remote/a13a84a4a8039f09.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 512,
+      "hint": "High angle architectural vector styled cartographic map centered on District 1 Ho Chi Minh City with a radiant gold destination pinpoint indicator and nighttime",
+      "screens": [
+        "ret_001_h_ng_d_n_tr_h_ng_b_n_giao_5_ng_y"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuB5fJFdazzR5wqncCu83MyZlPBWRDm5t1NyebwI0vW8omh7hXLTICLHxxZowXlkJXw-xDJGA7JnGly8rHxZ-gcDf9uYI5Z3ewnxVncXLeHZhqs7u7US7sKfcCTspfgTgI60Le4JApknSqnW9l6UPPZ5QdQC1liuEJbumvZ-soXhVXszVhwF7pM0tilHF2WLqYYTrQe8XpbtG6Go1Oo_2H6Ug4HkmyV0fAuuDYuHE2pOq8DwJ_U4dj_d-g": {
+      "local": "/assets/stitch/remote/eb0b02b06e920e1a.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Exquisite antique celadon jade-glazed Chawan tea bowl crafted in traditional Asian ceramic style, photographed with dramatic moody museum lighting on deep velve",
+      "screens": [
+        "ret_001_mobile_h_ng_d_n_b_n_giao_tr_h_ng"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDPMAnmzQhDZBzbTqVO84QvrzhGQi1mpUPkTnivgwR2H6rV3FT9_h4yLGuVjSOeIbA2nWsVbSvMVibycy_0SbNpBHVsHKZ72Tkc5oHPpI28O-1Pu9S7i3sgxx3_pZY-GIdZRl1_mz70Z3aSPwReucqecrPW7e431XoKckVJcU8LchGAPuMe2Lb6E4FKLeZjPVUTzGqyGZXEYMTfBMcc957gQlyYGyx-kwLgmvDafHHW5lNH83vsIb7smQ": {
+      "local": "/assets/stitch/remote/0b4c4ad6b1fab515.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Japanese artisan Paulownia wood box Kiribako tied with authentic green and navy Sanada Himo woven cotton ribbon, minimalist traditional craft packaging shot in ",
+      "screens": [
+        "ret_001_mobile_h_ng_d_n_b_n_giao_tr_h_ng"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDOAmkr9poycqg1QcF9DVX_7NeY_lRbgEtNt47W1WPoj33SgM4_lm0kamaxYtBCH3BnrBdPHNApECF_3VeY0Gkxa7XRDdHPmoO9QZBJPaCbbVzTK6WuukXB43mSe_YcVM922s1OqWrdNerbn4mV7mycj17HiZfiEF3ffxbpd5OGyaBBEWlc6NFtGULOjcbt5LIPeoinX5I6JUk9eTtkFi3PrPp9_LNw6lwOx2mdXSa2SMrPwmXc0IHnnQ": {
+      "local": "/assets/stitch/remote/d4fe42f299790c7e.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "High density transparent multi layer air bubble wrap securely surrounding a wooden craft parcel box, sealed with heavy duty shipping tape for fragile antique ce",
+      "screens": [
+        "ret_001_mobile_h_ng_d_n_b_n_giao_tr_h_ng"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuD6BsH6YdqUP8yOrZvGX1rBXm-GxX95Y6XaSDiLA_slzuEGgbSg1rXKnDkHF0057xQH4BAAcHkDuZFjxDSE910Qa1QTWwE13uOd0MNc2jSzH6KJQ5a3tBLYYPrDP1nR2ofJXMxJemgJ5qSR1Uv2PdH2hEURikzTnGO2hDVGli3cHjQn2pyUvhq9dDRgaB-ZUPH8DfyO7-oOGtZZQ5M76A8Vyijf4DjcCBC5yHZ42L12m8Gebd-PIG4IWQ": {
+      "local": "/assets/stitch/remote/4bedbeb9bb33d283.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "High-resolution museum catalog photograph of a Japanese Celadon Chawan tea bowl crafted by Atelier Moc, jade green crackle glaze, serene dark studio backdrop, s",
+      "screens": [
+        "ret_002_th_m_nh_h_ng_tr_v_c_ch_ly_ki_m_d_ch"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAM6lL-clB4-RfTIZM7sWnD5vR0oZW9LpRoYtQ5bJvcp78BQXupcwCVfxOf8hgJC6ydk8xtiNDGeL20aXxwFNOEbu66UxXx6IFHpm2Ll4SKpywWflY65PQ1PrgQeagpC-USqkWoYh36_3svt6oau_BMUPJ7A0xNJ-4GnZZXCncMAJOUH-XaWqY7wpFZen0Cjpsi8gDf3QevkIXfv3S_eTpvuaVn9E2D3PVKpDdSXKGpXI-ikb1cmH3yiQ": {
+      "local": "/assets/stitch/remote/66fd27983101d892.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Macro close-up inspection photograph of the returned jade celadon ceramic tea bowl showing a distinct 3.5 centimeter structural hairline crack on the rim, tagge",
+      "screens": [
+        "ret_002_th_m_nh_h_ng_tr_v_c_ch_ly_ki_m_d_ch"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDKroU_7uPH_40T5ohRIUSxTNlMEJCRPfoccrLREDbJiQ3ljbMIq6SZ6xTDL4zxR8AOhloPCfGQM1s6hh8Is9CDBz0y2ofIQ6Z8AcsZ2JciouiagQl-K625GOeOvFB2jRTjdUpIGZeUptqFsCPxDqsOd_oroVmiBh3VFwJD9AigtOhnDcAV3O9gfF-GmBEeycJAJAZECt-OO4L7IqX5qNc4Li9vpg8o-nk5CI-3eVAZdoidUpQYvlmvDw": {
+      "local": "/assets/stitch/remote/5ec87c2b24b1ee59.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A masterwork rustic ceramic vase with raw wood ash glaze, standing majestically on a dark textured granite surface with soft midnight moody chiaroscuro lighting",
+      "screens": [
+        "sauc_001_phi_n_u_gi_c_a_t_i_gi_i_h_n_tr_n"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuD2N_P1TqBkUB7Ok7VN_l7ZaKBu6GKP_48UdYkMLZkA5ARM8eDU27NAddfKmlx_WK8IsB9_qgGn_uFIs6V2pENYX1mpTe3ESSR3V_KFrX7-NUs7UQP4NoqzeD9Lfp1Ku2WUHZbEd5L_9l0jg1QytmNECjKs6wTRhvTVL2ftOt4EWzl5dpm6YAxS1pf4NTsiThzNuakvCxYUkZDCYWaoCaG-9Mlx55gVe6uZ85JVQ7aCkMKKCwdAT8OOlg": {
+      "local": "/assets/stitch/remote/a3413fc389b2ce77.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "An exquisite antique purple clay Zisha tea set with delicate celadon jade glaze inner cup, resting upon an ancient charred cedarwood tea tray with soft morning ",
+      "screens": [
+        "sauc_001_phi_n_u_gi_c_a_t_i_gi_i_h_n_tr_n"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCAvi3JlSHgO5NpdcVP5RrDgYnEGAABg7qO_1_M6TfgZEsx-tcWOwi42OoiFS--quMgZsp-W_Mcx11sZUR5TJjpLMJoSi8Wq6lqUHYhMSUFBiGrr9ijzycGkY8gnKXgelihnUHMXokCPBehylR5SfPcDiGaQFspnbNAPZl3s-CG4OnnlRkcULXdXikQO-G3J8EMU6HyfqAYojccTDjE0jQEIJFJyhQU39EO3_2TlEobfcVrQPvSMvy6-w": {
+      "local": "/assets/stitch/remote/1cd9cfc871f4d5e7.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "A minimalist hand-carved black stoneware incense burner with subtle bronze patina foot rim, soft curling sandalwood incense smoke rising against a dark shadow b",
+      "screens": [
+        "sauc_001_phi_n_u_gi_c_a_t_i_gi_i_h_n_tr_n"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAEm6nbSPwY6lUug7wkefs_Ohz94nR-HfLVE8JBeiXKeIaVNa6qfLu1gdriO59UonT5PHNWp-9bu541cnoYB1-V4LTFppOv_hMM9hzzDvAHyfrprfmPTayf_zGkYuJObOqsCol-GMKC3wPgVnZsd7HT1ToLq9dtoliyNEhBG04XeBc2I63Fsd8YaRGeH8M5AyQ9-6R7BxjVv0_EPBzn6XsWhIKTuBYcvZPQ7U6PRt8x2dzGUQQGkY4JOg": {
+      "local": "/assets/stitch/remote/6fa647999742e331.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Traditional Japanese style Chawan matcha bowl with jade green cracked celadon glaze, authentic handmade pottery texture in dim atmospheric warm museum light. ",
+      "screens": [
+        "sauc_001_phi_n_u_gi_c_a_t_i_gi_i_h_n_tr_n"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBvBfqSk1vjWZmfNnS17rOF1NJuW2mgLXhMYrbMkjJoTVSCaWnsGHSLLWPRfnlpNF8F9RdIL-H0BA-FrCN7gvDf23JHEZGXurfamSEmbGALehdJkQ-ikYjizTjs6dID9237BwQIie4sUqCRpPeqNUO2btyZHWwVjDDGN-I_ldZROdefsa7RSsE0ssEtpWQ9JJR2V64arwE0KZ09WojoYbdfJAhEXDpi9aFTQiiBzM8Sgw_pJ4M69zRB2w": {
+      "local": "/assets/stitch/remote/38a3ebdd738b669b.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "An exquisite antique Vietnamese ceramic vase with delicate crackle glaze and hand-painted multi-flower botanical motifs, resting on a dark polished mahogany ped",
+      "screens": [
+        "sauc_002_thi_t_l_p_phi_n_u_gi_m_i_ki_m_so_t_sku"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBZFBBt1Ej0YCDJRkLGFY62TzzC9DiIu9tUL9iK-Uu9J-ngE5vvemzgqVpWbP3XeMlFNsU7zuswdreOMwaLCuWPYZDvC3YUEWtyGAKM7xOTAKkabT418H3d7-jPk0MaOaE2p7cDlF7s499S_wG5ITkNUGBo2d40In2YsODjBW9LFFjQWDxFky_WxEf4Fo7OtNuG-BC_i9jEx0sAKOIXw7jlm3c9-Tm7Yn0AlQeP2OJqZKoHER1aXyny6g": {
+      "local": "/assets/stitch/remote/3982f813c1f47256.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Editorial close up macro detail of antique celadon crackle porcelain vase with warm amber studio ambient light reflecting off the subtle glaze fissures, museum ",
+      "screens": [
+        "sauc_002_thi_t_l_p_phi_n_u_gi_m_i_ki_m_so_t_sku"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBrNsxd7jXvuC1NSRJyAkiXwA4frRd8Wa9MXeHjax-J5Pp8RPSptIbYfPVA_JmSo26vquTZV9eiHGzsE_mqooUIvfsFe3V-ej_8YJIcKKZNBdbFmZNTMnMNHsWmNBJoQcF6-Fy3VcW8xPI82wGj4H6VAH9wQoyn1XFeIoiMps3_HAHnl8_bHEFwgF5d9YIaS3WBZS4ljCZ68W0tPZaImyCiwT6dZXS_sDpNIHai9YpklqP7bcI-Gf1fYQ": {
+      "local": "/assets/stitch/remote/442fdd60df095717.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Exquisite artisanal Vietnamese Red River ceramic plate crafted by hand, showing subtle earthen cracked glazes, resting on deep charcoal slate in an art gallery ",
+      "screens": [
+        "sauc_003_tr_ng_t_i_ngo_i_l_phi_n_u_gi"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAVAiv23n8oqLGVEO2faI038BPPYfFKnb6rO7I_bPZuhTIWXDLtq70Ov_XMOPFr_65pfAmijGaXLPtAX8lSS_qqTuX14lgcxXKFi8AnGZ_1TfZXIpF0lvgCR-DzxpnD4yEtJz8NDS570Iyf4pVLvpat3eWjd7iAfJuCaTFugzaq3tBrvh-D1q3AXIqzBQjAzs7OeBQfUbb_LV3_cPkV-LXcxnNrYMHzrADBUjB6O4irzTJQRR95TKhAOQ": {
+      "local": "/assets/stitch/remote/6cd0895bd12f2e0d.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Antique lacquered wood tea caddy from Hue Imperial dynasty with intricate mother-of-pearl inlays resting in a museum archival velvet cushion under warm studio l",
+      "screens": [
+        "sauc_003_tr_ng_t_i_ngo_i_l_phi_n_u_gi"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDLISNvN5cM3ayoHd32mkAKrEyQHf1KGFy4Z0O5YWpVId2zIoylnwg0sFaGZvrBQxbpSVHQ_cp2RbpKteWMtJM-O6-Fis5E8jTFOmV6S-Ukftr3m7MCW35uoA6VqcLDuAbRZsg9BIbD-tSM2OniCggr1O1Rzurdady7q6HbY4DTrUzP1GkR5FX7c5IEwKTuT6nO8mslGFMPpxVeyfTwIu59BR-q43W6-s8qYZJFgX-78j53gVSN9fQ4vQ": {
+      "local": "/assets/stitch/remote/76ec07c6acd603ab.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Iconic vintage Leica M6 Panda 35mm rangefinder camera in mint collector condition with black body and silver chrome top plate, shot on moody dark walnut wood. ",
+      "screens": [
+        "sauc_003_tr_ng_t_i_ngo_i_l_phi_n_u_gi"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuAKhCPBBKbnbfTFpQhw2W9RpQwL7Rso2oNS-IRYt1ZgUYQFrjm-0e8-WUB1McbYI32UOVGrhLxNhKIUiAQPAr8G2nat2hmTtlsAEDyS1t0LJCdpr3Lts0p4GigMDO2OhurikTeCMWdOvc61DfuintDyS5inwVCIiGo0FhCZL7n3_-tj06fxyHcQmsJsqMYaKnMQGugrKdJY87PFJxTaMRuUwFCQblyZv__Eaewwm49Z5A6aLs1C3IK51A": {
+      "local": "/assets/stitch/remote/425c39ffb1c38cd6.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Chén gốm Chawan men ngọc celadon mộc mạc phong cách trà đạo Nhật Bản trên nền gỗ tối màu sang trọng trong không gian salon nửa đêm ",
+      "screens": [
+        "sel_001_b_n_l_m_vi_c_ng_i_b_n_ch_s_sla"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCclM0Q3mg6KIWh98MzR6cb5T1-4ggcqET8ushxGCy7UswBAWUMkm6uRWx4R_uxE8p-M1SvzmCSt1iUFh2vNck6ahr8CILlDfrW8QKHjvqsu1gNS830Fg2xdT-Nm4B0OoJ8PeWbNxdwkEZKWl5yJjk465v_2NDhBnTLB7MRfHO6b1Wk19pTyNze45_jeCS0D45uQB9X5wM_hz8G91UVlvyZhBE8naq_QWCJ19IFUyH_CioLLoTDqnmEog": {
+      "local": "/assets/stitch/remote/94ac6f68122aa629.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Hũ gốm đựng trà tráng men tro củi phong cách cổ điển Wabi Sabi ánh sáng ấm áp trong phòng trưng bày đấu giá tĩnh mịch ",
+      "screens": [
+        "sel_001_b_n_l_m_vi_c_ng_i_b_n_ch_s_sla"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuCaQXk5lvTqgAHXs6OJLNbhrdkVCsZPjZty5ilTf2wAPlmltl4XucT7RGhEoVRtjvODP_ZqJ2zdMDIgZ2oHm68-pCWTSkuRCkWldQAsHLJ7pyIbxb9RS_jmPkGefMungGGGYf8jNFbYoomH7mjgVPg478pjmbOc66OkOte7XzcKRSAu7T5IK8r22YDSySjyPC5uMxwBDZA92nM300EBNrbHRMAxNighAn_I6BjilSsDndaAS3u6pewtzw": {
+      "local": "/assets/stitch/remote/2d35121eb7abb33c.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Máy ảnh rangefinder Leica M6 cổ điển thân chrome đen đặt trên bàn nhung tối của phòng đấu giá đêm tĩnh lặng với ánh sáng vàng ấm phản chiếu ",
+      "screens": [
+        "sel_001_b_n_l_m_vi_c_ng_i_b_n_ch_s_sla"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBplYUflXsDlEYfm7PWgPAjmZy5zfDXv3Qk8wnsSZSQa7uf2zTmr-p0eXcLBT0RgOHwvbMQc1O9-urCS1w5MYjnCfP0nHsiZgqB9ZtbAwb23x7o4rqLx9x9HClcRAdQR4kUzipLRlH-uAbYVEN1SMfVJy1p5ro3zUf5P3WmJDG6y_X6YV86sGNt5x_y4IXQ3-r-3DWzc56Juwrk1kIqAWQJQZUtS3W0SWjoNL96P-J5Suduq0oE7Z07dA": {
+      "local": "/assets/stitch/remote/16d0659428e6356c.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close-up macro inspection photograph of an antique Celadon glazed ceramic vase base showing hairline fractures along the foot rim under forensic studio lighting",
+      "screens": [
+        "sup_001_h_ng_i_tr_ng_t_i_i_u_ph_i_a_ng_nh"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuBMDwAQjiJJRiJwNce37TVtQXS8eRckWiMr2oI2_219b2b_hneo5v0l1G6YFa2WR4qx5Ctqvspj3N4xOEMDPafgjAmpBc5FzZkQ9HmB8cMDrMth8DzWTAFYTjgmf5qaKCC9r9zRhojyzlD8psOKP2uJ84ZRuTCv3r2zZPKkuVyq7qPOGutYk-2M_olkGfciP9PtxMtVhQEILDqgIzTCRaz_mOjyGoEBa5jbf3Fn3v-8QyF-ORj2g6dxOQ": {
+      "local": "/assets/stitch/remote/275696ad63080189.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Photographic high-resolution capture of an artisanal jade celadon tea bowl ceramic chawan. Pristine surface with delicate crackle glaze under clean studio light",
+      "screens": [
+        "sup_002_chi_ti_t_h_s_b_ng_ch_ng_snapshot_c_l_p"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDX38p8lMa7oASG17pwb5gK_ahlgVChQ3stER70eH_drgktfHy4FvqBo511dRv36hbNILcn0mW0SiAfYj1K-qZlsf1L371guKHjmR1p2k9aArzpHtlPqsFUC87LVzfIB-RqHqqoLO9gQYZKw_XE2RyxU-pmngZWk2gJcSUzKrNDx7f9lvMYiAs-9WFVBKt1wGowevRc6lgtf_6IkH3QDQgBFtgJR-3tch-HNG2f_82beSVk123C7fRjEA": {
+      "local": "/assets/stitch/remote/1e94781891593a88.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Ultra-close macro photograph of the base of a celadon ceramic tea bowl showing a distinct structural 3.5cm fracture crack line propagating through the circular ",
+      "screens": [
+        "sup_002_chi_ti_t_h_s_b_ng_ch_ng_snapshot_c_l_p"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuA_dGcZktFujK16nlMIs3yCS3sykVSnjtCLRnobMJzs3Gb4g93X14PbY0deTpMKNdy7VoCMAVNuTGhzYEEleMiTydZ0tdCFs7ktkSPltmw5dt_2NPkdw1VSFjhoqb55EIFPkJdJmY6J30za4VZfYjvtHpPCy9S_k-pO7B5pB4SYgjAqyA7FRX2gGMHR8gwyvQW5xlKt09cykAG8tlZrrBe7KZpDUrroKJrGja4lXGUwnBi_CxmssarHLg": {
+      "local": "/assets/stitch/remote/3210325362fb5aef.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "First person viewpoint of an unboxing setup on a dark wooden table. A cardboard package with logistics seals and tape being opened carefully with a ceramic blad",
+      "screens": [
+        "sup_002_chi_ti_t_h_s_b_ng_ch_ng_snapshot_c_l_p"
+      ]
+    },
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuDMP6ULZj3dDjSRe_ulC13eXtqwV3GKxtKWzTU8tKojco2A-XwrZnWqOx_Xa4rgn1xC0jI6lwujWmn2wzhtnA68tVrYEm8XypRIy3gfHeFxLEf7aNrfXnb92V0THtUD0sJZzCKMlSQNSPXYdugxkAytOcTo5Lnbtc-L5c0wbykr7CBC9COWNdcjlDXX31rWoww9VXitrs-j4tdRlll8HwSnvNRB8TRYAp0jTrjAcp5CDbfMyKaWzXje1A": {
+      "local": "/assets/stitch/remote/0676f89ee08398c4.webp",
+      "rule": "original",
+      "width": 512,
+      "height": 279,
+      "hint": "Close up photograph of an antique Vietnamese blue-white ceramic vase with delicate hand-painted motifs on a dark obsidian lacquer background with subtle golden ",
+      "screens": [
+        "sup_003_ban_h_nh_ph_n_quy_t_6_k_ch_b_n_th_m_quy_n"
+      ]
+    }
+  },
+  "stats": {
+    "elements": 28696,
+    "droppedScripts": 71,
+    "droppedHandlers": 252,
+    "images": 168,
+    "forms": 16,
+    "buttons": 808
+  }
+}
