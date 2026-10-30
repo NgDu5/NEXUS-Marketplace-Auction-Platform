@@ -59,11 +59,13 @@ public class PaymentService {
     private final WalletRepository walletRepo;
     private final TransactionTemplate tx;
     private final PaymentMode mode;
+    private final boolean confirmOnReturn;
 
     PaymentService(PaymentRepository payments, OrderService orders, PaymentAdapter adapter, DemoSigner signer, Access access, AuditLog audit, RequestValidator validator, VnpayAdapter vnpay,
-                   WalletService wallets, WalletRepository walletRepo, PlatformTransactionManager manager, PaymentMode mode) {
+                   WalletService wallets, WalletRepository walletRepo, PlatformTransactionManager manager, PaymentMode mode,
+                   @org.springframework.beans.factory.annotation.Value("${nexus.payment.vnpay.confirm-on-return:false}") boolean confirmOnReturn) {
         this.payments = payments; this.orders = orders; this.adapter = adapter; this.signer = signer; this.access = access; this.audit = audit; this.validator = validator; this.vnpay = vnpay; this.wallets = wallets; this.walletRepo = walletRepo;
-        this.tx = new TransactionTemplate(manager); this.mode = mode;
+        this.tx = new TransactionTemplate(manager); this.mode = mode; this.confirmOnReturn = confirmOnReturn;
     }
 
     @Transactional
@@ -173,7 +175,14 @@ public class PaymentService {
     public ReturnCheck returnCheck(Map<String, String> params) {
         var notice = vnpay.verify(params);
         if (notice == null) return new ReturnCheck(false, null, null, "INVALID", null);
-        if (WalletService.isTopupReference(notice.reference())) return wallets.returnCheck(notice);
+        // Optional fast path for demos and for gateways whose IPN cannot reach us: a SUCCESS return is signed by VNPAY like the IPN and goes through exactly the same checks (merchant,
+        // amount, pay date, transaction number, one claim per transaction), so applying it is idempotent with the IPN that may follow. Off by default; IPN stays the source of truth.
+        boolean settleNow = confirmOnReturn && notice.success();
+        if (WalletService.isTopupReference(notice.reference())) {
+            if (settleNow) { try { wallets.ipn(notice, params); } catch (RuntimeException notSettled) { } }
+            return wallets.returnCheck(notice);
+        }
+        if (settleNow) { try { ipn(params); } catch (RuntimeException notSettled) { } }
         var located = payments.locate(notice.reference(), "VNPAY");
         var head = orders.headline(located.orderId());
         String outcome = notice.success() ? "AWAITING_CONFIRMATION" : !notice.declined() ? "AWAITING_CONFIRMATION" : notice.responseCode().equals("24") ? "CANCELLED" : "FAILED";
