@@ -1,6 +1,6 @@
 package com.group04.platform.platform.validation;
 
-import com.group04.platform.platform.exception.Failure;
+import com.group04.platform.platform.Failure;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Path;
 import jakarta.validation.Validator;
@@ -11,19 +11,12 @@ import java.util.List;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 
-/**
- * Bean Validation for request DTOs, turned into the API error contract (422 VALIDATION_ERROR + one message).
- * Services call {@link #check} right AFTER authentication/authorisation, which keeps the long-standing order
- * 401 → 403 → 422 → 409 (a caller without permission never learns how its body was validated).
- * One message is returned: missing/blank fields first, then format problems, each group in field declaration order.
- */
 @Component
 public class RequestValidator {
     private final Validator validator;
 
     RequestValidator(Validator validator) { this.validator = validator; }
 
-    /** Validate a DTO (including nested lists annotated with @Valid); throws {@link Failure#invalid}. */
     public void check(Object dto) {
         Set<ConstraintViolation<Object>> violations = validator.validate(dto);
         if (!violations.isEmpty()) throw Failure.invalid(message(dto.getClass(), violations));
@@ -38,7 +31,6 @@ public class RequestValidator {
         return phrase(first.getMessage(), leaf(first.getPropertyPath()));
     }
 
-    /** Message for one failed field: token messages get the field name appended, full sentences are used as written. */
     public static String phrase(String message, String field) {
         if (Messages.REQUIRED.equals(message)) return message + " " + field;
         if (Messages.WHOLE_NUMBER.equals(message)) return message + ": " + field;
