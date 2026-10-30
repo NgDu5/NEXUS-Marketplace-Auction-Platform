@@ -1,39 +1,62 @@
-import { api } from '../../shared/api/client';
-import type {
-  AccountRow, ApplicationView, LoginResult, Profile, QueueRow, RegisterRequest, RegisterResult, Role, RoleOption,
-  SellerApplicationBody, UserListFilter,
-} from './types';
+import { queryOptions } from '@tanstack/react-query';
+import { api, command } from '../../shared/api/client';
+import { expectShape, isRecord, isStringArray } from '../../shared/api/guards';
+import { ROLE_CODES, type AccountStatus, type Address, type AddressBody, type AuthSession, type Province, type Ward, type LoginResult, type Permission, type Profile, type ProfileBody, type RegisterBody, type Role, type Role_, type SellerRegisterBody, type UserRow } from './types';
 
-/** Typed endpoint functions of the identity API (base path /api/v1). No React, no caching: see queries.ts and hooks/. */
+export const identityKeys = {
+  me: ['me'] as const,
+  sessions: ['sessions'] as const,
+  users: ['users'] as const,
+  roles: ['roles'] as const,
+  permissions: ['permissions'] as const,
+};
 
-export const fetchProfile = (signal?: AbortSignal) => api<Profile>('/me', { signal });
+const isProfile = (v: unknown): v is Profile => isRecord(v) && typeof v.id === 'string' && ROLE_CODES.includes(v.role as Role_) && isStringArray(v.permissions);
 
-export const login = (email: string, password: string) =>
-  api<LoginResult>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+export const meQuery = (enabled: boolean) => queryOptions({
+  queryKey: identityKeys.me, queryFn: async () => expectShape(await api<unknown>('/me'), isProfile, 'hồ sơ tài khoản'), enabled, refetchInterval: 15000, retry: false,
+});
 
-export const logout = () => api('/auth/logout', { method: 'POST' });
+export const sessionsQuery = () => queryOptions({ queryKey: identityKeys.sessions, queryFn: () => api<AuthSession[]>('/auth/sessions'), refetchInterval: 15000 });
 
-export const register = (body: RegisterRequest) =>
-  api<RegisterResult>('/auth/register', { method: 'POST', body: JSON.stringify(body) });
+export const login = (email: string, password: string) => command<LoginResult>('/auth/login', { email, password });
 
-export const fetchUsers = ({ q, page, size }: UserListFilter, signal?: AbortSignal) =>
-  api<AccountRow[]>(`/users?q=${encodeURIComponent(q)}&page=${page}&size=${size}`, { signal });
+export const register = (body: RegisterBody) => command('/auth/register', { ...body, accountType: 'BUYER' });
+export const registerSeller = (body: SellerRegisterBody) => command('/auth/register', body);
 
-export const fetchAssignableRoles = (signal?: AbortSignal) => api<RoleOption[]>('/roles/assignable', { signal });
+export const updateProfile = (body: ProfileBody) => command('/me', body, 'PATCH');
 
-export const assignRole = (id: string, role: Role) =>
-  api(`/users/${id}/role`, { method: 'PUT', body: JSON.stringify({ role }) });
+export const changePassword = (currentPassword: string, newPassword: string) => command('/auth/change-password', { currentPassword, newPassword });
+export const forgotPassword = (email: string) => command('/auth/forgot-password', { email });
+export const resetPassword = (token: string, newPassword: string) => command('/auth/reset-password', { token, newPassword });
 
-export const fetchMySellerApplications = (signal?: AbortSignal) => api<ApplicationView[]>('/me/seller-application', { signal });
+export const addressKeys = { all: ['addresses'] as const, provinces: ['geo', 'provinces'] as const };
+export const addressesQuery = () => queryOptions({ queryKey: addressKeys.all, queryFn: () => api<Address[]>('/me/addresses') });
+export const provincesQuery = () => queryOptions({ queryKey: addressKeys.provinces, queryFn: () => api<Province[]>('/geo/provinces'), staleTime: Infinity });
+export const wardsQuery = (code: string) => queryOptions({ queryKey: ['geo', 'wards', code], queryFn: () => api<Ward[]>('/geo/provinces/' + encodeURIComponent(code) + '/wards'), enabled: !!code, staleTime: Infinity });
+export const saveAddress = (id: string | null, body: AddressBody) => command<Address>(id ? '/me/addresses/' + id : '/me/addresses', body, id ? 'PATCH' : 'POST');
+export const makeDefaultAddress = (id: string) => command<Address>('/me/addresses/' + id + '/default', undefined, 'PUT');
+export const deactivateAddress = (id: string) => command<Address>('/me/addresses/' + id + '/deactivate');
 
-export const submitSellerApplication = (body: SellerApplicationBody) =>
-  api('/me/seller-application', { method: 'POST', body: JSON.stringify(body) });
+export const logout = () => command('/auth/logout');
 
-export const fetchSellerReviewQueue = (signal?: AbortSignal) => api<QueueRow[]>('/operations/seller-applications', { signal });
+export const revokeSession = (sessionId: string) => command('/auth/sessions/' + sessionId + '/revoke');
 
-/** Approval has no body; rejection sends the reason. */
-export const approveSellerApplication = (id: string) =>
-  api(`/operations/seller-applications/${id}/approve`, { method: 'POST' });
+export const USERS_PAGE = 50;
+export const usersQuery = (q = '', status = '', role = '', page = 0) => queryOptions({
+  queryKey: [...identityKeys.users, q, status, role, page],
+  queryFn: () => api<UserRow[]>(`/operations/users?page=${page}&size=${USERS_PAGE}${q ? '&q=' + encodeURIComponent(q) : ''}${status ? '&status=' + status : ''}${role ? '&role=' + role : ''}`),
+  placeholderData: (previous) => previous,
+});
 
-export const rejectSellerApplication = (id: string, reason: string) =>
-  api(`/operations/seller-applications/${id}/reject`, { method: 'POST', body: JSON.stringify({ reason }) });
+export const rolesQuery = (enabled = true) => queryOptions({ queryKey: identityKeys.roles, queryFn: () => api<Role[]>('/roles'), enabled });
+
+export const permissionsQuery = () => queryOptions({ queryKey: identityKeys.permissions, queryFn: () => api<Permission[]>('/permissions') });
+
+export const assignRole = (userId: string, role: Role_) => command('/users/' + userId + '/role', { role }, 'PUT');
+
+export const setUserStatus = (userId: string, status: AccountStatus) => command('/users/' + userId + '/status', { status }, 'PATCH');
+
+export const createRole = (body: { code: string; name: string; description: string | null }) => command('/roles', body);
+
+export const saveRolePermissions = (roleId: string, permissions: string[]) => command('/roles/' + roleId + '/permissions', { permissions }, 'PUT');
