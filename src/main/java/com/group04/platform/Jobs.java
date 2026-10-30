@@ -18,6 +18,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
+/** Polls durable business work and leaves failed items for a later scheduled tick. */
+/** Polls durable business work and leaves failed items for a later scheduled tick. */
 @Configuration
 @EnableScheduling
 public class Jobs {
