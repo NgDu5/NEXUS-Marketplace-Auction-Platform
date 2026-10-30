@@ -1,11 +1,8 @@
 import type { ReactNode } from 'react';
-import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
-import { createQueryClient } from './queryClient';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { SessionProvider } from './SessionProvider';
+import { queryClient } from './queryClient';
 
-const defaultClient = createQueryClient();
-
-/** Query cache first, then the session that owns (and clears) it. Tests pass their own `queryClient`. */
-export function AppProviders({ children, queryClient = defaultClient }: { children: ReactNode; queryClient?: QueryClient }) {
+export function AppProviders({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={queryClient}><SessionProvider>{children}</SessionProvider></QueryClientProvider>;
 }

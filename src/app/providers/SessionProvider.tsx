@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
-import { SessionContext, useSessionController } from '../../features/identity';
+import { SessionContext } from '../../features/identity/hooks/useSession';
+import { useSessionState } from '../../features/identity/hooks/useSessionState';
 
-/** Puts the signed-in session (see useSessionController) in context for every screen. */
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const session = useSessionController();
-  return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
+  return <SessionContext.Provider value={useSessionState()}>{children}</SessionContext.Provider>;
 }

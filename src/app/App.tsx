@@ -1,10 +1,34 @@
-import { AppProviders } from './providers/AppProviders';
-import { AppRoutes } from './routes';
+import { Suspense, useEffect } from 'react';
+import { useRoute } from '../shared/lib/router';
+import { useSession } from '../features/identity/hooks/useSession';
+import { DesignGalleryPage, DesignPreviewPage } from './lazy';
+import { allowed, resolveRoute } from './routes';
+import { PublicShell } from './layouts/PublicShell';
+import { WorkspaceShell } from './layouts/WorkspaceShell';
+import { ErrorMessage } from '../shared/ui/Feedback';
+import { Icon } from '../shared/ui/Icon';
+import { Link } from '../shared/ui/Link';
+
+const Loading = () => <div role="status" className="dark min-h-[40vh] bg-surface flex items-center justify-center gap-2 text-on-surface-variant font-body-sm text-body-sm"><span className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />Đang tải…</div>;
+
+function NotFound({ reason }: { reason: string }) {
+  return <div className="py-20 text-center flex flex-col items-center gap-4"><Icon name="lock" className="text-[40px] text-outline" /><h1 className="font-headline-md text-headline-md">{reason}</h1><p className="text-on-surface-variant max-w-md">Mỗi tài khoản có một vai trò và quyền được máy chủ kiểm tra theo vai trò đó. Hãy dùng tài khoản đúng vai trò để mở trang này.</p><Link to="" className="nx-btn h-10">Về trang chủ</Link></div>;
+}
 
 export function App() {
-  return <AppProviders><AppRoutes><main className="container">
-    <p className="eyebrow">NEXUS · NHÓM 04</p>
-    <h1>Sàn thương mại điện tử và đấu giá</h1>
-    <p>Ứng dụng đang được phát triển. Các chức năng sẽ được bổ sung trong các phiên bản tiếp theo.</p>
-  </main></AppRoutes></AppProviders>;
+  const route = useRoute();
+  const { signed, me, pending, error, can, workspace } = useSession();
+  const def = resolveRoute(route.parts);
+  const resolved = def?.kind === 'private' ? def : null;
+  useEffect(() => { document.title = (resolved?.title ? resolved.title + ' — ' : '') + 'NEXUS Midnight Auction'; }, [resolved?.title]);
+
+  if (def?.kind === 'preview') return <Suspense fallback={<Loading />}>{def.id ? <DesignPreviewPage id={def.id} /> : <DesignGalleryPage />}</Suspense>;
+  if (def?.kind === 'bare') return <>{def.element}</>;
+  if (def?.kind === 'public') return <PublicShell active={def.section}>{def.element}</PublicShell>;
+  if (!resolved) return <PublicShell><NotFound reason="Không tìm thấy trang" /></PublicShell>;
+  if (!signed) { window.location.replace('#/login?next=' + encodeURIComponent(route.path)); return null; }
+  if (pending) return <div className="dark min-h-screen bg-surface flex items-center justify-center text-on-surface-variant" role="status">Đang xác thực phiên…</div>;
+  if (!me) return <PublicShell><div className="max-w-md mx-auto py-20 flex flex-col gap-4 text-center"><ErrorMessage error={error} /><p>Phiên đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.</p><Link to={'login?next=' + encodeURIComponent(route.path)} className="nx-btn h-11">Đăng nhập</Link></div></PublicShell>;
+  const ok = allowed(resolved, can);
+  return <WorkspaceShell workspace={workspace ?? 'buyer'}><Suspense fallback={<Loading />}>{ok ? resolved.element : <NotFound reason="Không có quyền truy cập trang này" />}</Suspense></WorkspaceShell>;
 }
