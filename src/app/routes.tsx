@@ -84,6 +84,7 @@ const TABLE: Entry[] = [
   { pattern: 'admin/refunds/**', build: () => priv('Duyệt hoàn tiền', <Lazy.RefundsPage />, ['REFUND.APPROVE']) },
   { pattern: 'admin/payables/**', build: () => priv('Công nợ người bán', <Lazy.AdminPayablesPage />, ['PAYOUT.APPROVE']) },
   { pattern: 'admin/categories/**', build: () => priv('Danh mục', <Lazy.AdminCategoriesPage />, ['CATEGORY.MANAGE']) },
+  { pattern: 'admin/auction-demo/**', build: () => priv('Phiên đấu giá demo', <Lazy.AdminDemoEventPage />, ['AUCTION.SUSPEND']) },
   { pattern: 'admin/audit/**', build: () => priv('Audit', <Lazy.AuditPage />, ['AUDIT_LOG.VIEW']) },
 ];
 

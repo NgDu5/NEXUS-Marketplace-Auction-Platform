@@ -22,6 +22,8 @@ const admin = () => import('../features/identity/pages/admin');
 export const AdminUsersPage = named(admin, 'AdminUsersPage');
 export const AdminRolesPage = named(admin, 'AdminRolesPage');
 
+export const AdminDemoEventPage = named(() => import('../features/auctions/pages/AdminDemoEventPage'), 'AdminDemoEventPage');
+
 export const ReputationPage = named(() => import('../features/reputation/pages/account'), 'ReputationPage');
 const funds = () => import('../features/funds/pages');
 export const SellerFundsPage = named(funds, 'SellerFundsPage');
