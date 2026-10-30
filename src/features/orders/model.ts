@@ -5,6 +5,7 @@ import { big } from '../../shared/lib/format';
 export const UNRESOLVED: readonly PaymentStatus[] = ['INITIATED', 'PENDING', 'UNKNOWN', 'SUCCEEDED'];
 
 export type HoldPhase = 'HELD' | 'CONFIRMED' | 'SHIPPED' | 'RELEASED';
+/** Maps the order lifecycle status to the corresponding inventory-hold phase. */
 export const holdPhase = (status: OrderStatus): HoldPhase => ({ AWAITING_PAYMENT: 'HELD', PAID: 'CONFIRMED', PREPARING: 'CONFIRMED', IN_DELIVERY: 'SHIPPED', DELIVERED: 'SHIPPED', COMPLETED: 'SHIPPED', CANCELLED: 'RELEASED', REFUNDED: 'RELEASED' } as const)[status];
 export const holdLabel: Record<HoldPhase, string> = { HELD: 'Đang giữ chờ thanh toán', CONFIRMED: 'Đã xác nhận giữ', SHIPPED: 'Đã xuất bàn giao', RELEASED: 'Đã nhả về khả dụng' };
 
