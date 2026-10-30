@@ -34,6 +34,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+/** Coordinates shipment preparation, carrier events, and order handoff updates. */
 @Service
 public class ShipmentService {
     private static final String CARRIER = "NEXUS_CARRIER_SIMULATOR";
