@@ -25,6 +25,7 @@
 | GET | `/seller/products`, `/seller/inventory` | thêm `ever_stocked` (“Chưa nhập tồn” ≠ “Hết hàng”) |
 | GET | `/seller/auction-candidates` | picker: `eligible` + `reasons[{code,message,next_step}]` (cùng luật với tạo phiên) |
 | GET | `/wallet`, `/wallet/ledger`, `/wallet/topups`, `/wallet/topups/{id}` | ví Buyer; `provider_mode` = `SANDBOX` \| `SIMULATED` (thay cho `topup_provider`); lần nạp có `expires_at`, `resumable` (SANDBOX) và không bao giờ mang `payment_url` trong danh sách |
+| POST | `/payments/{id}/resume` | tiếp tục lần thanh toán VNPAY SANDBOX còn `PENDING` của đơn mình theo id: cùng tham chiếu/hạn gốc, trả `payment_url` mới ký; `409 PAYMENT_WINDOW_CLOSED / PAYMENT_UNDER_RECONCILIATION / PAYMENT_FINAL` |
 | POST | `/wallet/topups/{id}/resume` | tiếp tục lần nạp SANDBOX còn hạn: cùng tham chiếu/hạn, trả `payment_url`; `409 TOPUP_EXPIRED / TOPUP_FINAL / TOPUP_UNDER_RECONCILIATION / TOPUP_NOT_RESUMABLE` |
 | POST | `/wallet/topups` | `Idempotency-Key`, `{amount}`; không cộng tiền, chỉ tạo lần nạp |
 | POST | `/orders/{id}/payments` | `Idempotency-Key`, `{method: WALLET\|VNPAY}`; thiếu số dư → `409 INSUFFICIENT_WALLET_BALANCE`; **cùng khoá khác phương thức → `409 IDEMPOTENCY_CONFLICT`**; còn lần thanh toán đang mở → `409 PAYMENT_UNKNOWN` |

@@ -86,4 +86,20 @@ class VnpayOrderExpiryTest extends VnpayScenario {
         String url = topup.path("payment_url").asString();
         check("X06 an independent wallet top-up gets the standard 15 minute window (no order deadline applies)", !url.isBlank() && minutesBetween(urlParams(url).get("vnp_CreateDate"), urlParams(url).get("vnp_ExpireDate")) == 15);
     }
+
+    @Test
+    void resumingByIdKeepsTheOriginalWindowForAnAuctionWinnerOrderAndIsRefusedOnceItIsOver() {
+        Object[] s = wonAuctionOrder("x05");
+        String buyer = (String) s[0], order = (String) s[1];
+        JsonNode first = startPayment(buyer, order, "some-api-client-key-" + run);
+        var q1 = urlParams(first.path("payment_url").asString());
+        sleep(3000);
+        Resp again = raw("POST", "/payments/" + first.path("id").asString() + "/resume", buyer, null, null, null);
+        var q2 = urlParams(again.body().path("payment_url").asString());
+        check("X05 resuming by id (the attempt was made with an arbitrary key) returns the same attempt with the SAME create and expire dates", again.status() == 200 && again.body().path("id").asString().equals(first.path("id").asString())
+            && q1.get("vnp_CreateDate").equals(q2.get("vnp_CreateDate")) && q1.get("vnp_ExpireDate").equals(q2.get("vnp_ExpireDate")) && q1.get("vnp_TxnRef").equals(q2.get("vnp_TxnRef")));
+        while (secondsToDeadline(order) > -1) sleep(1000);
+        Resp late = raw("POST", "/payments/" + first.path("id").asString() + "/resume", buyer, null, null, null);
+        check("X05 after the window is over the id gives no link (409 PAYMENT_WINDOW_CLOSED)", late.status() == 409 && late.code().equals("PAYMENT_WINDOW_CLOSED"), late.status() + " " + late.code());
+    }
 }

@@ -31,6 +31,11 @@ public class PaymentRepository {
 
     public java.time.Instant initiatedAt(UUID payment) { return jdbc.queryForObject("select initiated_at from payments where id=?", (rs, n) -> Sql.instant(rs, "initiated_at"), payment); }
 
+    public Started find(UUID id) {
+        var rows = jdbc.query("select id,status,merchant_reference,requested_amount,provider_mode from payments where id=?", STARTED, id);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
     public Started findByRequestKey(UUID order, String requestKey) {
         var rows = jdbc.query("select id,status,merchant_reference,requested_amount,provider_mode from payments where order_id=? and request_key=?", STARTED, order, requestKey);
         return rows.isEmpty() ? null : rows.getFirst();

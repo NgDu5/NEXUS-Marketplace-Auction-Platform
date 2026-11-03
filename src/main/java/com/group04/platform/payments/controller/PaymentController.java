@@ -43,6 +43,8 @@ class PaymentController {
     @PostMapping("/orders/{id}/payments")
     Started start(@PathVariable UUID id, @RequestHeader("Idempotency-Key") String key, @RequestBody(required = false) StartPaymentRequest body) { return payments.start(id, key, (body == null ? new StartPaymentRequest(null) : body).method()); }
 
+    @PostMapping("/payments/{id}/resume") Started resume(@PathVariable UUID id) { return payments.resume(id); }
+
     @PostMapping("/demo/payments/{id}/events") EventResult simulate(@PathVariable UUID id, @RequestBody OutcomeRequest body) { return payments.simulate(id, body); }
 
     @PostMapping("/demo/payments/{id}/reconcile") EventResult reconcile(@PathVariable UUID id, @RequestBody OutcomeRequest body) { return payments.reconcile(id, body); }

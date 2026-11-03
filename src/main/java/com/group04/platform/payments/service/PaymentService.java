@@ -90,6 +90,26 @@ public class PaymentService {
         return started;
     }
 
+    /**
+     * Reopens the VNPAY gateway of a pending sandbox attempt by its immutable id, whatever Idempotency-Key created it: same reference, same original creation time and window (so the deadline is
+     * never extended), a freshly signed link. Only the Buyer of the order; only while the attempt is PENDING, the order awaits payment and the window is open.
+     */
+    @Transactional
+    public Started resume(UUID paymentId) {
+        var actor = access.writing("PAYMENT.START");
+        var sandbox = payments.sandbox(paymentId);
+        if (sandbox == null) throw Failure.missing();
+        var order = orders.lock(sandbox.orderId());
+        if (!order.buyerId().equals(actor.id())) throw Failure.missing();
+        String status = payments.lockStatus(paymentId);
+        if (status.equals("SUCCEEDED") || status.equals("FAILED")) throw Failure.conflict("PAYMENT_FINAL", "Lần thanh toán đã có kết quả cuối (" + status + "); không còn gì để tiếp tục.");
+        if (status.equals("UNKNOWN")) throw Failure.conflict("PAYMENT_UNDER_RECONCILIATION", "Lần thanh toán đang được đối soát với VNPAY. Không mở lại cổng để tránh trả tiền hai lần; đơn chỉ đổi khi VNPAY xác nhận.");
+        if (!status.equals("PENDING")) throw Failure.conflict("INVALID_STATE", "Lần thanh toán này không còn mở.");
+        if (!order.awaitingPayment()) throw Failure.conflict("INVALID_STATE", "Đơn không còn chờ thanh toán.");
+        if (!vnpay.configured()) throw new Failure(503, "PAYMENT_PROVIDER_NOT_CONFIGURED", "Cổng thanh toán VNPAY chưa được cấu hình.");
+        return payments.find(paymentId).withUrl(resumeUrl(sandbox.reference(), sandbox.orderId(), sandbox.amount(), sandbox.createdAt(), order.paymentDueAt()));
+    }
+
     private static final int SANDBOX_WINDOW_MINUTES = 15;
 
     private Started startSandbox(UUID buyer, UUID orderId, long amount, UUID payment, int number, String idempotencyKey, Instant orderDueAt) {
