@@ -2,17 +2,11 @@ import { queryOptions } from '@tanstack/react-query';
 import { api, command } from '../../shared/api/client';
 import type { OrderDetail } from '../orders/types';
 
-export type PaymentOutcome = 'SUCCEEDED' | 'FAILED' | 'UNKNOWN';
-
 export interface StartedPayment { id: string; status: string; merchant_reference: string; requested_amount: string; provider_mode: string; payment_url?: string }
 
 export type PayMethod = 'WALLET' | 'VNPAY';
 export const startPayment = (order: Pick<OrderDetail, 'id' | 'payments'>, method: PayMethod) =>
   command<StartedPayment>('/orders/' + order.id + '/payments', { method }, 'POST', 'payment:' + order.id + ':' + method + ':' + (order.payments.length + 1));
-
-export const simulatePayment = (paymentId: string, outcome: PaymentOutcome) => command('/demo/payments/' + paymentId + '/events', { outcome });
-
-export const reconcilePayment = (paymentId: string, outcome: 'SUCCEEDED' | 'FAILED') => command('/demo/payments/' + paymentId + '/reconcile', { outcome });
 
 export interface ReturnCheck { valid: boolean; reference: string | null; order_id: string | null; outcome: string | null; order_status: string | null; flow: 'ORDER_PAYMENT' | 'WALLET_TOPUP' | null; topup_id: string | null }
 export const checkReturn = (query: string) => api<ReturnCheck>('/integrations/payment/VNPAY/return?' + query);
