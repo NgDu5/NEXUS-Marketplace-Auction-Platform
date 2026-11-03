@@ -129,8 +129,12 @@ public class PaymentService {
             return Map.of("RspCode", "04", "Message", "Invalid amount");
         }
         String status = notice.success() ? "SUCCEEDED" : "FAILED";
-        String transaction = notice.transactionNo().isBlank() ? "VNPAY-" + notice.reference() : notice.transactionNo();
-        var event = new ProviderEvent(notice.reference(), status, transaction, Long.toString(notice.amount()), Instant.now().toString());
+        var event = new ProviderEvent(notice.reference(), status, notice.transactionNo(), Long.toString(notice.amount()), Instant.now().toString());
+        if (!notice.success() && !notice.declined()) {
+            traceRejected(event, Failure.conflict("PAYMENT_NOTICE_INCONCLUSIVE", "VNPAY báo mã " + notice.responseCode() + " / trạng thái '" + notice.transactionStatus() + "' / mã giao dịch '" + notice.transactionNo() + "': chưa kết luận được."), Canonical.json(new java.util.TreeMap<>(params)));
+            tx.executeWithoutResult(s -> queryDueSimulated(sandbox.id()));
+            return Map.of("RspCode", "00", "Message", "Received; held for reconciliation");
+        }
         Instant paidAt = null;
         if (notice.success()) {
             paidAt = verifiedPayDate(notice.payDate(), sandbox.createdAt());
@@ -151,7 +155,7 @@ public class PaymentService {
         if (WalletService.isTopupReference(notice.reference())) return wallets.returnCheck(notice);
         var located = payments.locate(notice.reference(), "VNPAY");
         var head = orders.headline(located.orderId());
-        String outcome = notice.success() ? "AWAITING_CONFIRMATION" : notice.responseCode().equals("24") ? "CANCELLED" : "FAILED";
+        String outcome = notice.success() ? "AWAITING_CONFIRMATION" : !notice.declined() ? "AWAITING_CONFIRMATION" : notice.responseCode().equals("24") ? "CANCELLED" : "FAILED";
         return new ReturnCheck(true, notice.reference(), located.orderId(), outcome, head.status());
     }
 
@@ -281,8 +285,7 @@ public class PaymentService {
         if (answer.captured() && paidAt == null) { tx.executeWithoutResult(s -> queryDueSimulated(attempt.id())); return; }
         String status = answer.captured() ? "SUCCEEDED" : "FAILED";
         long amount = answer.captured() ? answer.amount() : attempt.amount();
-        String transaction = answer.transactionNo() == null || answer.transactionNo().isBlank() ? "VNPAY-" + attempt.reference() : answer.transactionNo();
-        var event = new ProviderEvent(attempt.reference(), status, transaction, Long.toString(amount), Instant.now().toString());
+        var event = new ProviderEvent(attempt.reference(), status, answer.captured() ? answer.transactionNo() : "", Long.toString(amount), Instant.now().toString());
         try {
             tx.execute(s -> apply("VNPAY", event, amount, Instant.now(), "query:" + attempt.reference() + ":" + status, "VNPAY_QUERY", paidAt, answer.payDate()));
             tx.executeWithoutResult(s -> payments.noteReconciled(attempt.id(), "VNPAY querydr " + status));

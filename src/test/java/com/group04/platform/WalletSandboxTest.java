@@ -269,4 +269,65 @@ class WalletSandboxTest extends NexusScenario {
         Resp unknown = raw("POST", "/wallet/topups/" + u.path("id").asString() + "/resume", buyer.token(), null, null, null);
         check("S07 an UNKNOWN top-up is never reopened at the gateway (the buyer may already have paid)", unknown.status() == 409 && unknown.code().equals("TOPUP_UNDER_RECONCILIATION"), unknown.status() + " " + unknown.code());
     }
+
+    @Test
+    void s08ASignedNoticeThatIsNotConclusiveNeverCreditsNorFailsATopup() {
+        var buyer = newBuyer("ws08");
+        // (response code, transaction status, VNPAY transaction number): signed and for our merchant, but not a definite success or decline
+        String[][] cases = {{"00", "", T + "801"}, {"00", "XX", T + "802"}, {"00", "01", T + "803"}, {"07", "00", T + "804"}, {"99", "02", T + "805"}, {"00", "00", ""}};
+        for (String[] c : cases) {
+            JsonNode topup = post("/wallet/topups", buyer.token(), of("amount", "50000"), key());
+            String ref = topup.path("merchant_reference").asString(), id = topup.path("id").asString();
+            Resp held = ipn(notice(ref, 50000, c[0], c[1], c[2]));
+            check("S08 code " + c[0] + " / status '" + c[1] + "' / transaction '" + c[2] + "' is held for reconciliation, answered without confirming", held.status() == 200 && held.body().path("RspCode").asString().equals("00") && held.body().path("Message").asString().contains("held"));
+            check("S08 the top-up is UNKNOWN (not FAILED, not credited) and no transaction number was invented for it", get("/wallet/topups/" + id, buyer.token()).path("status").asString().equals("UNKNOWN") && balance(buyer.token()) == 0
+                && sql("select count(*) from provider_transactions where subject_id='" + id + "'").equals("0") && sql("select coalesce(provider_transaction_id,'') from wallet_topups where id='" + id + "'").isEmpty());
+            Resp back = call("/integrations/payment/VNPAY/return", notice(ref, 50000, c[0], c[1], c[2]));
+            check("S08 the return page does not call it a failure either", back.body().path("outcome").asString().equals("AWAITING_CONFIRMATION"));
+        }
+        JsonNode topup = post("/wallet/topups", buyer.token(), of("amount", "50000"), key());
+        String ref = topup.path("merchant_reference").asString(), id = topup.path("id").asString();
+        ipn(notice(ref, 50000, "00", "01", T + "810"));
+        check("S08 a later conclusive success still credits an UNKNOWN top-up, once", ipn(notice(ref, 50000, "00", "00", T + "811")).body().path("RspCode").asString().equals("00") && balance(buyer.token()) == 50000
+            && get("/wallet/topups/" + id, buyer.token()).path("status").asString().equals("SUCCEEDED"));
+        JsonNode declined = post("/wallet/topups", buyer.token(), of("amount", "50000"), key());
+        String dRef = declined.path("merchant_reference").asString();
+        ipn(notice(dRef, 50000, "24", "02", T + "812"));
+        check("S08 an explicit decline (24 / 02) is a definite failure", get("/wallet/topups/" + declined.path("id").asString(), buyer.token()).path("status").asString().equals("FAILED") && balance(buyer.token()) == 50000);
+    }
+
+    @Test
+    void s09ASignedNoticeForAnotherMerchantIsRejectedBeforeAnythingIsRead() {
+        var buyer = newBuyer("ws09");
+        JsonNode topup = post("/wallet/topups", buyer.token(), of("amount", "50000"), key());
+        String ref = topup.path("merchant_reference").asString(), id = topup.path("id").asString();
+        var other = notice(ref, 50000, "00", "00", T + "900");
+        other.put("vnp_TmnCode", "OTHERTMN");
+        other.put("vnp_SecureHash", vnpay.signParameters(other));
+        var missing = notice(ref, 50000, "00", "00", T + "901");
+        missing.remove("vnp_TmnCode");
+        missing.put("vnp_SecureHash", vnpay.signParameters(missing));
+        check("S09 a correctly signed notice naming another merchant (or none) is answered 97 and ignored", ipn(other).body().path("RspCode").asString().equals("97") && ipn(missing).body().path("RspCode").asString().equals("97")
+            && get("/wallet/topups/" + id, buyer.token()).path("status").asString().equals("PENDING") && balance(buyer.token()) == 0);
+        check("S09 the return page does not trust it either", !call("/integrations/payment/VNPAY/return", other).body().path("valid").asBoolean());
+    }
+
+    @Test
+    void s10AQueryAnswerThatIsNotAPaymentNeverCreditsATopup() {
+        var buyer = newBuyer("ws10");
+        String[][] cases = {{"02", T + "1001"}, {"03", T + "1002"}, {"", T + "1003"}, {"01", ""}};
+        for (String[] c : cases) {
+            JsonNode topup = post("/wallet/topups", buyer.token(), of("amount", "60000"), key());
+            String ref = topup.path("merchant_reference").asString(), id = topup.path("id").asString();
+            QUERY_ANSWERS.put(ref, request -> {
+                var m = captured(ref, 60000, c[1]);
+                m.put("vnp_TransactionType", c[0]);
+                return m;
+            });
+            exec("update wallet_topups set reconciliation_due_at=clock_timestamp()-interval '1 second' where merchant_reference='" + ref + "'");
+            eventually(() -> get("/wallet/topups/" + id, buyer.token()), x -> !x.path("status").asString().equals("PENDING"));
+            check("S10 an answer of type '" + c[0] + "' with transaction '" + c[1] + "' credits nothing and leaves the top-up UNKNOWN", get("/wallet/topups/" + id, buyer.token()).path("status").asString().equals("UNKNOWN") && balance(buyer.token()) == 0
+                && sql("select count(*) from provider_transactions where subject_id='" + id + "'").equals("0"));
+        }
+    }
 }

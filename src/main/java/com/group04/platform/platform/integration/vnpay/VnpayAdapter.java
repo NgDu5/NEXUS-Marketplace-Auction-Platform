@@ -9,6 +9,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import javax.crypto.Mac;
@@ -20,11 +21,22 @@ import org.springframework.stereotype.Component;
 public class VnpayAdapter {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyyMMddHHmmss").withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
 
-    public record Notice(String reference, long amount, String transactionNo, String responseCode, String transactionStatus, boolean success, String payDate) {}
+    /** SUCCESS: 00/00 with a VNPAY transaction number. DECLINED: an explicit refusal. INCONCLUSIVE: anything else (incomplete, unknown or missing status, success without a transaction number): money stays unresolved. */
+    public enum Outcome { SUCCESS, DECLINED, INCONCLUSIVE }
 
-    public record QueryAnswer(String responseCode, String transactionStatus, long amount, String transactionNo, String payDate) {
-        public boolean captured() { return "00".equals(responseCode) && "00".equals(transactionStatus); }
-        public boolean definitelyNotPaid() { return "91".equals(responseCode) || ("00".equals(responseCode) && "02".equals(transactionStatus)); }
+    private static final Set<String> DECLINE_CODES = Set.of("00", "09", "10", "11", "12", "13", "24", "51", "65", "75", "79");
+
+    public record Notice(String reference, long amount, String transactionNo, String responseCode, String transactionStatus, Outcome outcome, String payDate) {
+        public boolean success() { return outcome == Outcome.SUCCESS; }
+
+        public boolean declined() { return outcome == Outcome.DECLINED; }
+    }
+
+    public record QueryAnswer(String responseCode, String transactionStatus, long amount, String transactionNo, String payDate, String transactionType) {
+        /** A PAYMENT (type 01) that VNPAY captured, with its own transaction number. A refund-typed answer (02/03) or one without a transaction identity is never a payment. */
+        public boolean captured() { return "00".equals(responseCode) && "00".equals(transactionStatus) && "01".equals(transactionType) && transactionNo != null && !transactionNo.isBlank(); }
+
+        public boolean definitelyNotPaid() { return "91".equals(responseCode) || ("00".equals(responseCode) && "02".equals(transactionStatus) && (transactionType == null || transactionType.isBlank() || "01".equals(transactionType))); }
     }
 
     private final VnpayApi api;
@@ -58,13 +70,17 @@ public class VnpayAdapter {
         var signed = new TreeMap<String, String>();
         params.forEach((k, v) -> { if (k.startsWith("vnp_") && !k.equals("vnp_SecureHash") && !k.equals("vnp_SecureHashType") && v != null && !v.isEmpty()) signed.put(k, v); });
         if (!constantTimeEquals(hmac(hashData(signed)), given.toLowerCase())) return null;
+        if (!tmnCode.equals(params.get("vnp_TmnCode"))) return null;
         try {
             long wire = Long.parseLong(params.getOrDefault("vnp_Amount", ""));
             if (wire % 100 != 0 || wire <= 0) return null;
             String code = params.getOrDefault("vnp_ResponseCode", ""), status = params.getOrDefault("vnp_TransactionStatus", "");
             String reference = params.get("vnp_TxnRef");
             if (reference == null || reference.isBlank()) return null;
-            return new Notice(reference, wire / 100, params.getOrDefault("vnp_TransactionNo", ""), code, status, "00".equals(code) && "00".equals(status), params.getOrDefault("vnp_PayDate", ""));
+            String transactionNo = params.getOrDefault("vnp_TransactionNo", "");
+            Outcome outcome = "00".equals(code) && "00".equals(status) ? (transactionNo.isBlank() ? Outcome.INCONCLUSIVE : Outcome.SUCCESS)
+                : ("02".equals(status) || ("24".equals(code) && status.isBlank())) && DECLINE_CODES.contains(code) ? Outcome.DECLINED : Outcome.INCONCLUSIVE;
+            return new Notice(reference, wire / 100, transactionNo, code, status, outcome, params.getOrDefault("vnp_PayDate", ""));
         } catch (NumberFormatException e) {
             return null;
         }
@@ -102,7 +118,7 @@ public class VnpayAdapter {
             wire = Long.parseLong(rawAmount);
             if (wire % 100 != 0) throw new IllegalStateException("VNPAY answered with an amount that is not whole VND");
         }
-        return new QueryAnswer(answer.getOrDefault("vnp_ResponseCode", ""), answer.getOrDefault("vnp_TransactionStatus", ""), wire / 100, answer.getOrDefault("vnp_TransactionNo", ""), answer.getOrDefault("vnp_PayDate", ""));
+        return new QueryAnswer(answer.getOrDefault("vnp_ResponseCode", ""), answer.getOrDefault("vnp_TransactionStatus", ""), wire / 100, answer.getOrDefault("vnp_TransactionNo", ""), answer.getOrDefault("vnp_PayDate", ""), answer.getOrDefault("vnp_TransactionType", ""));
     }
 
     public String signParameters(Map<String, String> params) {
