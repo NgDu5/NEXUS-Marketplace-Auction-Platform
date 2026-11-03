@@ -1,5 +1,5 @@
 # Triển khai
 
-Main hiện có module Identity và khung các module còn lại, chưa sẵn sàng production. Không có pipeline publish/deploy hoặc Compose production. Dockerfile chỉ build artifact.
+Image production được build từ `Dockerfile` (bản build Vite phục vụ bằng nginx không đặc quyền, cổng 8080, cấu hình ở `deploy/`). CI trong `.gitlab-ci.yml` chỉ chạy khi nhóm đặt biến CI/CD `NEXUS_CI_ENABLED=true`; job cài đặt, kiểm tra kiểu, lint, chạy unit test và build, không triển khai.
 
-Trước triển khai cần rà soát Identity, bảo vệ tài nguyên các module nghiệp vụ, secret management, migration/runtime roles, provider Sandbox, TLS, backup/restore, metrics và kiểm thử nghiệp vụ theo SRS. Không dùng tài khoản local mẫu hoặc health smoke test làm bằng chứng nghiệm thu sản phẩm.
+Trước khi đưa lên môi trường thật cần thiết kế riêng: TLS, tiêu đề bảo mật theo tên miền thật, giới hạn tần suất ở lớp proxy, và backend ở chế độ production (xem `BE/docs/production.md`).
