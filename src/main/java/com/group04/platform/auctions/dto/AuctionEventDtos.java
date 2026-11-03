@@ -16,6 +16,6 @@ public final class AuctionEventDtos {
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record Quota(UUID eventId, int limit, int used, int remaining) {}
 
-    public record DemoRequest(@Min(value = 5, message = "Phiên demo kéo dài 5 hoặc 10 phút.") @Max(value = 10, message = "Phiên demo kéo dài 5 hoặc 10 phút.") Integer durationMinutes,
-                              @Min(value = 0, message = "Thời gian chờ không hợp lệ.") @Max(value = 3600, message = "Thời gian chờ không hợp lệ.") Integer startsInSeconds) {}
+    public record DemoRequest(@Min(value = 1, message = "Phiên kéo dài từ 1 phút đến 7 ngày (10080 phút).") @Max(value = 10080, message = "Phiên kéo dài từ 1 phút đến 7 ngày (10080 phút).") Integer durationMinutes,
+                              @Min(value = 0, message = "Thời gian chờ không hợp lệ.") @Max(value = 2592000, message = "Phiên chỉ có thể bắt đầu trong vòng 30 ngày tới.") Integer startsInSeconds) {}
 }

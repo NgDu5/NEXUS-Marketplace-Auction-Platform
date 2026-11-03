@@ -95,7 +95,6 @@ public class AuctionEventService {
         if (!demoEnabled) throw Failure.conflict("DEMO_EVENTS_DISABLED", "Môi trường này không bật phiên chung demo.");
         validator.check(req);
         int minutes = req.durationMinutes() == null ? 5 : req.durationMinutes();
-        if (minutes != 5 && minutes != 10) throw Failure.invalid("Phiên demo kéo dài 5 hoặc 10 phút.");
         Instant start = Instant.now().plusSeconds(req.startsInSeconds() == null ? 0 : req.startsInSeconds());
         String key = "DEMO-" + UUID.randomUUID().toString().substring(0, 8);
         events.insertIfAbsent(key, "DEMO", start, start.plus(Duration.ofMinutes(minutes)));
