@@ -28,7 +28,6 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Coordinates case lifecycles with orders, refunds, notifications, access checks, and audit records. */
 @Service
 @org.springframework.modulith.NamedInterface("api")
 public class CaseService {
