@@ -38,6 +38,8 @@ class PaymentController {
 
     @PostMapping("/operations/refunds/{id}/approve") RefundRow refundApprove(@PathVariable UUID id, @RequestBody(required = false) OutcomeRequest body) { return refunds.approve(id, body); }
 
+    @PostMapping("/operations/refunds/{id}/query") RefundRow refundQuery(@PathVariable UUID id) { return refunds.query(id); }
+
     @PostMapping("/operations/refunds/{id}/reconcile") RefundRow refundReconcile(@PathVariable UUID id, @RequestBody OutcomeRequest body) { return refunds.reconcile(id, body); }
 
     @PostMapping("/orders/{id}/payments")

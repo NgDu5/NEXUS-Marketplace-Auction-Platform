@@ -88,6 +88,30 @@ public class RefundRepository {
             responseId, code, message, transactionStatus, transactionType, transactionNo, orderInfo, payDate, refund);
     }
 
+    public VnpayRefundRequest vnpayRequest(UUID refund) {
+        var rows = jdbc.query("select request_id,transaction_type,txn_ref,amount,original_transaction_no,original_transaction_date,created_by,create_date,order_info from vnpay_refund_requests where refund_id=?",
+            (rs, n) -> new VnpayRefundRequest(rs.getString("request_id"), rs.getString("transaction_type"), rs.getString("txn_ref"), rs.getLong("amount"), rs.getString("original_transaction_no"), rs.getString("original_transaction_date"),
+                rs.getString("created_by"), rs.getString("create_date"), rs.getString("order_info")), refund);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    /** The refund transaction number VNPAY returned for this request, or null when it never answered with one. */
+    public String refundTransactionNo(UUID refund) {
+        var rows = jdbc.queryForList("select response_transaction_no from vnpay_refund_requests where refund_id=? and nullif(response_transaction_no,'') is not null", String.class, refund);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    /** True when another refund request already holds this VNPAY refund transaction number: one number can never settle two refunds. */
+    public boolean refundNoHeldByOther(UUID refund, String transactionNo) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from vnpay_refund_requests where response_transaction_no=? and refund_id<>?)", Boolean.class, transactionNo, refund));
+    }
+
+    /** Sandbox refunds that are not final, have a refund transaction number to correlate with, and were not asked about for ten minutes. */
+    public List<UUID> dueForQuery() {
+        return jdbc.queryForList("select r.id from refunds r join vnpay_refund_requests q on q.refund_id=r.id where r.provider_mode='SANDBOX' and r.status in('PROCESSING','UNKNOWN') and nullif(q.response_transaction_no,'') is not null "
+            + "and coalesce(r.last_reconciled_at,r.requested_at)<clock_timestamp()-interval '10 minutes' order by coalesce(r.last_reconciled_at,r.requested_at) limit 10", UUID.class);
+    }
+
     public long succeededTotal(UUID order) { return jdbc.queryForObject("select coalesce(sum(amount),0) from refunds where order_id=? and status='SUCCEEDED'", Long.class, order); }
 
     public List<PaymentCapture> unrefundedCaptures(UUID order) {
