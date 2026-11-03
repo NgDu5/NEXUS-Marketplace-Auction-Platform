@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record DeliveryAddressRequest(
-    @Required @Size(min = 1, max = 100, message = "Nhãn địa chỉ tối đa 100 ký tự.") String label,
+    @Size(max = 100, message = "Nhãn địa chỉ tối đa 100 ký tự.") String label,
     @Required @Size(min = 2, max = 150, message = "Tên người nhận cần 2–150 ký tự.") String recipientName,
     @Required @Pattern(regexp = Messages.VN_PHONE_TEXT, message = "Số điện thoại nhận chưa hợp lệ.") String recipientPhone,
     @Required String provinceCode,

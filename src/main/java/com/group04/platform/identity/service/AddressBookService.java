@@ -45,9 +45,13 @@ public class AddressBookService {
         if (!first && addresses.ofUser(actor.id()).stream().filter(Address::isActive).count() >= MAX_ACTIVE) throw Failure.conflict("TOO_MANY_ADDRESSES", "Tối đa " + MAX_ACTIVE + " địa chỉ đang dùng.");
         boolean makeDefault = first || Boolean.TRUE.equals(req.makeDefault());
         if (makeDefault && !first) addresses.clearDefault(actor.id());
-        UUID id = addresses.insert(actor.id(), req.label(), req.recipientName(), req.recipientPhone(), req.provinceCode(), req.wardCode(), req.streetLine(), makeDefault);
+        UUID id = addresses.insert(actor.id(), labelOf(req), req.recipientName(), req.recipientPhone(), req.provinceCode(), req.wardCode(), req.streetLine(), makeDefault);
         return addresses.find(id);
     }
+
+    static final String DEFAULT_LABEL = "Địa chỉ giao hàng";
+
+    private static String labelOf(DeliveryAddressRequest req) { return req.label() == null || req.label().isBlank() ? DEFAULT_LABEL : req.label(); }
 
     @Transactional
     public Address update(UUID id, DeliveryAddressRequest req) {
@@ -56,7 +60,7 @@ public class AddressBookService {
         if (!current.isActive()) throw Failure.conflict("ADDRESS_INACTIVE", "Địa chỉ đã ngừng dùng; hãy thêm địa chỉ mới.");
         validator.check(req);
         requireDeliverable(req);
-        addresses.update(id, req.label(), req.recipientName(), req.recipientPhone(), req.provinceCode(), req.wardCode(), req.streetLine());
+        addresses.update(id, labelOf(req), req.recipientName(), req.recipientPhone(), req.provinceCode(), req.wardCode(), req.streetLine());
         if (Boolean.TRUE.equals(req.makeDefault()) && !current.isDefault()) { addresses.clearDefault(actor.id()); addresses.setDefault(id); }
         return addresses.find(id);
     }

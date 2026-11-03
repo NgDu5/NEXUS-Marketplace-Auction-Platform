@@ -27,7 +27,7 @@ public class DeliveryAddressRepository {
 
     public List<Province> provinces() { return jdbc.query("select code,name,supported from admin_provinces order by supported desc,name", (rs, n) -> new Province(rs.getString("code"), rs.getString("name"), rs.getBoolean("supported"))); }
 
-    public List<Ward> wards(String province) { return jdbc.query("select code,name from admin_wards where province_code=? order by name", (rs, n) -> new Ward(rs.getString("code"), rs.getString("name")), province); }
+    public List<Ward> wards(String province) { return jdbc.query("select code,name from admin_wards where province_code=? and listed order by name", (rs, n) -> new Ward(rs.getString("code"), rs.getString("name")), province); }
 
     public boolean supportedProvince(String code) { return jdbc.queryForObject("select count(*) from admin_provinces where code=? and supported", Integer.class, code) > 0; }
 

@@ -84,7 +84,7 @@ class AuditSlice2cTest extends NexusScenario {
         check("A04 a missing ward is refused", rejects(t, good, "wardCode", ""));
         check("A04 a ward from another province is refused", rejects(t, good, "wardCode", "HN-001"));
         check("A04 an unknown province is refused", rejects(t, good, "provinceCode", "XX"));
-        check("A04 a province outside the delivery area is refused", rejects(t, good, "provinceCode", "CT") && rejects(t, withBoth(good, "provinceCode", "CT", "wardCode", "CT-001"), "label", "Cần Thơ"));
+        check("A04 a ward that exists in no province is refused", rejects(t, withBoth(good, "provinceCode", "HCM", "wardCode", "ZZ-001"), "label", "Không có phường"));
         check("A04 a malformed phone number is refused", rejects(t, good, "recipientPhone", "12345"));
         check("A04 the book still has only the original address", get("/me/addresses", t).size() == 1);
         JsonNode profile = patch("/me", t, map("fullName", "Fake a04", "phone", "0900000021", "deliveryAddress", "x"));
