@@ -1,45 +1,24 @@
 import { Icon } from '../../../../shared/ui/Icon';
-import { Link } from '../../../../shared/ui/Link';
 
 export function HomeHero() {
   return (
-    <section className="relative w-full overflow-hidden min-h-[75vh] lg:min-h-[82vh] flex flex-col justify-center items-center py-20 lg:py-28">
-      {/* Full-bleed artistic masterpiece background with cinematic lighting and vignettes */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <img
-          src="/assets/stitch/hero-masterpiece.webp"
-          alt="Carnation, Lily, Lily, Rose - Kiệt tác hội họa"
-          className="w-full h-full object-cover object-center filter brightness-[0.78] contrast-[1.08]"
-        />
-        {/* Top vignette to seamlessly transition with the navbar */}
-        <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-[#12121c] via-[#12121c]/60 to-transparent" />
-        {/* Center radial vignette for high-contrast typography focus */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(18,18,28,0.3)_0%,_rgba(18,18,28,0.78)_100%)]" />
-        {/* Bottom smooth fade into the live auction section */}
-        <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#12121c] via-[#12121c]/80 to-transparent" />
-      </div>
-
-      {/* Main Hero Content - Centered Majestic Composition */}
-      <div className="relative z-10 max-w-[1240px] w-full mx-auto px-gutter-mobile md:px-gutter flex flex-col justify-center items-center text-center my-auto">
-        {/* Centered Large Headline */}
-        <h1 className="font-display-lg text-4xl sm:text-5xl md:text-6xl lg:text-[68px] lg:leading-[78px] text-white font-normal max-w-4xl tracking-tight drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)] animate-fade-slide-up delay-100">
-          Những tuyệt tác, chờ một chủ nhân.
-        </h1>
-
-        {/* Centered Subtitle */}
-        <p className="font-body-lg text-body-lg text-on-surface-variant/95 max-w-2xl mx-auto leading-relaxed mt-6 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] animate-fade-slide-up delay-200">
-          Khám phá hiện vật độc bản, mua ngay hoặc tham gia các phiên đấu giá trực tiếp cùng cộng đồng sưu tầm NEXUS.
-        </p>
-
-        {/* Pill-shaped Primary CTA directing to #/auctions */}
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-4 animate-fade-slide-up delay-300">
-          <Link
-            to="auctions"
-            className="group inline-flex items-center justify-center gap-2.5 px-8 h-12 rounded-full bg-primary text-on-primary font-label-lg text-label-lg uppercase tracking-wider font-bold shadow-2xl shadow-primary/25 hover:bg-primary-container active-press transition-all duration-300"
-          >
-            <Icon name="explore" className="text-[19px] transition-transform duration-300 group-hover:rotate-45" />
-            Khám phá phiên đấu hôm nay
-          </Link>
+    <section className="relative w-full overflow-hidden pt-10 pb-12 lg:pt-16 lg:pb-24">
+      <div className="absolute inset-0 pointer-events-none opacity-40 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-secondary-container/40 via-transparent to-transparent" />
+      <div className="max-w-[1240px] mx-auto px-gutter-mobile md:px-gutter relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div className="lg:col-span-7 flex flex-col gap-6">
+          <h1 className="font-display-lg-mobile text-display-lg-mobile md:font-headline-xl md:text-headline-xl lg:text-[44px] lg:leading-[54px] text-on-surface font-normal">Những tuyệt tác, chờ một chủ nhân.</h1>
+          <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl leading-relaxed">Khám phá hiện vật độc bản, mua ngay hoặc tham gia phiên đấu giá cùng NEXUS.</p>
+          <div className="flex flex-wrap items-center gap-space-md pt-2">
+            <a href="#spotlight-lot" onClick={(e) => { e.preventDefault(); document.getElementById('spotlight-lot')?.scrollIntoView({ behavior: 'smooth' }); }} className="inline-flex items-center justify-center gap-2 px-6 h-12 rounded bg-primary text-on-primary font-label-lg text-label-lg uppercase tracking-wider hover:bg-primary-container transition-colors"><Icon name="explore" className="text-[18px]" />Khám phá phiên đấu hôm nay</a>
+          </div>
+        </div>
+        <div className="lg:col-span-5 relative">
+          <div className="relative rounded-xl overflow-hidden shadow-2xl bg-surface-container border border-surface-variant/60 group">
+            <div className="aspect-[4/3] w-full relative">
+              <img className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" src="/assets/stitch/remote/36186cab8564b424.webp" alt="Không gian phòng đấu giá riêng tư nửa đêm" />
+              <div className="absolute inset-0 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/20 to-transparent" />
+            </div>
+          </div>
         </div>
       </div>
     </section>
