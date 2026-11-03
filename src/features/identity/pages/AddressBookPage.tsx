@@ -8,6 +8,7 @@ import { PortalNav } from '../components/PortalNav';
 import type { Address } from '../types';
 import { ActionButton } from '../../../shared/ui/Actions';
 import { QueryState } from '../../../shared/ui/Feedback';
+import { DEFAULT_LABEL } from '../model';
 
 export function AddressBookPage() {
   const { me } = useSession();
@@ -21,8 +22,7 @@ export function AddressBookPage() {
       <QueryState pending={q.isPending} error={q.error} empty={!active.length && editing === null} emptyText={<span className="flex flex-col items-center gap-3">Bạn chưa có địa chỉ nhận hàng.<button type="button" className="nx-btn" onClick={() => setEditing('new')}>Thêm địa chỉ đầu tiên</button></span>}>
         <ul className="flex flex-col gap-3" data-testid="address-list">
           {active.map((a) => <li key={a.id} className="rounded-lg bg-surface-container p-4 flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-2"><strong className="font-label-lg text-label-lg">{a.label}</strong>{a.is_default && <span className="nx-chip bg-primary/15 text-primary">Mặc định</span>}</div>
-            <p className="font-body-md text-body-md">{a.recipient_name} <span className="text-on-surface-variant">• {a.recipient_phone}</span></p>
+            <div className="flex flex-wrap items-center gap-2"><strong className="font-label-lg text-label-lg">{a.recipient_name}</strong><span className="text-on-surface-variant font-body-md text-body-md">• {a.recipient_phone}</span>{a.label !== DEFAULT_LABEL && <span className="nx-chip">{a.label}</span>}{a.is_default && <span className="nx-chip bg-primary/15 text-primary">Mặc định</span>}</div>
             <p className="font-body-sm text-body-sm text-on-surface-variant">{a.full_address}</p>
             <div className="flex flex-wrap gap-2 pt-1">
               <button type="button" className="nx-btn-ghost" onClick={() => setEditing(a)}>Sửa</button>

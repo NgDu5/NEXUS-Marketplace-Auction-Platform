@@ -30,4 +30,4 @@ export interface Address {
 }
 export interface Province { code: string; name: string; supported: boolean }
 export interface Ward { code: string; name: string }
-export interface AddressBody { label: string; recipientName: string; recipientPhone: string; provinceCode: string; wardCode: string; streetLine: string; makeDefault: boolean }
+export interface AddressBody { label?: string; recipientName: string; recipientPhone: string; provinceCode: string; wardCode: string; streetLine: string; makeDefault: boolean }
