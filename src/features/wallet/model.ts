@@ -4,14 +4,12 @@ export const SOURCE_LABEL: Record<LedgerSource, string> = { TOPUP: 'Nạp ví', 
 export const SOURCE_FILTERS: [string, string][] = [['', 'Tất cả'], ['TOPUP', 'Nạp ví'], ['ORDER_PAYMENT', 'Thanh toán đơn'], ['REFUND', 'Hoàn tiền']];
 
 type Mode = Pick<Topup, 'provider_mode'>['provider_mode'];
-export const topupLabel = (status: TopupStatus, mode: Mode): string => (status === 'PENDING' ? (mode === 'SIMULATED' ? 'Chờ Support xác nhận (mô phỏng)' : 'Đang chờ cổng VNPAY') : TOPUP_LABEL[status]);
+export const topupLabel = (status: TopupStatus, mode: Mode): string => (status === 'PENDING' ? (mode === 'SIMULATED' ? 'Lịch sử mô phỏng cũ' : 'Đang chờ cổng VNPAY') : TOPUP_LABEL[status]);
 const TOPUP_LABEL: Record<TopupStatus, string> = { PENDING: 'Đang chờ', UNKNOWN: 'Chưa rõ kết quả', SUCCEEDED: 'Đã cộng vào ví', FAILED: 'Không thành công' };
 export function topupHelp(t: Pick<Topup, 'status' | 'provider_mode' | 'resumable'>): string {
   if (t.status === 'SUCCEEDED') return 'Số tiền đã được cộng vào ví đúng một lần.';
   if (t.status === 'FAILED') return 'Giao dịch bị hủy hoặc thất bại; số dư không thay đổi. Bạn có thể nạp lại.';
-  if (t.provider_mode === 'SIMULATED') return t.status === 'PENDING'
-    ? 'Chế độ mô phỏng: không có cổng thanh toán và không chuyển sang VNPAY. Số dư chưa đổi; nhân viên Hỗ trợ xác nhận kết quả cho lần nạp này.'
-    : 'Kết quả mô phỏng chưa rõ. Số dư chưa đổi; nhân viên Hỗ trợ sẽ xác nhận lại lần nạp này.';
+  if (t.provider_mode === 'SIMULATED') return 'Lần nạp này do bộ mô phỏng cũ tạo: chỉ là lịch sử, không có tiền thật và không còn cách xác nhận. Số dư không đổi; hãy nạp mới qua VNPAY sandbox.';
   if (t.status === 'UNKNOWN') return 'Chưa nhận được kết quả chắc chắn từ VNPAY. Số dư chưa được cộng; hệ thống sẽ tự truy vấn lại cùng mã giao dịch (không mở lại cổng để tránh trả hai lần).';
   return t.resumable
     ? 'Số dư chưa thay đổi. Bạn có thể quay lại cổng VNPAY sandbox để hoàn tất đúng lần nạp này; kết quả chỉ được tính khi máy chủ xác minh với VNPAY.'
