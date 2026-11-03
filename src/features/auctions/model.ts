@@ -30,7 +30,7 @@ export const myBids = (bids: readonly BidLine[]) => bids.filter((b) => b.mine);
 export const isLeading = (bids: readonly BidLine[]) => bids[0]?.mine === true;
 
 export const phaseLabel = (phase: EventPhase) => phase === 'RUNNING' ? 'Đang diễn ra' : phase === 'UPCOMING' ? 'Sắp diễn ra' : 'Hết giờ cơ sở';
-export const kindLabel = (kind: AuctionEvent['kind']) => kind === 'WEDNESDAY' ? 'Phiên thứ Tư' : kind === 'FRIDAY' ? 'Phiên thứ Sáu' : 'Phiên thử nghiệm';
+export const kindLabel = (kind: AuctionEvent['kind']) => kind === 'WEDNESDAY' ? 'Phiên thứ Tư' : kind === 'FRIDAY' ? 'Phiên thứ Sáu' : 'Phiên tùy chỉnh';
 
 export const slotsLeft = (quota: readonly EventQuota[], eventId: string, limit = 3) => quota.find((q) => q.event_id === eventId)?.remaining ?? limit;
 
