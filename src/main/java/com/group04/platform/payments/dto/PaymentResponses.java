@@ -36,7 +36,7 @@ public final class PaymentResponses {
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record RefundRow(UUID id, UUID orderId, String orderNumber, String amount, String reasonCode, String status, Instant requestedAt, Instant processedAt, String failureNote,
-                            UUID requestedBy, UUID approvedBy, UUID caseId) {}
+                            UUID requestedBy, UUID approvedBy, UUID caseId, String providerMode) {}
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record Attempt(UUID id, int attemptNumber, String status, String requestedAmount, String confirmedAmount, String providerTransactionId, Instant verifiedAt) {}
