@@ -21,7 +21,7 @@ cd be
 .\scripts\docker.ps1 destroy-data   # xóa volume (phải gõ DELETE) — chỉ khi muốn database trống hoàn toàn
 ```
 
-Lần đầu script tạo `.env.docker` (git-ignored) với mật khẩu ngẫu nhiên và khóa ký demo. Không in mật khẩu ra màn hình. Tùy chọn trong `.env.docker`: `DB_PORT` (55432), `BACKEND_PORT` (18080), `FRONTEND_PORT` (15173), `COMPOSE_PROJECT_NAME` (nexus-mvp-dev; bản main dùng nexus-main-dev nên hai baseline không chung volume), `NEXUS_PAYMENT_PROVIDER` (simulator). Chọn cổng khác nếu cổng mặc định đã dùng; đừng dùng cổng của stack demo đang chạy của người khác.
+Lần đầu script tạo `.env.docker` (git-ignored) với mật khẩu ngẫu nhiên và khóa ký demo. Không in mật khẩu ra màn hình. Tùy chọn trong `.env.docker`: `DB_PORT` (55432), `BACKEND_PORT` (18080), `FRONTEND_PORT` (15173), `COMPOSE_PROJECT_NAME` (nexus-mvp-dev; bản main dùng nexus-main-dev nên hai baseline không chung volume), `NEXUS_PAYMENT_PROVIDER` (vnpay). Chọn cổng khác nếu cổng mặc định đã dùng; đừng dùng cổng của stack demo đang chạy của người khác.
 
 Sau `up`: frontend http://127.0.0.1:15173, API qua cùng origin `/api`, backend http://127.0.0.1:18080.
 
@@ -40,7 +40,7 @@ Sau `up`: frontend http://127.0.0.1:15173, API qua cùng origin `/api`, backend 
 | Upload ảnh | nginx của FE cho body tối đa 3 MB (BE giới hạn ảnh 2 MB và vẫn từ chối file lớn hơn); ảnh tải lên đọc lại qua `/api/v1/media/{id}` cùng origin |
 | Init | `docker/db-init/01-roles-and-databases.sh` chỉ chạy khi volume trống |
 
-Để chạy VNPAY sandbox thật, đặt `NEXUS_PAYMENT_PROVIDER=vnpay` cùng `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_RETURN_URL` **trong `.env.docker` của máy bạn** (compose chuyển đúng ba biến này vào service `backend`; giá trị không được in hay commit); compose mặc định dùng simulator. Đường IPN đã đăng ký tại VNPAY phải trỏ tới chính instance này; không dùng chung tunnel/DB với stack demo khác.
+Backend chạy VNPAY sandbox: đặt `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_RETURN_URL` **trong `.env.docker` của máy bạn** (compose chuyển các biến này vào service `backend`; giá trị không được in hay commit). Thiếu hoặc sai thì backend không khởi động; compose không còn rơi về simulator. Đường IPN đã đăng ký tại VNPAY phải trỏ tới chính instance này; không dùng chung tunnel/DB với stack demo khác.
 
 ## Nâng cấp từ database cũ
 

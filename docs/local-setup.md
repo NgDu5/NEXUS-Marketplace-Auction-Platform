@@ -40,8 +40,8 @@ Test chỉ chạy trên `TEST_DB_URL`. Khi chạy lại nhiều lần trên cùn
 | `NEXUS_DEMO_SIGNING_KEY` | sinh trong `.local/env.ps1` | khóa ký của profile demo |
 | `SERVER_PORT` | `18080` | cổng backend |
 | `SPRING_PROFILES_ACTIVE` | `demo` | `demo`, `dev` hoặc `prod` (prod tắt Swagger, simulator và sự kiện đấu giá demo) |
-| `NEXUS_PAYMENT_PROVIDER` | `simulator` | `vnpay` chuyển sang cổng VNPAY sandbox |
-| `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_RETURN_URL` | trống | thông tin merchant sandbox; thiếu thì luôn dùng simulator |
+| `NEXUS_PAYMENT_PROVIDER` | `vnpay` | `vnpay` = cổng VNPAY sandbox (mặc định, fail-closed); `simulator` chỉ cho test tự động và phải đặt tường minh |
+| `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_RETURN_URL` | trống | thông tin merchant sandbox, bắt buộc; thiếu thì backend không khởi động (không rơi về simulator) |
 | `NEXUS_WALLET_MIN_TOPUP`, `NEXUS_WALLET_MAX_TOPUP` | 10.000 / 50.000.000 ₫ | giới hạn một lần nạp ví |
 | `NEXUS_WALLET_TOPUP_WINDOW_MINUTES` | 15 | thời gian một lần nạp sandbox còn hiệu lực |
 | `NEXUS_DOCS_ENABLED` | `true` (demo), `false` (dev, prod) | bật Swagger và `/v3/api-docs` |

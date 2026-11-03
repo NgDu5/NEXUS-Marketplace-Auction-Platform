@@ -25,6 +25,7 @@ import com.group04.platform.platform.idempotency.Canonical;
 import com.group04.platform.platform.idempotency.IdempotencyKey;
 import com.group04.platform.platform.idempotency.Payload;
 import com.group04.platform.platform.integration.payment.PaymentAdapter;
+import com.group04.platform.platform.integration.payment.PaymentMode;
 import com.group04.platform.platform.integration.payment.ProviderReceipt;
 import com.group04.platform.platform.integration.vnpay.VnpayAdapter;
 import com.group04.platform.platform.validation.RequestValidator;
@@ -57,13 +58,12 @@ public class PaymentService {
     private final WalletService wallets;
     private final WalletRepository walletRepo;
     private final TransactionTemplate tx;
-    private final boolean simulator;
-    private final boolean sandboxProvider;
+    private final PaymentMode mode;
 
     PaymentService(PaymentRepository payments, OrderService orders, PaymentAdapter adapter, DemoSigner signer, Access access, AuditLog audit, RequestValidator validator, VnpayAdapter vnpay,
-                   WalletService wallets, WalletRepository walletRepo, PlatformTransactionManager manager, @Value("${nexus.simulator-enabled:false}") boolean simulator, @Value("${nexus.payment.provider:simulator}") String provider) {
+                   WalletService wallets, WalletRepository walletRepo, PlatformTransactionManager manager, PaymentMode mode) {
         this.payments = payments; this.orders = orders; this.adapter = adapter; this.signer = signer; this.access = access; this.audit = audit; this.validator = validator; this.vnpay = vnpay; this.wallets = wallets; this.walletRepo = walletRepo;
-        this.tx = new TransactionTemplate(manager); this.simulator = simulator; this.sandboxProvider = provider.equalsIgnoreCase("vnpay");
+        this.tx = new TransactionTemplate(manager); this.mode = mode;
     }
 
     @Transactional
@@ -84,7 +84,7 @@ public class PaymentService {
         UUID payment = UUID.randomUUID();
         int number = payments.nextAttemptNumber(orderId);
         if (method.equals("WALLET")) return wallets.payOrder(actor.id(), order, number, idempotencyKey);
-        if (sandboxProvider) return startSandbox(actor.id(), orderId, order.totalAmount(), payment, number, idempotencyKey, order.paymentDueAt());
+        if (mode.sandbox()) return startSandbox(actor.id(), orderId, order.totalAmount(), payment, number, idempotencyKey, order.paymentDueAt());
         var started = payments.insertPending(payment, orderId, number, idempotencyKey, Hashing.sha256("pay|" + orderId + "|VNPAY|" + idempotencyKey), "NX-P-" + payment, order.totalAmount());
         audit.record("payment-start:" + payment, actor.id(), "PAYMENT.START", "SIMULATED provider intent; no real money", AuditRef.order(orderId, null, "PENDING").payment(payment).because("Lần thanh toán mô phỏng #" + number));
         return started;
@@ -366,5 +366,5 @@ public class PaymentService {
         return new EventResult(paymentId, "SUCCEEDED", fresh ? "EXTRA_CAPTURE_RECORDED" : "REPLAY_OR_TERMINAL", payments.reviewStatusOf(order.id()));
     }
 
-    private void enabled() { if (!simulator) throw new Failure(404, "SIMULATOR_DISABLED", "Simulator đã tắt."); }
+    private void enabled() { if (!mode.fakePaymentEndpoints()) throw new Failure(404, "SIMULATOR_DISABLED", "Chỉ có ở chế độ thử nghiệm: bản chạy VNPAY sandbox không có thao tác giả lập thanh toán."); }
 }
