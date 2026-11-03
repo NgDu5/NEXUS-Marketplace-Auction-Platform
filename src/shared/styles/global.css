@@ -1,16 +1,20 @@
 /* Nexus FE styles: Tailwind build (no CDN) with the Stitch "Midnight Auction" theme from src/stitch/generated/theme.json.
    Fonts and icons are bundled locally (no Google Fonts/CDN at runtime). */
-@import '@fontsource/be-vietnam-pro/300.css';
+@import '@fontsource/plus-jakarta-sans/300.css';
+@import '@fontsource/plus-jakarta-sans/400.css';
+@import '@fontsource/plus-jakarta-sans/400-italic.css';
+@import '@fontsource/plus-jakarta-sans/500.css';
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
+@import '@fontsource/playfair-display/400.css';
+@import '@fontsource/playfair-display/400-italic.css';
+@import '@fontsource/playfair-display/500.css';
+@import '@fontsource/playfair-display/600.css';
+@import '@fontsource/playfair-display/700.css';
 @import '@fontsource/be-vietnam-pro/400.css';
-@import '@fontsource/be-vietnam-pro/400-italic.css';
-@import '@fontsource/be-vietnam-pro/500.css';
 @import '@fontsource/be-vietnam-pro/600.css';
-@import '@fontsource/be-vietnam-pro/700.css';
 @import '@fontsource/noto-serif/400.css';
-@import '@fontsource/noto-serif/400-italic.css';
-@import '@fontsource/noto-serif/500.css';
 @import '@fontsource/noto-serif/600.css';
-@import '@fontsource/noto-serif/700.css';
 @import 'material-symbols/outlined.css';
 @import '../../stitch/generated/screens.css';
 
@@ -20,7 +24,7 @@
 
 @layer base {
   html, body { margin: 0; padding: 0; background: #12121c; color: #e4e1ef; }
-  body { font-family: 'Be Vietnam Pro', system-ui, sans-serif; overscroll-behavior: none; -webkit-font-smoothing: antialiased; }
+  body { font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', system-ui, sans-serif; overscroll-behavior: none; -webkit-font-smoothing: antialiased; }
   :focus-visible { outline: 2px solid #f3cf90; outline-offset: 2px; }
   [hidden] { display: none !important; }
 }
@@ -31,10 +35,10 @@
 
 @layer components {
   /* Shared primitives distilled from the Stitch design-system board (ds_001) and recurring screen patterns. */
-  .nx-btn { @apply inline-flex items-center justify-center gap-2 h-11 px-5 rounded bg-primary text-on-primary font-label-lg text-label-lg tracking-wide transition-colors hover:bg-primary-container disabled:opacity-50 disabled:cursor-not-allowed; }
-  .nx-btn-secondary { @apply inline-flex items-center justify-center gap-2 h-11 px-5 rounded bg-surface-container-high text-on-surface border border-outline-variant font-label-lg text-label-lg transition-colors hover:bg-surface-container-highest disabled:opacity-50 disabled:cursor-not-allowed; }
-  .nx-btn-ghost { @apply inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded text-primary font-label-md text-label-md hover:bg-surface-container-high transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
-  .nx-btn-danger { @apply inline-flex items-center justify-center gap-2 h-11 px-5 rounded bg-error-container/40 text-error border border-error/40 font-label-lg text-label-lg hover:bg-error-container/60 transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
+  .nx-btn { @apply inline-flex items-center justify-center gap-2 h-11 px-5 rounded bg-primary text-on-primary font-label-lg text-label-lg tracking-wide transition-all duration-200 hover:bg-primary-container active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed; }
+  .nx-btn-secondary { @apply inline-flex items-center justify-center gap-2 h-11 px-5 rounded bg-surface-container-high text-on-surface border border-outline-variant font-label-lg text-label-lg transition-all duration-200 hover:bg-surface-container-highest active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed; }
+  .nx-btn-ghost { @apply inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded text-primary font-label-md text-label-md hover:bg-surface-container-high transition-colors active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed; }
+  .nx-btn-danger { @apply inline-flex items-center justify-center gap-2 h-11 px-5 rounded bg-error-container/40 text-error border border-error/40 font-label-lg text-label-lg hover:bg-error-container/60 transition-colors active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed; }
   .nx-input { @apply w-full bg-surface-container-low border border-outline-variant rounded px-3 py-2.5 text-on-surface placeholder:text-outline font-body-md text-body-md focus:outline-none focus:border-primary transition-colors; }
   .nx-label { @apply flex flex-col gap-1.5 font-label-md text-label-md text-on-surface-variant; }
   .nx-card { @apply bg-surface-container-low rounded-xl border border-outline-variant/40; }
@@ -42,11 +46,70 @@
   .nx-chip { @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-sm text-label-sm whitespace-nowrap; }
   .nx-table :where(th) { @apply text-left font-label-sm text-label-sm uppercase tracking-wider text-outline px-4 py-3 border-b border-outline-variant/40 whitespace-nowrap; }
   .nx-table :where(td) { @apply px-4 py-3 border-b border-outline-variant/20 font-body-md text-body-md text-on-surface align-middle; }
+
+  /* Motion & Micro-interactions (Emil Kowalski & Motion.Lab craft) */
+  .motion-spring { transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+  .card-hover-elevate {
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
+  }
+  .card-hover-elevate:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 32px -8px rgba(0, 0, 0, 0.65), 0 0 24px -4px rgba(243, 207, 144, 0.1);
+  }
+  .active-press {
+    transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .active-press:active {
+    transform: scale(0.97);
+  }
 }
 
 @keyframes sheet-in { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+
+@keyframes fade-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes radar-pulse {
+  0% { transform: scale(1); opacity: 0.8; }
+  70%, 100% { transform: scale(2.6); opacity: 0; }
+}
+
+@keyframes ambient-glow {
+  0%, 100% { transform: scale(1); opacity: 0.35; }
+  50% { transform: scale(1.08); opacity: 0.6; }
+}
+
+.animate-fade-slide-up {
+  animation: fade-slide-up 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-ambient-glow {
+  animation: ambient-glow 8s ease-in-out infinite;
+}
+
+.delay-100 { animation-delay: 100ms; }
+.delay-200 { animation-delay: 200ms; }
+.delay-300 { animation-delay: 300ms; }
+.delay-400 { animation-delay: 400ms; }
+
 @media print {
   .no-print { display: none !important; }
   body, .print-surface { background: #fff !important; color: #111 !important; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

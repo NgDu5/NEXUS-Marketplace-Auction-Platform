@@ -67,43 +67,69 @@
   },
   "fontFamily": {
     "display-lg-mobile": [
-      "Noto Serif"
+      "Playfair Display",
+      "Noto Serif",
+      "serif"
     ],
     "label-sm": [
-      "Be Vietnam Pro"
+      "Plus Jakarta Sans",
+      "Be Vietnam Pro",
+      "sans-serif"
     ],
     "label-lg": [
-      "Be Vietnam Pro"
+      "Plus Jakarta Sans",
+      "Be Vietnam Pro",
+      "sans-serif"
     ],
     "label-md": [
-      "Be Vietnam Pro"
+      "Plus Jakarta Sans",
+      "Be Vietnam Pro",
+      "sans-serif"
     ],
     "body-lg": [
-      "Be Vietnam Pro"
+      "Plus Jakarta Sans",
+      "Be Vietnam Pro",
+      "sans-serif"
     ],
     "headline-sm": [
-      "Noto Serif"
+      "Playfair Display",
+      "Noto Serif",
+      "serif"
     ],
     "display-lg": [
-      "Noto Serif"
+      "Playfair Display",
+      "Noto Serif",
+      "serif"
     ],
     "headline-lg": [
-      "Noto Serif"
+      "Playfair Display",
+      "Noto Serif",
+      "serif"
     ],
     "body-md": [
-      "Be Vietnam Pro"
+      "Plus Jakarta Sans",
+      "Be Vietnam Pro",
+      "sans-serif"
     ],
     "headline-xl": [
-      "Noto Serif"
+      "Playfair Display",
+      "Noto Serif",
+      "serif"
     ],
     "headline-xl-mobile": [
-      "Noto Serif"
+      "Playfair Display",
+      "Noto Serif",
+      "serif"
     ],
     "body-sm": [
-      "Be Vietnam Pro"
+      "Plus Jakarta Sans",
+      "Be Vietnam Pro",
+      "sans-serif"
     ],
     "headline-md": [
-      "Noto Serif"
+      "Playfair Display",
+      "Noto Serif",
+      "serif"
     ]
   },
   "fontSize": {
