@@ -2,7 +2,7 @@
 
 Backend của sàn mua ngay và đấu giá hiện vật Nexus: Spring Boot 4.1, Java 21+, JDBC thuần (không ORM), Flyway, PostgreSQL 18, Spring Modulith. Phiên đăng nhập là bearer token đục; quyền (RBAC) đọc từ cơ sở dữ liệu ở mỗi request, mỗi tài khoản có đúng một vai trò (`BUYER`, `SELLER`, `SUPPORT`, `ADMIN`).
 
-Thanh toán, ví, vận chuyển, hoàn tiền và chi trả là mô phỏng hoặc sandbox; không có giao dịch tiền thật. Repo giao diện nằm riêng (`FE`), hai repo đặt cạnh nhau khi chạy bằng Docker.
+Nạp ví, thanh toán và hoàn tiền khoản thu chạy qua VNPAY sandbox; vận chuyển và rút tiền Seller là mô phỏng DEMO; không có giao dịch tiền thật. Repo giao diện nằm riêng (`FE`), hai repo đặt cạnh nhau khi chạy bằng Docker.
 
 ## Tài liệu
 
