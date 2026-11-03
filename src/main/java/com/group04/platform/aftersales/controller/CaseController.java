@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.RestController;
 
+/** REST endpoints for buyer, seller, and operations case workflows. */
 @Tag(name = "Khiếu nại, hủy đơn và trả hàng")
 @RestController
 @RequestMapping("/api/v1")
