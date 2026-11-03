@@ -58,13 +58,23 @@ public class AuctionService {
     private final AuctionEventService events;
     private final BuyerReputationService reputation;
     private final int paymentWindowSeconds;
+    private final int dayEventWindowSeconds;
 
     AuctionService(AuctionRepository auctions, CatalogService catalog, InventoryService inventory, OrderService orders, CheckoutService checkout, AddressBookService addresses, Notifier notifier, Access access,
                    AuditLog audit, RequestValidator validator, AuctionEventService events, BuyerReputationService reputation,
-                   @Value("${nexus.auction.payment-window-minutes:1440}") int paymentWindowMinutes, @Value("${nexus.auction.payment-window-seconds:0}") int paymentWindowSeconds) {
+                   @Value("${nexus.auction.payment-window-minutes:1440}") int paymentWindowMinutes, @Value("${nexus.auction.payment-window-seconds:0}") int paymentWindowSeconds,
+                   @Value("${nexus.auction.day-event-payment-window-minutes:1440}") int dayEventWindowMinutes) {
         this.auctions = auctions; this.catalog = catalog; this.inventory = inventory; this.orders = orders; this.checkout = checkout; this.addresses = addresses; this.notifier = notifier;
         this.access = access; this.audit = audit; this.validator = validator; this.events = events; this.reputation = reputation;
         this.paymentWindowSeconds = paymentWindowSeconds > 0 ? paymentWindowSeconds : paymentWindowMinutes * 60;
+        this.dayEventWindowSeconds = dayEventWindowMinutes * 60;
+    }
+
+    /** The winner of a Wednesday or Friday lot pays within the long day-event window (24 hours by default); a lot of an event the Admin opened by hand uses the short one (5 minutes by default). */
+    private int windowFor(UUID auction) {
+        UUID eventId = auctions.eventOf(auction);
+        var event = eventId == null ? null : events.find(eventId);
+        return event != null && (event.kind().equals("WEDNESDAY") || event.kind().equals("FRIDAY")) ? dayEventWindowSeconds : paymentWindowSeconds;
     }
 
     public List<Summary> list(String status, int page, int size) {
@@ -236,7 +246,7 @@ public class AuctionService {
             audit.record("auction-no-bids:" + id, null, "AUCTION.NO_BIDS", "Fixed end without bids; hold released", new AuditRef(auction.productId(), null, null, id, null, state, "NO_BIDS", "Hết giờ không có lượt đặt; nhả 1 đơn vị"));
             return;
         }
-        auctions.settleWon(id, paymentWindowSeconds);
+        auctions.settleWon(id, windowFor(id));
         var settled = auctions.get(id);
         var winner = auctions.bidderOf(settled.winningBidId());
         UUID order = checkout.createAuctionOrder(new AuctionSettlement(id, settled.productId(), winner.bidderId(), winner.amount(), settled.shippingFee(), settled.shippingQuoteReference(), settled.winnerPaymentDueAt(),

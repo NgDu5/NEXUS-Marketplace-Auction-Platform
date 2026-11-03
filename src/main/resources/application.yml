@@ -29,8 +29,10 @@ management:
         include: health
 nexus:
   auction:
-    # Time the winner has to pay, counted from the moment the result is ready: 5 minutes in the demo, 24 hours (1440) in production.
+    # Time the winner has to pay, counted from the moment the result is ready. Lots of an event the Admin opened by hand (short, any length): 5 minutes here, 24 hours (1440) in production.
     payment-window-minutes: ${NEXUS_AUCTION_PAYMENT_WINDOW_MINUTES:5}
+    # The same for lots of the Wednesday and Friday events (a whole day long): 24 hours.
+    day-event-payment-window-minutes: ${NEXUS_AUCTION_DAY_EVENT_PAYMENT_WINDOW_MINUTES:1440}
     demo-events-enabled: ${NEXUS_AUCTION_DEMO_EVENTS:true}
   simulator-enabled: ${NEXUS_SIMULATOR_ENABLED:true}
   jobs-enabled: ${NEXUS_JOBS_ENABLED:true}
