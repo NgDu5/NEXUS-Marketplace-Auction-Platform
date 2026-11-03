@@ -102,4 +102,34 @@ class ExtraCaptureSellerFundsTest extends NexusScenario {
         JsonNode funds = eventually(() -> get("/seller/funds", seller.token()), n -> money(n, "available") == 114000, 20);
         check("X03 the sale is released even though the surplus refund is still open (it is not the Seller's money)", money(funds, "available") == 114000 && money(funds, "held") == 0);
     }
+
+    private void extraRefundDuringDelivery(String label, boolean delivered) {
+        String support = support();
+        var seller = newSeller(label + "-seller");
+        var buyer = newBuyer(label + "-buyer");
+        var p = product(seller.token(), category(), label, 2);
+        Placed order = checkout(buyer.token(), p.id());
+        JsonNode attempt = paid(buyer.token(), support, order.id());
+        post("/seller/orders/" + order.id() + "/prepare", seller.token(), null);
+        var ship = handOver(seller.token(), order.id());
+        if (delivered) carrier(ship.path("id").asString(), "DELIVERED");
+        String expected = delivered ? "DELIVERED" : "IN_DELIVERY";
+        check(label + " the order is " + expected + " when the second capture arrives", get("/orders/" + order.id(), buyer.token()).path("status").asString().equals(expected));
+        Map<String, Object> extra = map("reference", attempt.path("merchant_reference").asString(), "amount", attempt.path("requested_amount").asString(), "status", "SUCCEEDED",
+            "transactionId", "SIM-EXTRA-" + label + "-" + run, "eventAt", Instant.now().toString());
+        raw("POST", "/integrations/payment/NEXUS_PAYMENT_SIMULATOR/callback", null, extra, null, of("X-Demo-Signature", signature(extra)));
+        refundExtra(order, support, "Refund the duplicate capture while the order is " + expected);
+        check(label + " refunding the extra capture (the size of the whole order) does NOT close the main sale as REFUNDED", get("/orders/" + order.id(), buyer.token()).path("status").asString().equals(expected));
+        check(label + " the Seller is not told the order was refunded", get("/me/notifications", seller.token()).valueStream().noneMatch((n) -> n.path("kind").asString().equals("ORDER_REFUNDED")));
+        if (!delivered) carrier(ship.path("id").asString(), "DELIVERED");
+        post("/orders/" + order.id() + "/confirm-receipt", buyer.token(), null);
+        JsonNode done = eventually(() -> get("/seller/funds", seller.token()), n -> money(n, "available") == 114000, 20);
+        check(label + " the Seller is released exactly 114000, once", money(done, "available") == 114000 && done.path("ledger").size() == 1 && sql("select count(*) from seller_fund_ledger where order_id='" + order.id() + "'").equals("1"));
+    }
+
+    @Test
+    void anExtraRefundWhileTheOrderIsInDeliveryDoesNotCloseTheSale() { extraRefundDuringDelivery("x04", false); }
+
+    @Test
+    void anExtraRefundAfterDeliveryDoesNotCloseTheSale() { extraRefundDuringDelivery("x05", true); }
 }
