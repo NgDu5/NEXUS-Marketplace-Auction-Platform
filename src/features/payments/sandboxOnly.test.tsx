@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { OrderDetail } from '../orders/types';
 import { PaymentAttempts } from './components/PaymentAttempts';
@@ -32,6 +32,30 @@ describe('VNPAY sandbox only: no fake payment controls', () => {
     expect(screen.getAllByTestId('simulated-history')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: /Tiếp tục thanh toán/ })).toBeNull();
     expect(screen.getByTestId('vnpay-option-note').textContent).not.toMatch(/^['"‘“]|['"’”]$/);
+  });
+
+  it('a real pending sandbox attempt still blocks a second method and offers to resume the SAME attempt', () => {
+    render(wrap(<PaymentAttempts order={upgraded({ payments: [attempt('s1', 'SIMULATED', 'PENDING'), attempt('v1', 'SANDBOX', 'PENDING')] })} buyer />));
+    expect(screen.queryByTestId('payment-methods')).toBeNull();
+    expect(screen.getByTestId('payment-open-note')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Tiếp tục thanh toán VNPAY \(lần #2\)/ })).toBeInTheDocument();
+  });
+
+  it.each([['an ordinary order', {}], ['an auction-winner order', { auction_id: 'au1', source: 'AUCTION' }]])('resume after a reload for %s asks the server to reopen that attempt by its id and goes to the new link', async (_label, extra) => {
+    const calls: { url: string; method: string | undefined; key: string | null }[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      calls.push({ url, method: init.method, key: new Headers(init.headers).get('Idempotency-Key') });
+      return new Response(JSON.stringify({ id: 'v1', status: 'PENDING', provider_mode: 'SANDBOX', payment_url: 'about:blank#resumed' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }));
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+    render(wrap(<PaymentAttempts order={upgraded({ ...extra, payments: [attempt('s1', 'SIMULATED', 'FAILED'), attempt('v1', 'SANDBOX', 'PENDING')] })} buyer />));
+    fireEvent.click(screen.getByRole('button', { name: /Tiếp tục thanh toán VNPAY \(lần #2\)/ }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('about:blank#resumed'));
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toContain('/payments/v1/resume');
+    expect(calls[0].url).not.toContain('/orders/');
+    expect(calls[0].method).toBe('POST');
   });
 
   it('the chooser itself never shows literal quote marks around its copy', () => {

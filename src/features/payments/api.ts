@@ -8,6 +8,9 @@ export type PayMethod = 'WALLET' | 'VNPAY';
 export const startPayment = (order: Pick<OrderDetail, 'id' | 'payments'>, method: PayMethod) =>
   command<StartedPayment>('/orders/' + order.id + '/payments', { method }, 'POST', 'payment:' + order.id + ':' + method + ':' + (order.payments.length + 1));
 
+/** Reopens the VNPAY gateway of a pending attempt by its id (whatever key created it): the server answers with the same attempt and reference, a freshly signed link and the ORIGINAL deadline. */
+export const resumePayment = (paymentId: string) => command<StartedPayment>('/payments/' + paymentId + '/resume');
+
 export interface ReturnCheck { valid: boolean; reference: string | null; order_id: string | null; outcome: string | null; order_status: string | null; flow: 'ORDER_PAYMENT' | 'WALLET_TOPUP' | null; topup_id: string | null }
 export const checkReturn = (query: string) => api<ReturnCheck>('/integrations/payment/VNPAY/return?' + query);
 
