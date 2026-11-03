@@ -1,10 +1,5 @@
 package com.group04.platform.orders.service;
 
-import com.group04.platform.orders.model.LockedOrder;
-import com.group04.platform.orders.model.OrderAccess;
-import com.group04.platform.orders.model.OrderHeadline;
-import com.group04.platform.orders.model.SellerProblem;
-import com.group04.platform.orders.model.ShipmentView;
 
 import com.group04.platform.inventory.service.InventoryService;
 import com.group04.platform.notifications.service.Notifier;
@@ -12,11 +7,17 @@ import com.group04.platform.orders.dto.OrderResponses.InvoiceDetail;
 import com.group04.platform.orders.dto.OrderResponses.OrderDetail;
 import com.group04.platform.orders.dto.OrderResponses.OrderRow;
 import com.group04.platform.orders.dto.OrderResponses.OrderSummary;
+import com.group04.platform.orders.model.LockedOrder;
+import com.group04.platform.orders.model.OrderAccess;
+import com.group04.platform.orders.model.OrderHeadline;
+import com.group04.platform.orders.model.SellerProblem;
+import com.group04.platform.orders.model.ShipmentView;
 import com.group04.platform.orders.repository.OrderRepository;
 import com.group04.platform.platform.Failure;
 import com.group04.platform.platform.audit.AuditLog;
 import com.group04.platform.platform.audit.AuditRef;
 import com.group04.platform.platform.auth.Access;
+import com.group04.platform.platform.integration.payment.PaymentMode;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -33,9 +34,10 @@ public class OrderService {
 
     private final Notifier notifier;
     private final PayableService payables;
+    private final PaymentMode mode;
 
-    OrderService(OrderRepository orders, InventoryService inventory, Access access, AuditLog audit, Notifier notifier, PayableService payables) {
-        this.orders = orders; this.inventory = inventory; this.access = access; this.audit = audit; this.notifier = notifier; this.payables = payables;
+    OrderService(OrderRepository orders, InventoryService inventory, Access access, AuditLog audit, Notifier notifier, PayableService payables, PaymentMode mode) {
+        this.mode = mode; this.orders = orders; this.inventory = inventory; this.access = access; this.audit = audit; this.notifier = notifier; this.payables = payables;
     }
 
     public List<OrderSummary> list(String view, String q, String status, int page, int size) {
@@ -93,10 +95,21 @@ public class OrderService {
     @Transactional
     public void expire(UUID id) {
         var order = lock(id);
-        if (order.awaitingPayment() && order.paymentDueAt().isBefore(Instant.now()) && !orders.hasUnresolvedPayment(id)) cancelLocked(order, "Verified unpaid deadline expired", null);
+        if (order.awaitingPayment() && order.paymentDueAt().isBefore(Instant.now()) && !orders.hasUnresolvedPayment(id, mode.sandbox())) {
+            retireLegacySimulations(id);
+            cancelLocked(order, "Verified unpaid deadline expired", null);
+        }
     }
 
-    public List<UUID> expiredUnpaid() { return orders.expiredUnpaidIds(); }
+    /** Sandbox runtime only; the order must be locked by the caller. Closes the old simulator's open attempts (see OrderRepository.retireSimulated) with an audit entry each. */
+    public void retireLegacySimulations(UUID orderId) {
+        if (!mode.sandbox()) return;
+        for (UUID payment : orders.retireSimulated(orderId))
+            audit.record("simulation-retired:" + payment, null, "PAYMENT.SIMULATION_RETIRED", "Open attempt of the old simulator closed in the VNPAY sandbox runtime; history kept, no money involved",
+                AuditRef.order(orderId, "OPEN", "FAILED").payment(payment).because("SIMULATION_RETIRED: lần thử mô phỏng cũ không còn hiệu lực"));
+    }
+
+    public List<UUID> expiredUnpaid() { return orders.expiredUnpaidIds(mode.sandbox()); }
 
     @Transactional
     public OrderDetail confirmReceipt(UUID id) {
@@ -202,7 +215,8 @@ public class OrderService {
     private void cancelLocked(LockedOrder order, String reason, UUID actor) {
         if (order.cancelled()) return;
         if (!order.awaitingPayment()) throw Failure.conflict("INVALID_STATE", "MVP chỉ hủy đơn chưa thanh toán.");
-        if (orders.hasMoneyInFlight(order.id())) throw Failure.conflict("PAYMENT_UNKNOWN", "Phải đối soát thanh toán trước khi hủy/nhả tồn.");
+        if (!orders.hasMoneyInFlight(order.id(), mode.sandbox())) retireLegacySimulations(order.id());
+        if (orders.hasMoneyInFlight(order.id(), mode.sandbox())) throw Failure.conflict("PAYMENT_UNKNOWN", "Phải đối soát thanh toán trước khi hủy/nhả tồn.");
         inventory.releaseOrderHolds(order.id(), reason);
         orders.markCancelled(order.id(), reason);
         audit.record("cancel:" + order.id(), actor, "ORDER.CANCELLED", reason, AuditRef.order(order.id(), "AWAITING_PAYMENT", "CANCELLED").because(reason));

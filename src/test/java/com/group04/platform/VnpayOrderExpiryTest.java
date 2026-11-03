@@ -102,4 +102,17 @@ class VnpayOrderExpiryTest extends VnpayScenario {
         Resp late = raw("POST", "/payments/" + first.path("id").asString() + "/resume", buyer, null, null, null);
         check("X05 after the window is over the id gives no link (409 PAYMENT_WINDOW_CLOSED)", late.status() == 409 && late.code().equals("PAYMENT_WINDOW_CLOSED"), late.status() + " " + late.code());
     }
+
+    @Test
+    void anUnpaidWinnerOrderWithOnlyAnOldSimulatedAttemptExpiresAndReleasesItsStockOnce() {
+        Object[] s = wonAuctionOrder("x06");
+        String order = (String) s[1];
+        exec("insert into payments(id,order_id,attempt_number,request_key,request_hash,provider_code,provider_mode,merchant_reference,requested_amount,status,dispatched_at,reconciliation_due_at) "
+            + "select gen_random_uuid(),'" + order + "',1,'legacy-" + run + "',repeat('f',64),'NEXUS_PAYMENT_SIMULATOR','SIMULATED','LEGACY-" + run + "',total_amount,'PENDING',clock_timestamp(),clock_timestamp()+interval '5 minutes' from orders where id='" + order + "'");
+        while (secondsToDeadline(order) > -1) sleep(1000);
+        JsonNode expired = eventually(() -> get("/orders/" + order, (String) s[0]), n -> n.path("status").asString().equals("CANCELLED"), 60);
+        check("X06 the expiry job cancels the unpaid order although the old simulated attempt was open", expired.path("status").asString().equals("CANCELLED"));
+        check("X06 the held stock was released exactly once and the old attempt is kept as retired history", sql("select count(*) from inventory_movements m join inventory_reservations r on r.id=m.reservation_id join order_items i on i.id=r.order_item_id where i.order_id='" + order + "' and m.kind='RELEASE'").equals("1")
+            && sql("select count(*) from payments where order_id='" + order + "' and status='FAILED' and failure_code='SIMULATION_RETIRED'").equals("1"));
+    }
 }

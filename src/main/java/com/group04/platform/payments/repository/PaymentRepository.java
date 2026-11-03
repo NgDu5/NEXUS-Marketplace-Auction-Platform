@@ -41,8 +41,8 @@ public class PaymentRepository {
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
-    public boolean hasOpenAttempt(UUID order) {
-        return jdbc.queryForObject("select count(*) from payments where order_id=? and status in('INITIATED','PENDING','UNKNOWN','SUCCEEDED')", Integer.class, order) > 0;
+    public boolean hasOpenAttempt(UUID order, boolean ignoreSimulated) {
+        return jdbc.queryForObject("select count(*) from payments where order_id=? and status in('INITIATED','PENDING','UNKNOWN','SUCCEEDED') and not (?::boolean and provider_mode='SIMULATED' and status<>'SUCCEEDED')", Integer.class, order, ignoreSimulated) > 0;
     }
 
     public int nextAttemptNumber(UUID order) { return jdbc.queryForObject("select coalesce(max(attempt_number),0)+1 from payments where order_id=?", Integer.class, order); }
