@@ -34,9 +34,11 @@ public class OrderService {
 
     private final Notifier notifier;
     private final PayableService payables;
+    private final PayoutControlService payoutControl;
     private final PaymentMode mode;
 
-    OrderService(OrderRepository orders, InventoryService inventory, Access access, AuditLog audit, Notifier notifier, PayableService payables, PaymentMode mode) {
+    OrderService(OrderRepository orders, InventoryService inventory, Access access, AuditLog audit, Notifier notifier, PayableService payables, PaymentMode mode, @org.springframework.context.annotation.Lazy PayoutControlService payoutControl) {
+        this.payoutControl = payoutControl;
         this.mode = mode; this.orders = orders; this.inventory = inventory; this.access = access; this.audit = audit; this.notifier = notifier; this.payables = payables;
     }
 
@@ -135,6 +137,7 @@ public class OrderService {
         if (orders.markCompleted(order.id()) == 0) return;
         audit.record("complete:" + order.id(), actor, "ORDER.COMPLETED", why, AuditRef.order(order.id(), "DELIVERED", "COMPLETED").because(why));
         payables.recordFor(order.id(), order.sellerId());
+        payoutControl.screenCompleted(order.id(), order.sellerId());
         var row = orders.row(order.id());
         notifier.notify(order.sellerId(), "ORDER_COMPLETED", "ORDER", order.id(), "Đơn " + row.orderNumber() + " đã hoàn tất", "Người mua đã nhận hàng (hoặc hết thời hạn khiếu nại). Giao dịch đã hoàn tất.", "order-completed:" + order.id() + ":seller");
         notifier.notify(order.buyerId(), "ORDER_COMPLETED", "ORDER", order.id(), "Đơn " + row.orderNumber() + " đã hoàn tất", "Cảm ơn bạn đã mua hàng. Chứng từ giao dịch đã được lập.", "order-completed:" + order.id() + ":buyer");
