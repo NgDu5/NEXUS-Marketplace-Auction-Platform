@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import { api, command } from '../../shared/api/client';
 import { expectShape, isRecord, isStringArray } from '../../shared/api/guards';
-import { ROLE_CODES, type AccountStatus, type Address, type AddressBody, type AuthSession, type Province, type Ward, type LoginResult, type Permission, type Profile, type ProfileBody, type RegisterBody, type Role, type Role_, type SellerRegisterBody, type UserRow } from './types';
+import { ROLE_CODES, type AccountStatus, type Address, type AddressBody, type AuthSession, type Province, type Ward, type AuthProviders, type ForgotResult, type LoginResult, type OtpChallenge, type Permission, type Profile, type ProfileBody, type RegisterBody, type RegisterResult, type ResetGrant, type Role, type Role_, type SellerRegisterBody, type UserRow } from './types';
 
 export const identityKeys = {
   me: ['me'] as const,
@@ -21,13 +21,19 @@ export const sessionsQuery = () => queryOptions({ queryKey: identityKeys.session
 
 export const login = (email: string, password: string) => command<LoginResult>('/auth/login', { email, password });
 
-export const register = (body: RegisterBody) => command('/auth/register', { ...body, accountType: 'BUYER' });
-export const registerSeller = (body: SellerRegisterBody) => command('/auth/register', body);
+export const register = (body: RegisterBody) => command<RegisterResult>('/auth/register', { ...body, accountType: 'BUYER' });
+export const registerSeller = (body: SellerRegisterBody) => command<RegisterResult>('/auth/register', body);
+export const verifyRegistration = (challengeId: string, code: string) => command<LoginResult>('/auth/register/verify', { challengeId, code });
+export const verifyLogin = (challengeId: string, code: string) => command<LoginResult>('/auth/login/verify', { challengeId, code });
+export const resendCode = (challengeId: string) => command<OtpChallenge>('/auth/otp/resend', { challengeId });
+export const googleSignIn = (credential: string) => command<LoginResult>('/auth/google', { credential });
+export const providersQuery = () => queryOptions({ queryKey: ['auth', 'providers'] as const, queryFn: () => api<AuthProviders>('/auth/providers'), staleTime: 5 * 60_000, retry: false });
 
 export const updateProfile = (body: ProfileBody) => command('/me', body, 'PATCH');
 
 export const changePassword = (currentPassword: string, newPassword: string) => command('/auth/change-password', { currentPassword, newPassword });
-export const forgotPassword = (email: string) => command('/auth/forgot-password', { email });
+export const forgotPassword = (email: string) => command<ForgotResult>('/auth/forgot-password', { email });
+export const verifyResetCode = (challengeId: string, code: string) => command<ResetGrant>('/auth/forgot-password/verify', { challengeId, code });
 export const resetPassword = (token: string, newPassword: string) => command('/auth/reset-password', { token, newPassword });
 
 export const addressKeys = { all: ['addresses'] as const, provinces: ['geo', 'provinces'] as const };

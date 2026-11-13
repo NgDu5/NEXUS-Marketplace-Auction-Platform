@@ -50,3 +50,15 @@
   body, .print-surface { background: #fff !important; color: #111 !important; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* Browser autofill paints inputs light blue/yellow, which breaks the dark auth forms: keep the field colour and text colour. */
+.nx-auth-field:-webkit-autofill,
+.nx-auth-field:-webkit-autofill:hover,
+.nx-auth-field:-webkit-autofill:focus,
+.nx-auth-field:-webkit-autofill:active {
+  -webkit-text-fill-color: #e4e1ef;
+  caret-color: #e4e1ef;
+  -webkit-box-shadow: 0 0 0 1000px #292934 inset;
+  box-shadow: 0 0 0 1000px #292934 inset;
+  transition: background-color 9999s ease-out 0s;
+}

@@ -10,7 +10,18 @@ export interface Profile {
   permissions: string[];
 }
 
-export interface LoginResult { token: string; sessionId: string; expiresAt: string; credentialMode: string }
+export interface OtpChallenge {
+  challengeId: string; purpose: 'REGISTER' | 'LOGIN' | 'RESET'; maskedEmail: string; expiresAt: string; resendAvailableAt: string;
+  expiresInSeconds: number; resendInSeconds: number; resendsLeft: number; codeLength: number;
+}
+
+/** Either a session, or (when the e-mail code step is on) only the challenge to answer. */
+export interface LoginResult { token?: string; sessionId?: string; expiresAt?: string; credentialMode?: string; challenge?: OtpChallenge }
+
+export interface RegisterResult { id?: string; message: string; challenge?: OtpChallenge }
+export interface ForgotResult { message: string; challenge: OtpChallenge }
+export interface ResetGrant { token: string; expiresAt: string }
+export interface AuthProviders { google: { enabled: boolean; clientId: string | null }; otp: { enabled: boolean; codeLength: number } }
 
 export interface AuthSession { id: string; issued_at: string; last_seen_at: string; expires_at: string; revoked_at: string | null }
 
