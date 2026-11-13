@@ -6,7 +6,7 @@ import { sortProducts, canQuickBuy, relatedProducts, toProductBody } from './cat
 import { isQuoteRejection, quoteSignature, shortLines } from './checkout/model';
 import { nextCarrierEvents, journeyIndex } from './fulfillment/model';
 import { previewAdjustment, ledgerBalance, stockTotals, share } from './inventory/model';
-import { filterOrders, orderTotals, holdPhase, derivedSteps } from './orders/model';
+import { filterOrders, orderTotals, holdPhase, derivedSteps, orderStatusLabel, ORDER_STATUS_LABELS, ORDER_FILTERS } from './orders/model';
 import { groupExceptions, kindOf, filterAudit } from './operations/model';
 import { passwordScore, sessionState } from './identity/model';
 import type { Auction, SellerAuction } from './auctions/types';
@@ -88,6 +88,39 @@ describe('orders model', () => {
     expect(filterOrders(all, 'PROCESSING', '').map((o) => o.id)).toEqual(['1']);
     expect(filterOrders(all, 'all', 'sơn mài').map((o) => o.id)).toEqual(['2']);
     expect(filterOrders(all, 'REVIEW', '').map((o) => o.id)).toEqual(['3']);
+  });
+  it('standardizes 6 order status labels and preserves PROCESSING filter tab', () => {
+    expect(ORDER_STATUS_LABELS.AWAITING_PAYMENT).toBe('Chờ thanh toán');
+    expect(orderStatusLabel('AWAITING_PAYMENT')).toBe('Chờ thanh toán');
+    expect(orderStatusLabel('PAID')).toBe('Đang chuẩn bị');
+    expect(orderStatusLabel('PREPARING')).toBe('Đang chuẩn bị');
+    expect(orderStatusLabel('IN_DELIVERY')).toBe('Đang giao');
+    expect(orderStatusLabel('DELIVERED')).toBe('Đã giao');
+    expect(orderStatusLabel('COMPLETED')).toBe('Hoàn tất');
+    expect(orderStatusLabel('CANCELLED')).toBe('Đã hủy');
+    expect(orderStatusLabel('REFUNDED')).toBe('Đã hoàn tiền');
+
+    const procFilter = ORDER_FILTERS.find((f) => f[0] === 'PROCESSING');
+    expect(procFilter).toBeDefined();
+    expect(procFilter?.[1]).toBe('Đang chuẩn bị');
+    expect(procFilter?.[2]).toEqual(['PAID', 'PREPARING']);
+
+    const deliveryFilter = ORDER_FILTERS.find((f) => f[0] === 'IN_DELIVERY');
+    expect(deliveryFilter?.[1]).toBe('Đang giao');
+
+    const deliveredFilter = ORDER_FILTERS.find((f) => f[0] === 'DELIVERED');
+    expect(deliveredFilter?.[1]).toBe('Đã giao');
+  });
+  it('searches orders by order number, title, and sku case-insensitively with trim', () => {
+    const list = [
+      order({ id: '10', order_number: 'ORD-9988', first_title: 'Tượng đồng', first_sku: 'SKU-BRONZE' }),
+      order({ id: '20', order_number: 'ORD-7766', first_title: 'Bình hoa sen', first_sku: 'SKU-LOTUS' }),
+    ];
+    expect(filterOrders(list, 'all', '9988').map((o) => o.id)).toEqual(['10']);
+    expect(filterOrders(list, 'all', 'ORD-7766').map((o) => o.id)).toEqual(['20']);
+    expect(filterOrders(list, 'all', '  tượng đồng  ').map((o) => o.id)).toEqual(['10']);
+    expect(filterOrders(list, 'all', 'lotus').map((o) => o.id)).toEqual(['20']);
+    expect(filterOrders(list, 'all', 'bronze').map((o) => o.id)).toEqual(['10']);
   });
   it('header totals exclude cancelled orders and use exact money', () => {
     const t = orderTotals([order({ total_amount: '9007199254740993' }), order({ status: 'CANCELLED', total_amount: '5' }), order({ status: 'AWAITING_PAYMENT', total_amount: '7' })]);
