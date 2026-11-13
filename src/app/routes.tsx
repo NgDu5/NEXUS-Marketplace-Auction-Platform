@@ -5,7 +5,7 @@ import { CatalogPage } from '../features/catalog/pages/CatalogPage';
 import { HomePage } from '../features/catalog/pages/HomePage';
 import { ProductPage } from '../features/catalog/pages/ProductPage';
 import { LoginPage } from '../features/identity/pages/LoginPage';
-import { ForgotPasswordPage, ResetPasswordPage } from '../features/identity/pages/PasswordPages';
+import { ForgotPasswordPage } from '../features/identity/pages/PasswordPages';
 import { RegisterPage } from '../features/identity/pages/RegisterPage';
 import { Landing } from './Landing';
 import * as Lazy from './lazy';
@@ -28,7 +28,6 @@ const TABLE: Entry[] = [
   { pattern: 'design-preview', build: () => ({ kind: 'preview' }) },
   { pattern: 'login/**', build: () => ({ kind: 'bare', element: <LoginPage /> }) },
   { pattern: 'forgot-password/**', build: () => ({ kind: 'bare', element: <ForgotPasswordPage /> }) },
-  { pattern: 'reset-password/**', build: () => ({ kind: 'bare', element: <ResetPasswordPage /> }) },
   { pattern: 'register/**', build: () => ({ kind: 'bare', element: <RegisterPage /> }) },
   { pattern: '', build: () => ({ kind: 'public', section: 'home', element: <HomePage /> }) },
   { pattern: 'catalog/**', build: () => ({ kind: 'public', section: 'catalog', element: <CatalogPage /> }) },
