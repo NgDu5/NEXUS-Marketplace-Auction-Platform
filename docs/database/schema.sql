@@ -143,11 +143,13 @@ BEGIN
  IF n>0 AND n<>(SELECT max(sequence_number) FROM bids WHERE auction_id=p_id) THEN RAISE EXCEPTION 'Bid sequence gap'; END IF;
  IF EXISTS(SELECT 1 FROM bids b JOIN products p ON p.id=a.product_id WHERE b.auction_id=p_id AND b.bidder_id=p.seller_id) THEN RAISE EXCEPTION 'Self bid forbidden'; END IF;
  SELECT * INTO r FROM inventory_reservations WHERE auction_id=p_id;
- IF a.status IN ('SCHEDULED','ACTIVE','WON','PAYMENT_EXPIRED','NO_BIDS') AND (r.id IS NULL OR r.product_id<>a.product_id OR r.quantity<>1) THEN RAISE EXCEPTION 'Auction requires one matching hold'; END IF;
+ IF a.status IN ('SCHEDULED','ACTIVE','WON','PAYMENT_EXPIRED','NO_BIDS','RESERVE_NOT_MET') AND (r.id IS NULL OR r.product_id<>a.product_id OR r.quantity<>1) THEN RAISE EXCEPTION 'Auction requires one matching hold'; END IF;
  IF a.status IN ('SCHEDULED','ACTIVE') AND (r.status<>'HELD' OR r.order_item_id IS NOT NULL OR r.expires_at IS NOT NULL) THEN RAISE EXCEPTION 'Auction pending hold invalid'; END IF;
  IF a.status IN ('WON','PAYMENT_EXPIRED') AND (a.winning_bid_id IS DISTINCT FROM highest OR r.order_item_id IS NULL OR NOT EXISTS(SELECT 1 FROM orders WHERE auction_id=p_id)) THEN RAISE EXCEPTION 'Winner/order/transfer incomplete'; END IF;
  IF a.status='NO_BIDS' AND (n<>0 OR r.status<>'RELEASED') THEN RAISE EXCEPTION 'NO_BIDS requires empty history and release'; END IF;
- IF a.status IN ('DRAFT','CANCELLED','NO_BIDS') AND EXISTS(SELECT 1 FROM orders WHERE auction_id=p_id) THEN RAISE EXCEPTION 'Non-winning auction cannot have result order'; END IF;
+ IF a.status='RESERVE_NOT_MET' AND (n=0 OR a.reserve_price IS NULL OR r.status<>'RELEASED' OR (SELECT amount FROM bids WHERE id=a.highest_bid_id)>=a.reserve_price) THEN RAISE EXCEPTION 'RESERVE_NOT_MET requires bids below the reserve and a released hold'; END IF;
+ IF a.bought_now AND (a.status NOT IN ('WON','PAYMENT_EXPIRED') OR a.buy_now_price IS NULL OR (SELECT amount FROM bids WHERE id=a.winning_bid_id)<>a.buy_now_price) THEN RAISE EXCEPTION 'Buy-now result invalid'; END IF;
+ IF a.status IN ('DRAFT','CANCELLED','NO_BIDS','RESERVE_NOT_MET') AND EXISTS(SELECT 1 FROM orders WHERE auction_id=p_id) THEN RAISE EXCEPTION 'Non-winning auction cannot have result order'; END IF;
 END $$;
 
 
@@ -248,7 +250,8 @@ BEGIN
     WHERE NOT ((c.entry_type = 'ORDER_RELEASE'    AND c.a = c.pa + c.amount AND c.w = c.pw AND c.d = c.pd)
             OR (c.entry_type = 'WITHDRAW_HOLD'    AND c.a = c.pa - c.amount AND c.w = c.pw + c.amount AND c.d = c.pd)
             OR (c.entry_type = 'WITHDRAW_SETTLE'  AND c.a = c.pa AND c.w = c.pw - c.amount AND c.d = c.pd + c.amount)
-            OR (c.entry_type = 'WITHDRAW_RELEASE' AND c.a = c.pa + c.amount AND c.w = c.pw - c.amount AND c.d = c.pd))) THEN
+            OR (c.entry_type = 'WITHDRAW_RELEASE' AND c.a = c.pa + c.amount AND c.w = c.pw - c.amount AND c.d = c.pd)
+            OR (c.entry_type = 'PACKAGE_PURCHASE' AND c.a = c.pa - c.amount AND c.w = c.pw AND c.d = c.pd))) THEN
     RAISE EXCEPTION 'Seller fund ledger entries do not follow each other';
   END IF;
 END $$;
@@ -551,6 +554,22 @@ END $$;
 
 
 --
+-- Name: guard_payable_hold(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.guard_payable_hold() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public', 'pg_catalog'
+    AS $$
+BEGIN
+  IF ROW(NEW.id, NEW.order_id, NEW.kind, NEW.reason, NEW.placed_by, NEW.placed_at) IS DISTINCT FROM ROW(OLD.id, OLD.order_id, OLD.kind, OLD.reason, OLD.placed_by, OLD.placed_at)
+    THEN RAISE EXCEPTION 'A hold is never rewritten, only released'; END IF;
+  IF OLD.released_at IS NOT NULL THEN RAISE EXCEPTION 'A released hold is final'; END IF;
+  RETURN NEW;
+END $$;
+
+
+--
 -- Name: guard_refund_state(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -717,12 +736,12 @@ BEGIN
   IF NEW.status<>OLD.status AND NOT ((OLD.status='HELD' AND NEW.status IN ('CONFIRMED','RELEASED')) OR (OLD.status='CONFIRMED' AND NEW.status IN ('SHIPPED','RELEASED'))) THEN RAISE EXCEPTION 'Invalid hold phase'; END IF;
  END IF;
  IF TG_TABLE_NAME='auctions' THEN
-  IF OLD.status<>'DRAFT' AND ROW(NEW.product_id,NEW.starting_price,NEW.bid_increment,NEW.starts_at,NEW.sku_snapshot,NEW.product_title_snapshot,NEW.product_description_snapshot,NEW.condition_snapshot,NEW.image_ref_snapshot,NEW.product_version_snapshot,NEW.shipping_fee_snapshot,NEW.shipping_quote_reference,NEW.pickup_address_snapshot,NEW.pickup_address_id,NEW.pickup_contact_name_snapshot,NEW.pickup_contact_phone_snapshot,NEW.event_id)
-  IS DISTINCT FROM ROW(OLD.product_id,OLD.starting_price,OLD.bid_increment,OLD.starts_at,OLD.sku_snapshot,OLD.product_title_snapshot,OLD.product_description_snapshot,OLD.condition_snapshot,OLD.image_ref_snapshot,OLD.product_version_snapshot,OLD.shipping_fee_snapshot,OLD.shipping_quote_reference,OLD.pickup_address_snapshot,OLD.pickup_address_id,OLD.pickup_contact_name_snapshot,OLD.pickup_contact_phone_snapshot,OLD.event_id) THEN RAISE EXCEPTION 'Scheduled configuration/snapshot frozen'; END IF;
+  IF OLD.status<>'DRAFT' AND ROW(NEW.reserve_price,NEW.buy_now_price,NEW.estimated_value,NEW.relist_of,NEW.product_id,NEW.starting_price,NEW.bid_increment,NEW.starts_at,NEW.sku_snapshot,NEW.product_title_snapshot,NEW.product_description_snapshot,NEW.condition_snapshot,NEW.image_ref_snapshot,NEW.product_version_snapshot,NEW.shipping_fee_snapshot,NEW.shipping_quote_reference,NEW.pickup_address_snapshot,NEW.pickup_address_id,NEW.pickup_contact_name_snapshot,NEW.pickup_contact_phone_snapshot,NEW.event_id)
+  IS DISTINCT FROM ROW(OLD.reserve_price,OLD.buy_now_price,OLD.estimated_value,OLD.relist_of,OLD.product_id,OLD.starting_price,OLD.bid_increment,OLD.starts_at,OLD.sku_snapshot,OLD.product_title_snapshot,OLD.product_description_snapshot,OLD.condition_snapshot,OLD.image_ref_snapshot,OLD.product_version_snapshot,OLD.shipping_fee_snapshot,OLD.shipping_quote_reference,OLD.pickup_address_snapshot,OLD.pickup_address_id,OLD.pickup_contact_name_snapshot,OLD.pickup_contact_phone_snapshot,OLD.event_id) THEN RAISE EXCEPTION 'Scheduled configuration/snapshot frozen'; END IF;
   IF OLD.result_ready_at IS NOT NULL AND ROW(NEW.result_ready_at,NEW.payment_window_seconds) IS DISTINCT FROM ROW(OLD.result_ready_at,OLD.payment_window_seconds) THEN RAISE EXCEPTION 'Result time is stored once'; END IF;
   IF OLD.status<>'DRAFT' AND NEW.ends_at IS DISTINCT FROM OLD.ends_at AND (NEW.ends_at<OLD.ends_at OR OLD.status NOT IN ('SCHEDULED','ACTIVE') OR NEW.status NOT IN ('SCHEDULED','ACTIVE')) THEN RAISE EXCEPTION 'End time can only be extended while the lot is open'; END IF;
-  IF OLD.status IN ('WON','NO_BIDS','CANCELLED','PAYMENT_EXPIRED') AND ROW(NEW.highest_bid_id,NEW.winning_bid_id,NEW.settled_at,NEW.winner_payment_due_at) IS DISTINCT FROM ROW(OLD.highest_bid_id,OLD.winning_bid_id,OLD.settled_at,OLD.winner_payment_due_at) THEN RAISE EXCEPTION 'Settlement facts immutable'; END IF;
-  IF NEW.status<>OLD.status AND NOT ((OLD.status='DRAFT' AND NEW.status IN ('SCHEDULED','CANCELLED')) OR (OLD.status='SCHEDULED' AND NEW.status IN ('ACTIVE','WON','NO_BIDS','CANCELLED')) OR (OLD.status='ACTIVE' AND NEW.status IN ('WON','NO_BIDS','CANCELLED')) OR (OLD.status='WON' AND NEW.status='PAYMENT_EXPIRED')) THEN RAISE EXCEPTION 'Invalid auction transition'; END IF;
+  IF OLD.status IN ('WON','NO_BIDS','RESERVE_NOT_MET','CANCELLED','PAYMENT_EXPIRED') AND ROW(NEW.highest_bid_id,NEW.winning_bid_id,NEW.settled_at,NEW.winner_payment_due_at) IS DISTINCT FROM ROW(OLD.highest_bid_id,OLD.winning_bid_id,OLD.settled_at,OLD.winner_payment_due_at) THEN RAISE EXCEPTION 'Settlement facts immutable'; END IF;
+  IF NEW.status<>OLD.status AND NOT ((OLD.status='DRAFT' AND NEW.status IN ('SCHEDULED','CANCELLED')) OR (OLD.status='SCHEDULED' AND NEW.status IN ('ACTIVE','WON','NO_BIDS','RESERVE_NOT_MET','CANCELLED')) OR (OLD.status='ACTIVE' AND NEW.status IN ('WON','NO_BIDS','RESERVE_NOT_MET','CANCELLED')) OR (OLD.status='WON' AND NEW.status='PAYMENT_EXPIRED')) THEN RAISE EXCEPTION 'Invalid auction transition'; END IF;
  END IF;
  IF TG_TABLE_NAME='shipments' THEN
  IF NEW.delivery_status<>OLD.delivery_status AND NOT
@@ -744,6 +763,27 @@ BEGIN
   IF ROW(NEW.id,NEW.user_id,NEW.triggering_entry_id,NEW.trigger_at,NEW.starts_at,NEW.blocked_until,NEW.reason,NEW.created_at) IS DISTINCT FROM ROW(OLD.id,OLD.user_id,OLD.triggering_entry_id,OLD.trigger_at,OLD.starts_at,OLD.blocked_until,OLD.reason,OLD.created_at)
     THEN RAISE EXCEPTION 'A suspension is never rewritten, only lifted'; END IF;
   IF OLD.lifted_at IS NOT NULL THEN RAISE EXCEPTION 'A lifted suspension is final'; END IF;
+  RETURN NEW;
+END $$;
+
+
+--
+-- Name: guard_vnpay_refund_request(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.guard_vnpay_refund_request() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public', 'pg_catalog'
+    AS $$
+BEGIN
+  IF ROW(NEW.refund_id, NEW.request_id, NEW.transaction_type, NEW.txn_ref, NEW.amount, NEW.original_transaction_no, NEW.original_transaction_date, NEW.created_by, NEW.create_date, NEW.order_info, NEW.created_at)
+     IS DISTINCT FROM ROW(OLD.refund_id, OLD.request_id, OLD.transaction_type, OLD.txn_ref, OLD.amount, OLD.original_transaction_no, OLD.original_transaction_date, OLD.created_by, OLD.create_date, OLD.order_info, OLD.created_at)
+    THEN RAISE EXCEPTION 'A VNPAY refund request is never rewritten'; END IF;
+  IF NEW.stage <> OLD.stage AND NOT ((OLD.stage = 'PREPARED' AND NEW.stage = 'SENT') OR (OLD.stage = 'SENT' AND NEW.stage IN ('ANSWERED', 'UNREADABLE')) OR (OLD.stage = 'UNREADABLE' AND NEW.stage = 'ANSWERED'))
+    THEN RAISE EXCEPTION 'Invalid VNPAY refund request transition'; END IF;
+  IF OLD.stage = 'ANSWERED' AND ROW(NEW.response_id, NEW.response_code, NEW.response_message, NEW.response_transaction_status, NEW.response_transaction_type, NEW.response_transaction_no, NEW.response_order_info, NEW.response_pay_date, NEW.answered_at)
+     IS DISTINCT FROM ROW(OLD.response_id, OLD.response_code, OLD.response_message, OLD.response_transaction_status, OLD.response_transaction_type, OLD.response_transaction_no, OLD.response_order_info, OLD.response_pay_date, OLD.answered_at)
+    THEN RAISE EXCEPTION 'A recorded VNPAY answer is never overwritten'; END IF;
   RETURN NEW;
 END $$;
 
@@ -821,6 +861,10 @@ CREATE FUNCTION public.guard_withdrawal_ledger() RETURNS trigger
 DECLARE w seller_withdrawals;
 BEGIN
   IF NEW.entry_type = 'ORDER_RELEASE' THEN RETURN NEW; END IF;
+  IF NEW.entry_type = 'PACKAGE_PURCHASE' THEN
+    IF NOT EXISTS (SELECT 1 FROM seller_packages p WHERE p.purchase_reference = NEW.reference AND p.seller_id = NEW.seller_id AND p.price_amount = NEW.amount) THEN RAISE EXCEPTION 'A package purchase needs its package'; END IF;
+    RETURN NEW;
+  END IF;
   SELECT * INTO w FROM seller_withdrawals WHERE id = NEW.withdrawal_id;
   IF NOT FOUND OR w.seller_id <> NEW.seller_id OR w.amount <> NEW.amount THEN RAISE EXCEPTION 'A withdrawal entry must match its withdrawal'; END IF;
   IF NEW.entry_type = 'WITHDRAW_SETTLE' AND w.status <> 'SUCCEEDED' THEN RAISE EXCEPTION 'Only a SUCCEEDED withdrawal settles'; END IF;
@@ -898,6 +942,7 @@ BEGIN
  IF a.status NOT IN ('SCHEDULED','ACTIVE') OR moment<a.starts_at OR moment>=a.ends_at
  THEN RAISE EXCEPTION 'Auction not accepting bids'; END IF;
  SELECT * INTO previous FROM bids WHERE auction_id=p_auction ORDER BY sequence_number DESC LIMIT 1;
+ IF previous.id IS NOT NULL AND previous.bidder_id=p_bidder THEN RAISE EXCEPTION 'Consecutive bid by the leader'; END IF;
  seq:=coalesce(previous.sequence_number,0)+1;
  minimum:=CASE WHEN previous.id IS NULL THEN a.starting_price::numeric ELSE previous.amount::numeric+a.bid_increment END;
  IF p_amount IS NULL OR p_amount<minimum THEN RAISE EXCEPTION 'Bid below minimum'; END IF;
@@ -968,7 +1013,8 @@ CREATE TABLE public.admin_provinces (
 CREATE TABLE public.admin_wards (
     code text NOT NULL,
     province_code text NOT NULL,
-    name text NOT NULL
+    name text NOT NULL,
+    listed boolean DEFAULT true NOT NULL
 );
 
 
@@ -1043,17 +1089,27 @@ CREATE TABLE public.auctions (
     published_at timestamp with time zone,
     result_ready_at timestamp with time zone,
     payment_window_seconds integer,
+    reserve_price bigint,
+    buy_now_price bigint,
+    estimated_value bigint,
+    bought_now boolean DEFAULT false NOT NULL,
+    auto_relist_remaining integer DEFAULT 0 NOT NULL,
+    relist_of uuid,
+    relist_count integer DEFAULT 0 NOT NULL,
     CONSTRAINT auctions_bid_increment_check CHECK ((bid_increment > 0)),
+    CONSTRAINT auctions_buy_now_check CHECK (((buy_now_price IS NULL) OR ((buy_now_price > starting_price) AND ((reserve_price IS NULL) OR (buy_now_price >= reserve_price))))),
     CONSTRAINT auctions_cancel_check CHECK (((status = 'CANCELLED'::text) = ((cancelled_at IS NOT NULL) AND (cancel_reason IS NOT NULL)))),
     CONSTRAINT auctions_check CHECK ((ends_at > starts_at)),
     CONSTRAINT auctions_check1 CHECK ((((status = ANY (ARRAY['WON'::text, 'PAYMENT_EXPIRED'::text])) AND (winning_bid_id IS NOT NULL) AND (settled_at IS NOT NULL) AND (winner_payment_due_at IS NOT NULL)) OR ((status <> ALL (ARRAY['WON'::text, 'PAYMENT_EXPIRED'::text])) AND (winning_bid_id IS NULL) AND (settled_at IS NULL) AND (winner_payment_due_at IS NULL)))),
     CONSTRAINT auctions_condition_snapshot_check CHECK ((condition_snapshot = ANY (ARRAY['NEW'::text, 'USED'::text]))),
     CONSTRAINT auctions_deadline_from_result CHECK (((result_ready_at IS NULL) OR ((payment_window_seconds IS NOT NULL) AND (payment_window_seconds > 0) AND (winner_payment_due_at = (result_ready_at + ((payment_window_seconds)::double precision * '00:00:01'::interval)))))),
     CONSTRAINT auctions_product_version_snapshot_check CHECK ((product_version_snapshot > 0)),
+    CONSTRAINT auctions_relist_check CHECK (((auto_relist_remaining >= 0) AND (relist_count >= 0) AND (relist_count <= 20))),
     CONSTRAINT auctions_request_hash_check CHECK ((request_hash ~ '^[0-9a-f]{64}$'::text)),
+    CONSTRAINT auctions_reserve_check CHECK (((reserve_price IS NULL) OR (reserve_price >= starting_price))),
     CONSTRAINT auctions_shipping_fee_snapshot_check CHECK ((shipping_fee_snapshot >= 0)),
     CONSTRAINT auctions_starting_price_check CHECK ((starting_price > 0)),
-    CONSTRAINT auctions_status_check CHECK ((status = ANY (ARRAY['DRAFT'::text, 'SCHEDULED'::text, 'ACTIVE'::text, 'WON'::text, 'NO_BIDS'::text, 'CANCELLED'::text, 'PAYMENT_EXPIRED'::text]))),
+    CONSTRAINT auctions_status_check CHECK ((status = ANY (ARRAY['DRAFT'::text, 'SCHEDULED'::text, 'ACTIVE'::text, 'WON'::text, 'NO_BIDS'::text, 'RESERVE_NOT_MET'::text, 'CANCELLED'::text, 'PAYMENT_EXPIRED'::text]))),
     CONSTRAINT auctions_version_check CHECK ((version > 0))
 );
 
@@ -1086,6 +1142,34 @@ CREATE TABLE public.audit_logs (
 
 
 --
+-- Name: auth_otp_challenges; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.auth_otp_challenges (
+    id uuid NOT NULL,
+    purpose text NOT NULL,
+    email text NOT NULL,
+    user_id uuid,
+    code_hash text NOT NULL,
+    payload text,
+    attempts integer DEFAULT 0 NOT NULL,
+    max_attempts integer NOT NULL,
+    resend_count integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    last_sent_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    consumed_at timestamp with time zone,
+    CONSTRAINT auth_otp_challenges_attempts_check CHECK ((attempts >= 0)),
+    CONSTRAINT auth_otp_challenges_check CHECK ((expires_at > created_at)),
+    CONSTRAINT auth_otp_challenges_code_hash_check CHECK ((code_hash ~ '^[0-9a-f]{64}$'::text)),
+    CONSTRAINT auth_otp_challenges_email_check CHECK ((email = lower(btrim(email)))),
+    CONSTRAINT auth_otp_challenges_max_attempts_check CHECK (((max_attempts >= 1) AND (max_attempts <= 20))),
+    CONSTRAINT auth_otp_challenges_purpose_check CHECK ((purpose = ANY (ARRAY['REGISTER'::text, 'LOGIN'::text, 'RESET'::text]))),
+    CONSTRAINT auth_otp_challenges_resend_count_check CHECK ((resend_count >= 0))
+);
+
+
+--
 -- Name: auth_sessions; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1098,7 +1182,15 @@ CREATE TABLE public.auth_sessions (
     expires_at timestamp with time zone NOT NULL,
     revoked_at timestamp with time zone,
     version integer DEFAULT 1 NOT NULL,
+    access_token_hash text,
+    access_expires_at timestamp with time zone,
+    previous_refresh_hash text,
+    rotated_at timestamp with time zone,
+    refresh_count integer DEFAULT 0 NOT NULL,
+    CONSTRAINT auth_sessions_access_hash_format CHECK (((access_token_hash IS NULL) OR (access_token_hash ~ '^[0-9a-f]{64}$'::text))),
+    CONSTRAINT auth_sessions_access_pair CHECK (((access_token_hash IS NULL) = (access_expires_at IS NULL))),
     CONSTRAINT auth_sessions_check CHECK (((expires_at > issued_at) AND ((revoked_at IS NULL) OR (revoked_at >= issued_at)))),
+    CONSTRAINT auth_sessions_previous_hash_format CHECK (((previous_refresh_hash IS NULL) OR (previous_refresh_hash ~ '^[0-9a-f]{64}$'::text))),
     CONSTRAINT auth_sessions_refresh_token_hash_check CHECK ((refresh_token_hash ~ '^[0-9a-f]{64}$'::text)),
     CONSTRAINT auth_sessions_version_check CHECK ((version > 0))
 );
@@ -1250,6 +1342,8 @@ CREATE TABLE public.categories (
     status text NOT NULL,
     version integer DEFAULT 1 NOT NULL,
     created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    attribute_schema jsonb DEFAULT '[]'::jsonb NOT NULL,
+    CONSTRAINT categories_schema_array CHECK ((jsonb_typeof(attribute_schema) = 'array'::text)),
     CONSTRAINT categories_status_check CHECK ((status = ANY (ARRAY['ACTIVE'::text, 'INACTIVE'::text]))),
     CONSTRAINT categories_version_check CHECK ((version > 0))
 );
@@ -1451,6 +1545,24 @@ CREATE TABLE public.order_cases (
 
 
 --
+-- Name: order_evidence; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.order_evidence (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    order_id uuid NOT NULL,
+    kind text NOT NULL,
+    uploader_id uuid NOT NULL,
+    media_ref text NOT NULL,
+    note text,
+    created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT order_evidence_kind CHECK ((kind = ANY (ARRAY['PACKING'::text, 'UNBOXING'::text]))),
+    CONSTRAINT order_evidence_note CHECK (((note IS NULL) OR (char_length(note) <= 300))),
+    CONSTRAINT order_evidence_ref CHECK ((media_ref ~ '^(/api/v1/media/|/assets/|https://)'::text))
+);
+
+
+--
 -- Name: order_items; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1525,6 +1637,7 @@ CREATE TABLE public.orders (
     handoff_due_at timestamp with time zone,
     refunded_at timestamp with time zone,
     platform_fee_bps integer DEFAULT 0 NOT NULL,
+    platform_fee_min integer DEFAULT 0 NOT NULL,
     CONSTRAINT orders_check CHECK ((buyer_id <> seller_id)),
     CONSTRAINT orders_check1 CHECK ((((source = 'AUCTION'::text) AND (auction_id IS NOT NULL) AND (checkout_key IS NULL) AND (request_hash IS NULL)) OR ((source = 'FIXED_PRICE'::text) AND (auction_id IS NULL) AND (checkout_key IS NOT NULL) AND (request_hash IS NOT NULL)))),
     CONSTRAINT orders_check2 CHECK ((((status = 'CANCELLED'::text) = (cancelled_at IS NOT NULL)) AND ((status <> 'CANCELLED'::text) OR (cancel_reason IS NOT NULL)))),
@@ -1534,6 +1647,7 @@ CREATE TABLE public.orders (
     CONSTRAINT orders_paid_at_check CHECK (((status <> ALL (ARRAY['PAID'::text, 'PREPARING'::text, 'IN_DELIVERY'::text, 'DELIVERED'::text, 'COMPLETED'::text, 'REFUNDED'::text])) OR (paid_at IS NOT NULL))),
     CONSTRAINT orders_payment_review_status_check CHECK ((payment_review_status = ANY (ARRAY['NONE'::text, 'REQUIRED'::text, 'RESOLVED'::text]))),
     CONSTRAINT orders_platform_fee_bps_check CHECK (((platform_fee_bps >= 0) AND (platform_fee_bps <= 3000))),
+    CONSTRAINT orders_platform_fee_min_check CHECK (((platform_fee_min >= 0) AND (platform_fee_min <= 1000000))),
     CONSTRAINT orders_refunded_check CHECK (((status = 'REFUNDED'::text) = (refunded_at IS NOT NULL))),
     CONSTRAINT orders_request_hash_check CHECK ((request_hash ~ '^[0-9a-f]{64}$'::text)),
     CONSTRAINT orders_review_shape CHECK ((((payment_review_status = 'NONE'::text) AND (payment_review_reason IS NULL) AND (payment_review_opened_at IS NULL) AND (payment_review_resolved_at IS NULL)) OR ((payment_review_status = 'REQUIRED'::text) AND (payment_review_reason IS NOT NULL) AND (payment_review_opened_at IS NOT NULL) AND (payment_review_resolved_at IS NULL)) OR ((payment_review_status = 'RESOLVED'::text) AND (payment_review_reason IS NOT NULL) AND (payment_review_opened_at IS NOT NULL) AND (payment_review_resolved_at IS NOT NULL) AND (payment_review_resolution IS NOT NULL)))),
@@ -1559,6 +1673,26 @@ CREATE TABLE public.password_reset_tokens (
     used_at timestamp with time zone,
     CONSTRAINT password_reset_tokens_check CHECK ((expires_at > created_at)),
     CONSTRAINT password_reset_tokens_token_hash_check CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text))
+);
+
+
+--
+-- Name: payable_holds; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.payable_holds (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    order_id uuid NOT NULL,
+    kind text NOT NULL,
+    reason text NOT NULL,
+    placed_by uuid,
+    placed_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    released_at timestamp with time zone,
+    released_by uuid,
+    release_note text,
+    CONSTRAINT payable_holds_kind CHECK ((kind = ANY (ARRAY['VIOLATION'::text, 'HIGH_VALUE_REVIEW'::text, 'DAILY_LIMIT_REVIEW'::text]))),
+    CONSTRAINT payable_holds_reason CHECK (((char_length(reason) >= 5) AND (char_length(reason) <= 500))),
+    CONSTRAINT payable_holds_release CHECK ((((released_at IS NULL) AND (released_by IS NULL) AND (release_note IS NULL)) OR ((released_at IS NOT NULL) AND (released_by IS NOT NULL) AND (char_length(COALESCE(release_note, ''::text)) <= 500))))
 );
 
 
@@ -1689,9 +1823,15 @@ CREATE TABLE public.products (
     moderated_at timestamp with time zone,
     creation_key text,
     creation_hash text,
+    estimated_value bigint,
+    estimate_basis text,
+    attributes jsonb DEFAULT '{}'::jsonb NOT NULL,
+    CONSTRAINT products_attributes_object CHECK ((jsonb_typeof(attributes) = 'object'::text)),
     CONSTRAINT products_check CHECK ((reserved_quantity <= on_hand_quantity)),
     CONSTRAINT products_condition_check CHECK ((condition = ANY (ARRAY['NEW'::text, 'USED'::text]))),
     CONSTRAINT products_creation_pair CHECK (((creation_key IS NULL) = (creation_hash IS NULL))),
+    CONSTRAINT products_estimate_basis_len CHECK (((estimate_basis IS NULL) OR (char_length(estimate_basis) <= 500))),
+    CONSTRAINT products_estimate_range CHECK (((estimated_value IS NULL) OR ((estimated_value >= 1000) AND (estimated_value <= 100000000)))),
     CONSTRAINT products_moderation_shape CHECK (((moderation_status = 'DRAFT'::text) OR ((moderation_status = 'PENDING'::text) AND (submitted_at IS NOT NULL)) OR ((moderation_status = 'REJECTED'::text) AND (moderation_reason IS NOT NULL) AND (moderated_at IS NOT NULL)) OR ((moderation_status = 'APPROVED'::text) AND (moderated_at IS NOT NULL)))),
     CONSTRAINT products_moderation_status_check CHECK ((moderation_status = ANY (ARRAY['DRAFT'::text, 'PENDING'::text, 'APPROVED'::text, 'REJECTED'::text]))),
     CONSTRAINT products_on_hand_quantity_check CHECK ((on_hand_quantity >= 0)),
@@ -1896,8 +2036,8 @@ CREATE TABLE public.seller_fund_ledger (
     created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     CONSTRAINT seller_fund_ledger_amount CHECK ((amount > 0)),
     CONSTRAINT seller_fund_ledger_balances CHECK (((available_after >= 0) AND (withdrawing_after >= 0) AND (withdrawn_after >= 0))),
-    CONSTRAINT seller_fund_ledger_subject CHECK ((((entry_type = 'ORDER_RELEASE'::text) AND (order_id IS NOT NULL) AND (withdrawal_id IS NULL)) OR ((entry_type <> 'ORDER_RELEASE'::text) AND (withdrawal_id IS NOT NULL)))),
-    CONSTRAINT seller_fund_ledger_type CHECK ((entry_type = ANY (ARRAY['ORDER_RELEASE'::text, 'WITHDRAW_HOLD'::text, 'WITHDRAW_SETTLE'::text, 'WITHDRAW_RELEASE'::text])))
+    CONSTRAINT seller_fund_ledger_subject CHECK ((((entry_type = 'ORDER_RELEASE'::text) AND (order_id IS NOT NULL) AND (withdrawal_id IS NULL)) OR ((entry_type = ANY (ARRAY['WITHDRAW_HOLD'::text, 'WITHDRAW_SETTLE'::text, 'WITHDRAW_RELEASE'::text])) AND (withdrawal_id IS NOT NULL)) OR ((entry_type = 'PACKAGE_PURCHASE'::text) AND (order_id IS NULL) AND (withdrawal_id IS NULL)))),
+    CONSTRAINT seller_fund_ledger_type CHECK ((entry_type = ANY (ARRAY['ORDER_RELEASE'::text, 'WITHDRAW_HOLD'::text, 'WITHDRAW_SETTLE'::text, 'WITHDRAW_RELEASE'::text, 'PACKAGE_PURCHASE'::text])))
 );
 
 
@@ -1927,6 +2067,25 @@ CREATE TABLE public.seller_funds (
     version integer DEFAULT 1 NOT NULL,
     updated_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     CONSTRAINT seller_funds_nonnegative CHECK (((available >= 0) AND (withdrawing >= 0) AND (withdrawn >= 0)))
+);
+
+
+--
+-- Name: seller_packages; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.seller_packages (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    seller_id uuid NOT NULL,
+    package_code text NOT NULL,
+    started_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    price_amount bigint NOT NULL,
+    purchase_reference text NOT NULL,
+    created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT seller_packages_code CHECK ((package_code = ANY (ARRAY['VIP'::text, 'PRO'::text]))),
+    CONSTRAINT seller_packages_price CHECK ((price_amount > 0)),
+    CONSTRAINT seller_packages_window CHECK ((expires_at > started_at))
 );
 
 
@@ -1963,6 +2122,28 @@ CREATE TABLE public.seller_payables (
     CONSTRAINT seller_payables_shipping_fee_check CHECK ((shipping_fee >= 0)),
     CONSTRAINT seller_payables_status_check CHECK ((status = ANY (ARRAY['PENDING'::text, 'PAID_OUT'::text]))),
     CONSTRAINT seller_payables_version_check CHECK ((version > 0))
+);
+
+
+--
+-- Name: seller_profiles; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.seller_profiles (
+    seller_id uuid NOT NULL,
+    verification_status text DEFAULT 'NONE'::text NOT NULL,
+    verification_note text,
+    requested_at timestamp with time zone,
+    verified_at timestamp with time zone,
+    verified_by uuid,
+    enhanced boolean DEFAULT false NOT NULL,
+    level_override integer,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    updated_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT seller_profiles_override CHECK (((level_override IS NULL) OR ((level_override >= 0) AND (level_override <= 3)))),
+    CONSTRAINT seller_profiles_status CHECK ((verification_status = ANY (ARRAY['NONE'::text, 'PENDING'::text, 'VERIFIED'::text, 'REJECTED'::text]))),
+    CONSTRAINT seller_profiles_verified CHECK (((verification_status = 'VERIFIED'::text) = (verified_at IS NOT NULL)))
 );
 
 
@@ -2013,6 +2194,7 @@ CREATE TABLE public.shipments (
     version integer DEFAULT 1 NOT NULL,
     created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     updated_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    carrier_status text,
     CONSTRAINT shipments_check CHECK (((carrier_code = 'NEXUS_CARRIER_SIMULATOR'::text) = (provider_mode = 'SIMULATED'::text))),
     CONSTRAINT shipments_check1 CHECK (((request_status <> 'SUCCEEDED'::text) OR (tracking_code IS NOT NULL))),
     CONSTRAINT shipments_check2 CHECK (((delivery_status = 'AWAITING_HANDOFF'::text) OR ((handed_over_at IS NOT NULL) AND (request_status = 'SUCCEEDED'::text)))),
@@ -2040,8 +2222,28 @@ CREATE TABLE public.user_addresses (
     is_active boolean DEFAULT true NOT NULL,
     created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     updated_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    province_code text,
+    ward_code text,
+    street_line text,
     CONSTRAINT user_addresses_check CHECK (((NOT is_default) OR is_active)),
-    CONSTRAINT user_addresses_check1 CHECK (((length(btrim((label)::text)) > 0) AND (length(btrim((contact_name)::text)) > 0) AND (length(btrim((contact_phone)::text)) > 0) AND (length(btrim(address_line)) > 0)))
+    CONSTRAINT user_addresses_check1 CHECK (((length(btrim((label)::text)) > 0) AND (length(btrim((contact_name)::text)) > 0) AND (length(btrim((contact_phone)::text)) > 0) AND (length(btrim(address_line)) > 0))),
+    CONSTRAINT user_addresses_geo_complete CHECK ((((province_code IS NULL) AND (ward_code IS NULL) AND (street_line IS NULL)) OR ((province_code IS NOT NULL) AND (ward_code IS NOT NULL) AND (length(btrim(street_line)) > 0))))
+);
+
+
+--
+-- Name: user_identities; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_identities (
+    provider text NOT NULL,
+    subject text NOT NULL,
+    user_id uuid NOT NULL,
+    email text NOT NULL,
+    created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT user_identities_email_check CHECK ((email = lower(btrim(email)))),
+    CONSTRAINT user_identities_provider_check CHECK ((provider = 'GOOGLE'::text)),
+    CONSTRAINT user_identities_subject_check CHECK (((length(subject) >= 1) AND (length(subject) <= 255)))
 );
 
 
@@ -2062,9 +2264,46 @@ CREATE TABLE public.users (
     updated_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     role_id uuid NOT NULL,
     seller_approved_at timestamp with time zone,
+    email_verified_at timestamp with time zone,
+    otp_exempt boolean DEFAULT false NOT NULL,
     CONSTRAINT users_email_check CHECK (((email = lower(btrim(email))) AND (POSITION(('@'::text) IN (email)) > 1))),
     CONSTRAINT users_status_check CHECK ((status = ANY (ARRAY['ACTIVE'::text, 'DISABLED'::text, 'DELETED'::text]))),
     CONSTRAINT users_version_check CHECK ((version > 0))
+);
+
+
+--
+-- Name: vnpay_refund_requests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.vnpay_refund_requests (
+    refund_id uuid NOT NULL,
+    request_id text NOT NULL,
+    transaction_type text NOT NULL,
+    txn_ref text NOT NULL,
+    amount bigint NOT NULL,
+    original_transaction_no text NOT NULL,
+    original_transaction_date text NOT NULL,
+    created_by text NOT NULL,
+    create_date text NOT NULL,
+    order_info text NOT NULL,
+    stage text NOT NULL,
+    sent_at timestamp with time zone,
+    answered_at timestamp with time zone,
+    response_id text,
+    response_code text,
+    response_message text,
+    response_transaction_status text,
+    response_transaction_type text,
+    response_transaction_no text,
+    response_order_info text,
+    response_pay_date text,
+    created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT vnpay_refund_requests_amount CHECK ((amount > 0)),
+    CONSTRAINT vnpay_refund_requests_answered CHECK (((stage = 'ANSWERED'::text) = ((answered_at IS NOT NULL) AND (response_code IS NOT NULL)))),
+    CONSTRAINT vnpay_refund_requests_sent CHECK (((stage = 'PREPARED'::text) OR (sent_at IS NOT NULL))),
+    CONSTRAINT vnpay_refund_requests_stage CHECK ((stage = ANY (ARRAY['PREPARED'::text, 'SENT'::text, 'ANSWERED'::text, 'UNREADABLE'::text]))),
+    CONSTRAINT vnpay_refund_requests_type CHECK ((transaction_type = ANY (ARRAY['02'::text, '03'::text])))
 );
 
 
@@ -2255,6 +2494,14 @@ ALTER TABLE ONLY public.audit_logs
 
 ALTER TABLE ONLY public.audit_logs
     ADD CONSTRAINT audit_logs_uq1 UNIQUE (event_key);
+
+
+--
+-- Name: auth_otp_challenges auth_otp_challenges_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.auth_otp_challenges
+    ADD CONSTRAINT auth_otp_challenges_pkey PRIMARY KEY (id);
 
 
 --
@@ -2530,6 +2777,14 @@ ALTER TABLE ONLY public.order_cases
 
 
 --
+-- Name: order_evidence order_evidence_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.order_evidence
+    ADD CONSTRAINT order_evidence_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: order_items order_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2599,6 +2854,14 @@ ALTER TABLE ONLY public.password_reset_tokens
 
 ALTER TABLE ONLY public.password_reset_tokens
     ADD CONSTRAINT password_reset_tokens_uq1 UNIQUE (token_hash);
+
+
+--
+-- Name: payable_holds payable_holds_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payable_holds
+    ADD CONSTRAINT payable_holds_pkey PRIMARY KEY (id);
 
 
 --
@@ -2826,6 +3089,22 @@ ALTER TABLE ONLY public.seller_funds
 
 
 --
+-- Name: seller_packages seller_packages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.seller_packages
+    ADD CONSTRAINT seller_packages_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: seller_packages seller_packages_ref_uq; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.seller_packages
+    ADD CONSTRAINT seller_packages_ref_uq UNIQUE (purchase_reference);
+
+
+--
 -- Name: seller_payables seller_payables_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2839,6 +3118,14 @@ ALTER TABLE ONLY public.seller_payables
 
 ALTER TABLE ONLY public.seller_payables
     ADD CONSTRAINT seller_payables_uq1 UNIQUE (order_id);
+
+
+--
+-- Name: seller_profiles seller_profiles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.seller_profiles
+    ADD CONSTRAINT seller_profiles_pkey PRIMARY KEY (seller_id);
 
 
 --
@@ -2906,6 +3193,22 @@ ALTER TABLE ONLY public.user_addresses
 
 
 --
+-- Name: user_identities user_identities_one_per_provider; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_identities
+    ADD CONSTRAINT user_identities_one_per_provider UNIQUE (provider, user_id);
+
+
+--
+-- Name: user_identities user_identities_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_identities
+    ADD CONSTRAINT user_identities_pkey PRIMARY KEY (provider, subject);
+
+
+--
 -- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2919,6 +3222,22 @@ ALTER TABLE ONLY public.users
 
 ALTER TABLE ONLY public.users
     ADD CONSTRAINT users_uq1 UNIQUE (email);
+
+
+--
+-- Name: vnpay_refund_requests vnpay_refund_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vnpay_refund_requests
+    ADD CONSTRAINT vnpay_refund_requests_pkey PRIMARY KEY (refund_id);
+
+
+--
+-- Name: vnpay_refund_requests vnpay_refund_requests_request_uq; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vnpay_refund_requests
+    ADD CONSTRAINT vnpay_refund_requests_request_uq UNIQUE (request_id);
 
 
 --
@@ -2986,6 +3305,13 @@ ALTER TABLE ONLY public.wallets
 
 
 --
+-- Name: admin_wards_listed; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX admin_wards_listed ON public.admin_wards USING btree (province_code) WHERE listed;
+
+
+--
 -- Name: auction_events_start; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3021,10 +3347,38 @@ CREATE UNIQUE INDEX auctions_one_open_product ON public.auctions USING btree (pr
 
 
 --
+-- Name: auctions_one_relist_per_lot; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX auctions_one_relist_per_lot ON public.auctions USING btree (relist_of) WHERE ((relist_of IS NOT NULL) AND (status <> 'CANCELLED'::text));
+
+
+--
 -- Name: audit_order_history; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX audit_order_history ON public.audit_logs USING btree (order_id, occurred_at);
+
+
+--
+-- Name: auth_otp_challenges_by_created; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX auth_otp_challenges_by_created ON public.auth_otp_challenges USING btree (created_at);
+
+
+--
+-- Name: auth_sessions_access_token_uq; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX auth_sessions_access_token_uq ON public.auth_sessions USING btree (access_token_hash) WHERE (access_token_hash IS NOT NULL);
+
+
+--
+-- Name: auth_sessions_previous_refresh; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX auth_sessions_previous_refresh ON public.auth_sessions USING btree (previous_refresh_hash) WHERE (previous_refresh_hash IS NOT NULL);
 
 
 --
@@ -3154,6 +3508,13 @@ CREATE INDEX order_cases_queue ON public.order_cases USING btree (status, case_t
 
 
 --
+-- Name: order_evidence_order; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX order_evidence_order ON public.order_evidence USING btree (order_id, kind, created_at);
+
+
+--
 -- Name: orders_buyer_timeline; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3172,6 +3533,27 @@ CREATE INDEX orders_seller_timeline ON public.orders USING btree (seller_id, sta
 --
 
 CREATE INDEX password_reset_tokens_by_user ON public.password_reset_tokens USING btree (user_id, created_at DESC);
+
+
+--
+-- Name: payable_holds_one_open_per_kind; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX payable_holds_one_open_per_kind ON public.payable_holds USING btree (order_id, kind) WHERE (released_at IS NULL);
+
+
+--
+-- Name: payable_holds_open; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX payable_holds_open ON public.payable_holds USING btree (placed_at) WHERE (released_at IS NULL);
+
+
+--
+-- Name: payable_holds_order; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX payable_holds_order ON public.payable_holds USING btree (order_id, placed_at);
 
 
 --
@@ -3305,6 +3687,13 @@ CREATE UNIQUE INDEX seller_fund_ledger_one_release_per_order ON public.seller_fu
 --
 
 CREATE INDEX seller_fund_ledger_seller ON public.seller_fund_ledger USING btree (seller_id, seq);
+
+
+--
+-- Name: seller_packages_seller; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX seller_packages_seller ON public.seller_packages USING btree (seller_id, expires_at DESC);
 
 
 --
@@ -3686,6 +4075,13 @@ CREATE TRIGGER immutable_media_files BEFORE DELETE OR UPDATE ON public.media_fil
 
 
 --
+-- Name: order_evidence immutable_order_evidence; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER immutable_order_evidence BEFORE DELETE OR UPDATE ON public.order_evidence FOR EACH ROW EXECUTE FUNCTION public.deny_history_change();
+
+
+--
 -- Name: order_items immutable_order_items; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -3735,6 +4131,13 @@ CREATE TRIGGER immutable_seller_fund_ledger BEFORE DELETE OR UPDATE ON public.se
 
 
 --
+-- Name: seller_packages immutable_seller_packages; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER immutable_seller_packages BEFORE DELETE OR UPDATE ON public.seller_packages FOR EACH ROW EXECUTE FUNCTION public.deny_history_change();
+
+
+--
 -- Name: wallet_ledger immutable_wallet_ledger; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -3781,6 +4184,13 @@ CREATE TRIGGER new_order_action BEFORE INSERT ON public.orders FOR EACH ROW EXEC
 --
 
 CREATE TRIGGER new_product_action BEFORE INSERT ON public.products FOR EACH ROW EXECUTE FUNCTION public.guard_new_action();
+
+
+--
+-- Name: payable_holds payable_hold_only_releases; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER payable_hold_only_releases BEFORE UPDATE ON public.payable_holds FOR EACH ROW EXECUTE FUNCTION public.guard_payable_hold();
 
 
 --
@@ -3844,6 +4254,13 @@ CREATE TRIGGER retain_order_cases BEFORE DELETE ON public.order_cases FOR EACH R
 --
 
 CREATE TRIGGER retain_orders BEFORE DELETE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.deny_history_change();
+
+
+--
+-- Name: payable_holds retain_payable_holds; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER retain_payable_holds BEFORE DELETE ON public.payable_holds FOR EACH ROW EXECUTE FUNCTION public.deny_history_change();
 
 
 --
@@ -3914,6 +4331,13 @@ CREATE TRIGGER retain_user_addresses BEFORE DELETE ON public.user_addresses FOR 
 --
 
 CREATE TRIGGER retain_users BEFORE DELETE ON public.users FOR EACH ROW EXECUTE FUNCTION public.deny_history_change();
+
+
+--
+-- Name: vnpay_refund_requests retain_vnpay_refund_requests; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER retain_vnpay_refund_requests BEFORE DELETE ON public.vnpay_refund_requests FOR EACH ROW EXECUTE FUNCTION public.deny_history_change();
 
 
 --
@@ -4036,6 +4460,13 @@ CREATE TRIGGER total_refunds AFTER INSERT OR UPDATE OF amount, status ON public.
 
 
 --
+-- Name: vnpay_refund_requests vnpay_refund_request_guard; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER vnpay_refund_request_guard BEFORE UPDATE ON public.vnpay_refund_requests FOR EACH ROW EXECUTE FUNCTION public.guard_vnpay_refund_request();
+
+
+--
 -- Name: wallets wallet_consistency; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -4136,6 +4567,14 @@ ALTER TABLE ONLY public.auctions
 
 
 --
+-- Name: auctions auctions_relist_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.auctions
+    ADD CONSTRAINT auctions_relist_fk FOREIGN KEY (relist_of) REFERENCES public.auctions(id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
+
+
+--
 -- Name: audit_logs audit_logs_fk1; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4189,6 +4628,14 @@ ALTER TABLE ONLY public.audit_logs
 
 ALTER TABLE ONLY public.audit_logs
     ADD CONSTRAINT audit_logs_fk7 FOREIGN KEY (shipment_id) REFERENCES public.shipments(id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: auth_otp_challenges auth_otp_challenges_user_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.auth_otp_challenges
+    ADD CONSTRAINT auth_otp_challenges_user_fk FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
 
 
 --
@@ -4440,6 +4887,22 @@ ALTER TABLE ONLY public.order_cases
 
 
 --
+-- Name: order_evidence order_evidence_order_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.order_evidence
+    ADD CONSTRAINT order_evidence_order_fk FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: order_evidence order_evidence_uploader_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.order_evidence
+    ADD CONSTRAINT order_evidence_uploader_fk FOREIGN KEY (uploader_id) REFERENCES public.users(id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
+
+
+--
 -- Name: order_items order_items_fk1; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4509,6 +4972,30 @@ ALTER TABLE ONLY public.orders
 
 ALTER TABLE ONLY public.password_reset_tokens
     ADD CONSTRAINT password_reset_tokens_fk1 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: payable_holds payable_holds_order_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payable_holds
+    ADD CONSTRAINT payable_holds_order_fk FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: payable_holds payable_holds_placed_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payable_holds
+    ADD CONSTRAINT payable_holds_placed_fk FOREIGN KEY (placed_by) REFERENCES public.users(id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: payable_holds payable_holds_released_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payable_holds
+    ADD CONSTRAINT payable_holds_released_fk FOREIGN KEY (released_by) REFERENCES public.users(id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
 
 
 --
@@ -4736,6 +5223,14 @@ ALTER TABLE ONLY public.seller_funds
 
 
 --
+-- Name: seller_packages seller_packages_seller_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.seller_packages
+    ADD CONSTRAINT seller_packages_seller_fk FOREIGN KEY (seller_id) REFERENCES public.users(id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
+
+
+--
 -- Name: seller_payables seller_payables_fk1; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4757,6 +5252,22 @@ ALTER TABLE ONLY public.seller_payables
 
 ALTER TABLE ONLY public.seller_payables
     ADD CONSTRAINT seller_payables_fk3 FOREIGN KEY (paid_out_by) REFERENCES public.users(id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: seller_profiles seller_profiles_by_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.seller_profiles
+    ADD CONSTRAINT seller_profiles_by_fk FOREIGN KEY (verified_by) REFERENCES public.users(id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: seller_profiles seller_profiles_seller_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.seller_profiles
+    ADD CONSTRAINT seller_profiles_seller_fk FOREIGN KEY (seller_id) REFERENCES public.users(id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
 
 
 --
@@ -4784,11 +5295,35 @@ ALTER TABLE ONLY public.user_addresses
 
 
 --
+-- Name: user_addresses user_addresses_geo_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_addresses
+    ADD CONSTRAINT user_addresses_geo_fk FOREIGN KEY (ward_code, province_code) REFERENCES public.admin_wards(code, province_code);
+
+
+--
+-- Name: user_identities user_identities_user_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_identities
+    ADD CONSTRAINT user_identities_user_fk FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
+
+
+--
 -- Name: users users_role_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.users
     ADD CONSTRAINT users_role_fk FOREIGN KEY (role_id) REFERENCES public.roles(id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: vnpay_refund_requests vnpay_refund_requests_refund_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vnpay_refund_requests
+    ADD CONSTRAINT vnpay_refund_requests_refund_fk FOREIGN KEY (refund_id) REFERENCES public.refunds(id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
 
 
 --
