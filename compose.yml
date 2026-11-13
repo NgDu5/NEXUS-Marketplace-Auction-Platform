@@ -49,6 +49,9 @@ services:
       NEXUS_SMTP_SECURITY: ${NEXUS_SMTP_SECURITY:-starttls}
       NEXUS_AUTH_OTP_ENABLED: ${NEXUS_AUTH_OTP_ENABLED:-true}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      # Marketplace rules (all optional): auction commission in basis points, its floor, the money-hold day length in seconds
+      NEXUS_AUCTION_FEE_BPS: ${NEXUS_AUCTION_FEE_BPS:-800}
+      NEXUS_AUCTION_MIN_FEE: ${NEXUS_AUCTION_MIN_FEE:-5000}
       SPRING_PROFILES_ACTIVE: demo
     ports:
       - "127.0.0.1:${BACKEND_PORT:-18080}:8080"
