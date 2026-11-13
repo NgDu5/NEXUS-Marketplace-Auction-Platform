@@ -27,6 +27,8 @@ const supportGroups: NavGroup[] = [
   ] },
   { title: 'Kiểm duyệt', items: [
     { label: 'Duyệt hồ sơ bán hàng', icon: 'how_to_reg', to: 'operations/seller-applications', need: ['SELLER_APPLICATION.REVIEW'] },
+    { label: 'Cấp tin cậy người bán', icon: 'verified_user', to: 'operations/sellers', need: ['SELLER.VERIFY'], match: ['operations/sellers'] },
+    { label: 'Giữ tiền & duyệt giải ngân', icon: 'lock_clock', to: 'operations/payout-holds', need: ['PAYABLE.HOLD'], match: ['operations/payout-holds'] },
     { label: 'Kiểm duyệt sản phẩm', icon: 'fact_check', to: 'operations/moderation', need: ['PRODUCT.MODERATE'] },
   ] },
 ];
@@ -53,7 +55,8 @@ export const NAV: Record<Workspace, { brand: string; groups: NavGroup[] }> = {
       ] },
       { title: 'Quản lý sản phẩm', items: [
         { label: 'Danh sách sản phẩm', icon: 'inventory_2', to: 'seller/products', need: ['PRODUCT.CREATE'], match: ['seller/products'] },
-        { label: 'Tạo sản phẩm', icon: 'library_add', to: 'seller/products/new', need: ['PRODUCT.CREATE'] },
+        { label: 'Đăng bán (giá cố định)', icon: 'library_add', to: 'seller/products/new?mode=sale', need: ['PRODUCT.CREATE'] },
+        { label: 'Đăng đấu giá (độc bản)', icon: 'gavel', to: 'seller/products/new?mode=auction', need: ['PRODUCT.CREATE'] },
       ] },
       { title: 'Quản lý kho hàng', items: [
         { label: 'Tồn kho', icon: 'warehouse', to: 'seller/inventory', need: ['INVENTORY.ADJUST'], match: ['seller/inventory'] },
@@ -67,6 +70,7 @@ export const NAV: Record<Workspace, { brand: string; groups: NavGroup[] }> = {
         { label: 'Khiếu nại & hủy đơn', icon: 'support_agent', to: 'seller/cases', need: ['CASE.RESPOND'] },
         { label: 'Khoản thanh toán', icon: 'account_balance', to: 'seller/payables', need: ['PAYABLE.VIEW'] },
         { label: 'Số dư & rút tiền', icon: 'account_balance_wallet', to: 'seller/funds', need: ['PAYABLE.VIEW'], match: ['seller/funds'] },
+        { label: 'Cấp tin cậy & gói', icon: 'workspace_premium', to: 'seller/program', need: ['SELLER.PROGRAM.VIEW'], match: ['seller/program'] },
         { label: 'Báo cáo bán hàng', icon: 'monitoring', to: 'seller/reports', need: ['PAYABLE.VIEW'], match: ['seller/reports'] },
       ] },
       { title: 'Phiên đấu giá', items: [
