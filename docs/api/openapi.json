@@ -883,6 +883,87 @@
         }
       }
     },
+    "/api/v1/seller/program/packages": {
+      "post": {
+        "tags": [
+          "Chương trình người bán: cấp tin cậy, gói VIP/Pro, xác minh"
+        ],
+        "operationId": "buy",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-chosen unique key (e.g. a UUID) for this intent. Keep it when you retry after a lost response: the same key and body returns the first result; the same key with another body is a 409 IDEMPOTENCY_CONFLICT.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyPackage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackageBought"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/seller/products": {
       "get": {
         "tags": [
@@ -2009,6 +2090,77 @@
         }
       }
     },
+    "/api/v1/payments/{id}/resume": {
+      "post": {
+        "tags": [
+          "Thanh toán đơn hàng và hoàn tiền"
+        ],
+        "operationId": "resume_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Started"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders/{id}/payments": {
       "post": {
         "tags": [
@@ -2051,6 +2203,264 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/Started"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{id}/evidence": {
+      "get": {
+        "tags": [
+          "Kiểm soát dòng tiền: giữ tiền, duyệt giải ngân, bằng chứng"
+        ],
+        "operationId": "evidence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EvidenceRow"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Kiểm soát dòng tiền: giữ tiền, duyệt giải ngân, bằng chứng"
+        ],
+        "operationId": "addEvidence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{id}/evidence/photos": {
+      "post": {
+        "tags": [
+          "Kiểm soát dòng tiền: giữ tiền, duyệt giải ngân, bằng chứng"
+        ],
+        "operationId": "addEvidencePhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "note",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
                 }
               }
             }
@@ -2493,6 +2903,87 @@
         }
       }
     },
+    "/api/v1/operations/sellers/{id}/verification": {
+      "post": {
+        "tags": [
+          "Chương trình người bán: cấp tin cậy, gói VIP/Pro, xác minh"
+        ],
+        "operationId": "review",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Review"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/operations/seller-applications/{id}/reject": {
       "post": {
         "tags": [
@@ -2810,6 +3301,77 @@
         }
       }
     },
+    "/api/v1/operations/refunds/{id}/query": {
+      "post": {
+        "tags": [
+          "Thanh toán đơn hàng và hoàn tiền"
+        ],
+        "operationId": "refundQuery",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundRow"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/operations/refunds/{id}/approve": {
       "post": {
         "tags": [
@@ -2843,6 +3405,86 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/RefundRow"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/payout-holds/{id}/release": {
+      "post": {
+        "tags": [
+          "Kiểm soát dòng tiền: giữ tiền, duyệt giải ngân, bằng chứng"
+        ],
+        "operationId": "release",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldRow"
                 }
               }
             }
@@ -3021,6 +3663,87 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/orders/{id}/payout-hold": {
+      "post": {
+        "tags": [
+          "Kiểm soát dòng tiền: giữ tiền, duyệt giải ngân, bằng chứng"
+        ],
+        "operationId": "hold",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldRow"
                 }
               }
             }
@@ -4470,6 +5193,87 @@
         }
       }
     },
+    "/api/v1/integrations/carrier/GHN/webhook": {
+      "post": {
+        "tags": [
+          "Chuẩn bị, vận đơn mô phỏng và hàng đợi ngoại lệ"
+        ],
+        "operationId": "ghnWebhook",
+        "parameters": [
+          {
+            "name": "X-Nexus-Webhook-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventApplied"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/demo/withdrawals/{id}/resolve": {
       "post": {
         "tags": [
@@ -5329,6 +6133,216 @@
         }
       }
     },
+    "/api/v1/auth/register/verify": {
+      "post": {
+        "tags": [
+          "Tài khoản, phiên và hồ sơ"
+        ],
+        "operationId": "verifyRegistration",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Verify"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoggedIn"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": [
+          "Tài khoản, phiên và hồ sơ"
+        ],
+        "operationId": "refresh",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Refresh"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoggedIn"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/otp/resend": {
+      "post": {
+        "tags": [
+          "Tài khoản, phiên và hồ sơ"
+        ],
+        "operationId": "resendCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Resend"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpChallenge"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/logout": {
       "post": {
         "tags": [
@@ -5459,6 +6473,146 @@
         }
       }
     },
+    "/api/v1/auth/login/verify": {
+      "post": {
+        "tags": [
+          "Tài khoản, phiên và hồ sơ"
+        ],
+        "operationId": "verifyLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Verify"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoggedIn"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/google": {
+      "post": {
+        "tags": [
+          "Tài khoản, phiên và hồ sơ"
+        ],
+        "operationId": "googleSignIn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleCredential"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoggedIn"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/forgot-password": {
       "post": {
         "tags": [
@@ -5481,7 +6635,77 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/Message"
+                  "$ref": "#/components/schemas/OtpStarted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/forgot-password/verify": {
+      "post": {
+        "tags": [
+          "Tài khoản, phiên và hồ sơ"
+        ],
+        "operationId": "verifyReset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Verify"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetGrant"
                 }
               }
             }
@@ -5552,6 +6776,86 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auctions/{id}/buy-now": {
+      "post": {
+        "tags": [
+          "Đấu giá"
+        ],
+        "operationId": "buyNow",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-chosen unique key (e.g. a UUID) for this intent. Keep it when you retry after a lost response: the same key and body returns the first result; the same key with another body is a 409 IDEMPOTENCY_CONFLICT.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithOrder"
                 }
               }
             }
@@ -6757,6 +8061,66 @@
         }
       }
     },
+    "/api/v1/seller/program": {
+      "get": {
+        "tags": [
+          "Chương trình người bán: cấp tin cậy, gói VIP/Pro, xác minh"
+        ],
+        "operationId": "mine_2",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/seller/products/{id}/reservations": {
       "get": {
         "tags": [
@@ -6905,12 +8269,75 @@
         }
       }
     },
+    "/api/v1/seller/payout-holds": {
+      "get": {
+        "tags": [
+          "Kiểm soát dòng tiền: giữ tiền, duyệt giải ngân, bằng chứng"
+        ],
+        "operationId": "mine_3",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HoldRow"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/seller/payables": {
       "get": {
         "tags": [
           "Khoản thanh toán cho người bán"
         ],
-        "operationId": "mine_2",
+        "operationId": "mine_4",
         "responses": {
           "200": {
             "description": "OK",
@@ -7036,7 +8463,7 @@
         "tags": [
           "Số dư người bán"
         ],
-        "operationId": "mine_3",
+        "operationId": "mine_5",
         "responses": {
           "200": {
             "description": "OK",
@@ -7340,6 +8767,15 @@
             "schema": {
               "type": "integer",
               "format": "int64"
+            }
+          },
+          {
+            "name": "inStock",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -8111,12 +9547,176 @@
         }
       }
     },
+    "/api/v1/operations/sellers": {
+      "get": {
+        "tags": [
+          "Chương trình người bán: cấp tin cậy, gói VIP/Pro, xác minh"
+        ],
+        "operationId": "queue",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SellerRow"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/sellers/{id}/program": {
+      "get": {
+        "tags": [
+          "Chương trình người bán: cấp tin cậy, gói VIP/Pro, xác minh"
+        ],
+        "operationId": "of_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/operations/seller-applications": {
       "get": {
         "tags": [
           "Hồ sơ đăng ký bán hàng"
         ],
-        "operationId": "queue",
+        "operationId": "queue_1",
         "parameters": [
           {
             "name": "status",
@@ -8209,6 +9809,100 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/RefundRow"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/payout-holds": {
+      "get": {
+        "tags": [
+          "Kiểm soát dòng tiền: giữ tiền, duyệt giải ngân, bằng chứng"
+        ],
+        "operationId": "queue_2",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "OPEN"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HoldRow"
                   }
                 }
               }
@@ -8565,7 +10259,7 @@
         "tags": [
           "Khiếu nại, hủy đơn và trả hàng"
         ],
-        "operationId": "queue_1",
+        "operationId": "queue_3",
         "parameters": [
           {
             "name": "state",
@@ -8920,7 +10614,7 @@
         "tags": [
           "Uy tín Buyer"
         ],
-        "operationId": "mine_4",
+        "operationId": "mine_6",
         "responses": {
           "200": {
             "description": "OK",
@@ -9493,6 +11187,66 @@
                   "items": {
                     "$ref": "#/components/schemas/Session"
                   }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_REQUIRED / SESSION_REVOKED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account's role lacks the permission (PERMISSION_DENIED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State or business conflict (INVALID_STATE, IDEMPOTENCY_CONFLICT, INSUFFICIENT_WALLET_BALANCE, ...)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (VALIDATION_ERROR)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/providers": {
+      "get": {
+        "tags": [
+          "Tài khoản, phiên và hồ sơ"
+        ],
+        "operationId": "providers",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Providers"
                 }
               }
             }
@@ -10218,6 +11972,43 @@
           }
         }
       },
+      "BuyPackage": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0,
+            "pattern": "VIP|PRO"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "PackageBought": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "availableAfter": {
+            "type": "string"
+          }
+        }
+      },
       "ProductResponse": {
         "type": "object",
         "properties": {
@@ -10285,6 +12076,18 @@
           },
           "everStocked": {
             "type": "boolean"
+          },
+          "estimatedValue": {
+            "type": "string"
+          },
+          "estimateBasis": {
+            "type": "string"
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -10632,6 +12435,33 @@
             "type": "string",
             "format": "uuid"
           },
+          "buyNowPrice": {
+            "type": "string"
+          },
+          "reservePrice": {
+            "type": "string"
+          },
+          "reserveStatus": {
+            "type": "string"
+          },
+          "buyNowAvailable": {
+            "type": "boolean"
+          },
+          "boughtNow": {
+            "type": "boolean"
+          },
+          "autoRelistRemaining": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "relistCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "relistOf": {
+            "type": "string",
+            "format": "uuid"
+          },
           "orderId": {
             "type": "string",
             "format": "uuid"
@@ -10681,18 +12511,6 @@
           }
         }
       },
-      "StartPaymentRequest": {
-        "type": "object",
-        "example": {
-          "method": "WALLET"
-        },
-        "properties": {
-          "method": {
-            "type": "string",
-            "pattern": "WALLET|VNPAY"
-          }
-        }
-      },
       "Started": {
         "type": "object",
         "properties": {
@@ -10716,6 +12534,44 @@
             "type": "string"
           }
         }
+      },
+      "StartPaymentRequest": {
+        "type": "object",
+        "example": {
+          "method": "WALLET"
+        },
+        "properties": {
+          "method": {
+            "type": "string",
+            "pattern": "WALLET|VNPAY"
+          }
+        }
+      },
+      "EvidenceRequest": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0,
+            "pattern": "PACKING|UNBOXING"
+          },
+          "mediaRef": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0,
+            "pattern": "(?s)(/api/v1/media/|/assets/|https://).*"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "kind",
+          "mediaRef"
+        ]
       },
       "Invoice": {
         "type": "object",
@@ -11034,6 +12890,9 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "carrierStatus": {
+            "type": "string"
           }
         }
       },
@@ -11078,6 +12937,185 @@
         "required": [
           "reason"
         ]
+      },
+      "Review": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0,
+            "pattern": "APPROVE|REJECT|REVOKE"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "enhanced": {
+            "type": "boolean"
+          },
+          "levelOverride": {
+            "type": "string",
+            "pattern": "[0-3]?"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "Offer": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slots": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "auctionFeeBps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxAutoRelist": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "purchasable": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "Overview": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "$ref": "#/components/schemas/SellerLimits"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Progress"
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Offer"
+            }
+          }
+        }
+      },
+      "Progress": {
+        "type": "object",
+        "properties": {
+          "completedOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "complaints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "complaintRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "daysSinceFirstSale": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "enhanced": {
+            "type": "boolean"
+          },
+          "levelOverride": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextLevel": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextLevelNeeds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SellerLimits": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "levelName": {
+            "type": "string"
+          },
+          "verificationStatus": {
+            "type": "string"
+          },
+          "lotCap": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dayCap": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "withdrawDayCap": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "extraHoldDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "levelSlotCap": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slots": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "auctionFeeBps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "auctionMinFee": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maxAutoRelist": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "packageCode": {
+            "type": "string"
+          },
+          "packageExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "Decision": {
         "type": "object",
@@ -11196,6 +13234,73 @@
           "caseId": {
             "type": "string",
             "format": "uuid"
+          },
+          "providerMode": {
+            "type": "string"
+          }
+        }
+      },
+      "ReleaseRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        }
+      },
+      "HoldRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "sellerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "goodsAmount": {
+            "type": "string"
+          },
+          "placedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "releasedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "releaseNote": {
+            "type": "string"
+          },
+          "packingPhotos": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unboxingPhotos": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "openCase": {
+            "type": "boolean"
           }
         }
       },
@@ -11206,6 +13311,19 @@
             "type": "string"
           }
         }
+      },
+      "HoldRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 5
+          }
+        },
+        "required": [
+          "reason"
+        ]
       },
       "ReviewResolveRequest": {
         "type": "object",
@@ -11289,13 +13407,13 @@
           "durationMinutes": {
             "type": "integer",
             "format": "int32",
-            "maximum": 10,
-            "minimum": 5
+            "maximum": 10080,
+            "minimum": 1
           },
           "startsInSeconds": {
             "type": "integer",
             "format": "int32",
-            "maximum": 3600,
+            "maximum": 2592000,
             "minimum": 0
           }
         }
@@ -11493,16 +13611,22 @@
             "pattern": "0[0-9]{9}"
           },
           "address": {
-            "type": "string",
-            "maxLength": 4000,
-            "minLength": 0
+            "type": "string"
+          },
+          "provinceCode": {
+            "type": "string"
+          },
+          "wardCode": {
+            "type": "string"
+          },
+          "streetLine": {
+            "type": "string"
           },
           "active": {
             "type": "boolean"
           }
         },
         "required": [
-          "address",
           "contactName",
           "contactPhone",
           "label"
@@ -11544,6 +13668,21 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "provinceCode": {
+            "type": "string"
+          },
+          "provinceName": {
+            "type": "string"
+          },
+          "wardCode": {
+            "type": "string"
+          },
+          "wardName": {
+            "type": "string"
+          },
+          "streetLine": {
+            "type": "string"
           }
         }
       },
@@ -11595,7 +13734,7 @@
           "label": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 1
+            "minLength": 0
           },
           "recipientName": {
             "type": "string",
@@ -11629,7 +13768,6 @@
           }
         },
         "required": [
-          "label",
           "provinceCode",
           "recipientName",
           "recipientPhone",
@@ -11788,6 +13926,45 @@
           }
         }
       },
+      "OtpChallenge": {
+        "type": "object",
+        "properties": {
+          "challengeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "maskedEmail": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resendAvailableAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resendInSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resendsLeft": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "codeLength": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "Registered": {
         "type": "object",
         "properties": {
@@ -11797,6 +13974,72 @@
           },
           "message": {
             "type": "string"
+          },
+          "challenge": {
+            "$ref": "#/components/schemas/OtpChallenge"
+          }
+        }
+      },
+      "Verify": {
+        "type": "object",
+        "properties": {
+          "challengeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "LoggedIn": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accessExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "credentialMode": {
+            "type": "string"
+          },
+          "challenge": {
+            "$ref": "#/components/schemas/OtpChallenge"
+          }
+        }
+      },
+      "Refresh": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          }
+        }
+      },
+      "Resend": {
+        "type": "object",
+        "properties": {
+          "challengeId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -11820,24 +14063,18 @@
           "email"
         ]
       },
-      "LoggedIn": {
+      "GoogleCredential": {
         "type": "object",
         "properties": {
-          "token": {
-            "type": "string"
-          },
-          "sessionId": {
+          "credential": {
             "type": "string",
-            "format": "uuid"
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "credentialMode": {
-            "type": "string"
+            "maxLength": 4000,
+            "minLength": 0
           }
-        }
+        },
+        "required": [
+          "credential"
+        ]
       },
       "Forgot": {
         "type": "object",
@@ -11851,6 +14088,29 @@
         "required": [
           "email"
         ]
+      },
+      "OtpStarted": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "challenge": {
+            "$ref": "#/components/schemas/OtpChallenge"
+          }
+        }
+      },
+      "ResetGrant": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "Change": {
         "type": "object",
@@ -11979,8 +14239,6 @@
         "properties": {
           "condition": {
             "type": "string",
-            "maxLength": 4000,
-            "minLength": 0,
             "pattern": "NEW|USED"
           },
           "status": {
@@ -12012,9 +14270,7 @@
             "minLength": 0
           },
           "price": {
-            "type": "string",
-            "maxLength": 4000,
-            "minLength": 0
+            "type": "string"
           },
           "version": {
             "type": "integer",
@@ -12023,14 +14279,26 @@
           "saleMode": {
             "type": "string",
             "pattern": "FIXED_PRICE|AUCTION"
+          },
+          "estimatedValue": {
+            "type": "string"
+          },
+          "estimateBasis": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         },
         "required": [
           "categoryId",
-          "condition",
           "description",
           "image",
-          "price",
           "status",
           "title",
           "version"
@@ -12052,6 +14320,18 @@
             "type": "string",
             "maxLength": 4000,
             "minLength": 0
+          },
+          "reservePrice": {
+            "type": "string"
+          },
+          "buyNowPrice": {
+            "type": "string"
+          },
+          "autoRelist": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 20,
+            "minimum": 0
           }
         },
         "required": [
@@ -12554,56 +14834,6 @@
           }
         }
       },
-      "LedgerLine": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "entryType": {
-            "type": "string"
-          },
-          "amount": {
-            "type": "string"
-          },
-          "orderId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "withdrawalId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "availableAfter": {
-            "type": "string"
-          },
-          "withdrawingAfter": {
-            "type": "string"
-          },
-          "withdrawnAfter": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "Overview": {
-        "type": "object",
-        "properties": {
-          "funds": {
-            "$ref": "#/components/schemas/Funds"
-          },
-          "ledger": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LedgerLine"
-            }
-          }
-        }
-      },
       "Quota": {
         "type": "object",
         "properties": {
@@ -12887,6 +15117,36 @@
           }
         }
       },
+      "EvidenceRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "uploaderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mediaRef": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "UserRow": {
         "type": "object",
         "properties": {
@@ -12908,6 +15168,36 @@
           },
           "sellerApproved": {
             "type": "boolean"
+          }
+        }
+      },
+      "SellerRow": {
+        "type": "object",
+        "properties": {
+          "sellerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "verificationStatus": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completedOrders": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -13131,6 +15421,18 @@
           },
           "saleMode": {
             "type": "string"
+          },
+          "estimatedValue": {
+            "type": "string"
+          },
+          "estimateBasis": {
+            "type": "string"
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -13263,6 +15565,29 @@
           }
         }
       },
+      "AttributeField": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "CategoryResponse": {
         "type": "object",
         "properties": {
@@ -13275,6 +15600,12 @@
           },
           "name": {
             "type": "string"
+          },
+          "attributeSchema": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttributeField"
+            }
           }
         }
       },
@@ -13300,6 +15631,40 @@
           "revokedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "Google": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "clientId": {
+            "type": "string"
+          }
+        }
+      },
+      "Otp": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "codeLength": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "Providers": {
+        "type": "object",
+        "properties": {
+          "google": {
+            "$ref": "#/components/schemas/Google"
+          },
+          "otp": {
+            "$ref": "#/components/schemas/Otp"
           }
         }
       },
