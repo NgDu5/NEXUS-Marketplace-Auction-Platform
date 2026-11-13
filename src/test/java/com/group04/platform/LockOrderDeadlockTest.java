@@ -53,7 +53,7 @@ class LockOrderDeadlockTest extends VnpayScenario {
 
     private void penaltyRace(String label, Account buyer, String targetLot, boolean targetIsTheExpiredLot) throws Exception {
         Gate gate = new Gate();
-        doAnswer(call -> { gate.pass(); return call.callRealMethod(); }).when(reputation).insertPenalty(any(), any(), anyInt(), anyInt(), anyInt(), any());
+        doAnswer(call -> { if (String.valueOf(buyer.id()).equals(String.valueOf((Object) call.getArgument(0)))) gate.pass(); return call.callRealMethod(); }).when(reputation).insertPenalty(any(), any(), anyInt(), anyInt(), anyInt(), any());
         Object[] won = wonAuctionOrderFor(label, buyer);
         String order = (String) won[1];
         String expiredLot = sql("select auction_id from orders where id='" + order + "'");
@@ -93,7 +93,7 @@ class LockOrderDeadlockTest extends VnpayScenario {
         JsonNode earned = eventually(() -> get("/me/reputation", buyer.token()), n -> n.path("entries").size() >= 1, 60);
         String penalty = earned.path("entries").get(0).path("id").asString();
         Gate gate = new Gate();
-        doAnswer(call -> { gate.pass(); return call.callRealMethod(); }).when(reputation).insertReversal(any(), any(), any(), anyInt(), anyInt(), anyInt(), any(), any());
+        doAnswer(call -> { if (String.valueOf(buyer.id()).equals(String.valueOf((Object) call.getArgument(0)))) gate.pass(); return call.callRealMethod(); }).when(reputation).insertReversal(any(), any(), any(), anyInt(), anyInt(), anyInt(), any(), any());
         ExecutorService pool = Executors.newFixedThreadPool(2);
         Future<Resp> reversal = pool.submit(() -> raw("POST", "/operations/reputation/entries/" + penalty + "/reverse", admin(), of("reason", "Deterministic lock order check"), null, null));
         check("D03 the reversal reached its reputation write", gate.reached.await(30, TimeUnit.SECONDS));
