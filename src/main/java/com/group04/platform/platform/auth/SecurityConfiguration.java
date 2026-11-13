@@ -36,6 +36,7 @@ class SecurityConfiguration {
             .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/login/verify", "/api/v1/auth/register", "/api/v1/auth/register/verify", "/api/v1/auth/forgot-password", "/api/v1/auth/forgot-password/verify",
                 "/api/v1/auth/reset-password", "/api/v1/auth/otp/resend", "/api/v1/auth/providers", "/api/v1/auth/google", "/api/v1/integrations/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
+                .requestMatchers("/ws/live").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/products/**", "/api/v1/categories", "/api/v1/auctions/**", "/api/v1/auction-events", "/api/v1/geo/**", "/api/v1/media/**").permitAll()
                 .requestMatchers("/api/v1/**").authenticated().anyRequest().denyAll())
             .exceptionHandling(e -> e.authenticationEntryPoint((req, res, x) -> {

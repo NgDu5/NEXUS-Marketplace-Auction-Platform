@@ -38,6 +38,9 @@ nexus:
       password: ${NEXUS_SMTP_PASSWORD:}
       from: ${NEXUS_SMTP_FROM:}
       security: ${NEXUS_SMTP_SECURITY:starttls}
+  live:
+    # origins allowed to open the live channel besides the page's own (comma separated patterns); empty = same origin only
+    allowed-origins: ${NEXUS_LIVE_ALLOWED_ORIGINS:}
   auth:
     # Access token life in minutes; the refresh token is single use and is replaced at every refresh (it lives as long as the 8 hour session).
     access-token-minutes: ${NEXUS_AUTH_ACCESS_TOKEN_MINUTES:15}
