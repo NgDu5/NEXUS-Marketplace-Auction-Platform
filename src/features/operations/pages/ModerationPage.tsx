@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { approveProduct, catalogKeys, moderationQueueQuery, rejectProduct } from '../../catalog/api';
+import { attributeRows } from '../../catalog/model';
 import { vnd, time } from '../../../shared/lib/format';
 import { ActionButton } from '../../../shared/ui/Actions';
 import { Badge } from '../../../shared/ui/Badge';
@@ -26,6 +27,8 @@ export function ModerationPage() {
           <div className="flex flex-wrap items-center gap-2"><strong className="font-headline-sm text-headline-sm">{p.title}</strong><Badge value={p.moderation_status} label={LABEL[p.moderation_status]} /></div>
           <p className="font-body-sm text-body-sm text-on-surface-variant">{p.sku_code} • {p.category_name} • {p.condition === 'USED' ? 'Đã qua sử dụng' : 'Mới'} • {vnd(p.price_amount)} • Người bán: {p.seller_name}</p>
           <p className="font-body-sm text-body-sm line-clamp-3">{p.description}</p>
+          {p.estimated_value && <p className="font-body-sm text-body-sm" data-testid="estimate">Giá trị ước tính: <strong className="tabular-nums">{vnd(p.estimated_value)}</strong>{p.estimate_basis ? ' • Căn cứ: ' + p.estimate_basis : ''}</p>}
+          {attributeRows(p.attributes).length > 0 && <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-0.5 font-body-sm text-body-sm" data-testid="attributes">{attributeRows(p.attributes).map(([k, v]) => <div key={k} className="flex gap-2"><dt className="text-outline">{k}:</dt><dd>{v}</dd></div>)}</dl>}
           <p className="font-label-sm text-label-sm text-outline">{p.submitted_at ? 'Gửi ' + time(p.submitted_at) : ''}{p.moderated_at ? ' • Quyết định ' + time(p.moderated_at) : ''}{p.moderation_reason ? ' • Lý do: ' + p.moderation_reason : ''}</p>
           {p.moderation_status === 'PENDING' && <div className="flex flex-wrap gap-2 items-start pt-1">
             <ActionButton icon="check" refresh={[catalogKeys.moderation]} work={() => approveProduct(p.id, '')} successText={null}>Duyệt</ActionButton>
