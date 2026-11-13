@@ -40,7 +40,7 @@ public class SellerFundsRepository {
           else null end""".replace("@SALE_REFUND_OPEN@", SALE_REFUND_OPEN);
 
     public List<UUID> unreleasedPayables() {
-        return jdbc.queryForList("select y.id from seller_payables y join orders o on o.id=y.order_id where y.released_at is null and y.status='PENDING' and (" + HOLD + ") is null order by y.eligible_at,y.id limit 25", UUID.class);
+        return jdbc.queryForList("select y.id from seller_payables y join orders o on o.id=y.order_id where y.released_at is null and y.status='PENDING' and y.eligible_at<=clock_timestamp() and (" + HOLD + ") is null order by y.eligible_at,y.id limit 25", UUID.class);
     }
 
     public UUID orderOfUnreleased(UUID payable) {
@@ -79,6 +79,14 @@ public class SellerFundsRepository {
             seller, type, amount, order, withdrawal, reference, after.available(), after.withdrawing(), after.withdrawn()) == 1;
     }
 
+    public record Entry(String type, long amount) {}
+
+    /** A ledger line by its unique reference (idempotent replays of purchases and releases). */
+    public Entry ledgerByReference(String reference) {
+        var rows = jdbc.query("select entry_type,amount from seller_fund_ledger where reference=?", (rs, n) -> new Entry(rs.getString("entry_type"), rs.getLong("amount")), reference);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
     public Balances balances(UUID seller) {
         var rows = jdbc.query("select available,withdrawing,withdrawn from seller_funds where seller_id=?", (rs, n) -> new Balances(rs.getLong(1), rs.getLong(2), rs.getLong(3)), seller);
         return rows.isEmpty() ? new Balances(0, 0, 0) : rows.getFirst();
@@ -87,14 +95,14 @@ public class SellerFundsRepository {
     public long[] pendingAndHeld(UUID seller) {
         return jdbc.queryForObject("""
             select coalesce(sum(case when blocked then net else 0 end),0), coalesce(sum(case when not blocked then net else 0 end),0) from (
-              select greatest((o.total_amount-o.shipping_fee)-(o.total_amount-o.shipping_fee)*o.platform_fee_bps/10000 - @SALE_REFUND@, 0) net,
+              select greatest((o.total_amount-o.shipping_fee)-@FEE@ - @SALE_REFUND@, 0) net,
                      (o.payment_review_status='REQUIRED'
                        or exists(select 1 from order_cases c where c.order_id=o.id and c.status<>'RESOLVED')
                        or @SALE_REFUND_OPEN@) blocked
               from orders o
               where o.seller_id=? and exists(select 1 from payments p where p.order_id=o.id and p.status='SUCCEEDED')
                 and (o.status in('PAID','PREPARING','IN_DELIVERY','DELIVERED')
-                     or (o.status='COMPLETED' and not exists(select 1 from seller_payables y where y.order_id=o.id and (y.released_at is not null or y.status='PAID_OUT')))) ) x""".replace("@SALE_REFUND@", SALE_REFUND).replace("@SALE_REFUND_OPEN@", SALE_REFUND_OPEN),
+                     or (o.status='COMPLETED' and not exists(select 1 from seller_payables y where y.order_id=o.id and (y.released_at is not null or y.status='PAID_OUT')))) ) x""".replace("@FEE@", PayableRepository.FEE).replace("@SALE_REFUND@", SALE_REFUND).replace("@SALE_REFUND_OPEN@", SALE_REFUND_OPEN),
             (rs, n) -> new long[] {rs.getLong(1), rs.getLong(2)}, seller);
     }
 

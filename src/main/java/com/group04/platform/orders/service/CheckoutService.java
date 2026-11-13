@@ -56,9 +56,11 @@ public class CheckoutService {
     private final AuditLog audit;
     private final RequestValidator validator;
     private final int feeBps;
+    private final SellerProgramService program;
 
     CheckoutService(OrderRepository orders, CartRepository carts, CatalogService catalog, InventoryService inventory, UserDirectory users, AddressBookService addresses, OrderService orderService, Access access,
-                    DemoSigner signer, AuditLog audit, RequestValidator validator, @Value("${nexus.platform-fee-bps:500}") int feeBps) {
+                    DemoSigner signer, AuditLog audit, RequestValidator validator, SellerProgramService program, @Value("${nexus.platform-fee-bps:500}") int feeBps) {
+        this.program = program;
         this.orders = orders; this.carts = carts; this.catalog = catalog; this.inventory = inventory; this.users = users; this.addresses = addresses; this.orderService = orderService;
         this.access = access; this.signer = signer; this.audit = audit; this.validator = validator; this.feeBps = feeBps;
     }
@@ -100,7 +102,7 @@ public class CheckoutService {
         UUID order = UUID.randomUUID();
         var pickup = priced.pickup();
         orders.insertHeader(order, actor.id(), seller, users.contact(seller).fullName(), null, key, hash, priced.total(), reference, Instant.now().plusSeconds(PAYMENT_WINDOW_SECONDS),
-            priced.address(), pickup.id(), pickup.contactName(), pickup.contactPhone(), pickup.addressLine(), feeBps);
+            priced.address(), pickup.id(), pickup.contactName(), pickup.contactPhone(), pickup.addressLine(), feeBps, 0);
         int n = 0;
         for (Line line : priced.lines()) {
             var p = line.product();
@@ -118,8 +120,10 @@ public class CheckoutService {
         var product = catalog.snapshot(s.productId(), false);
         var target = addresses.settlementTarget(s.winnerId());
         UUID order = UUID.randomUUID();
+        // an auction order takes the auction rate (8 %, the same for every package) and its floor; both are copied onto the order now and never change
+        int[] auctionFee = program.auctionFee(product.sellerId());
         orders.insertHeader(order, s.winnerId(), product.sellerId(), users.contact(product.sellerId()).fullName(), s.auctionId(), null, null, s.winningAmount() + s.shippingFee(), s.shippingQuoteReference(),
-            s.paymentDueAt(), target, s.pickupAddressId(), s.pickupContactName(), s.pickupContactPhone(), s.pickupAddress(), feeBps);
+            s.paymentDueAt(), target, s.pickupAddressId(), s.pickupContactName(), s.pickupContactPhone(), s.pickupAddress(), auctionFee[0], auctionFee[1]);
         UUID item = orders.insertLine(order, product.id(), 1, 1, s.sku(), s.title(), s.description(), s.condition(), s.imageRef(), s.winningAmount(), s.productVersion());
         inventory.transferAuctionHold(s.auctionId(), item, Hashing.sha256("settlement:" + s.auctionId()));
         return order;
