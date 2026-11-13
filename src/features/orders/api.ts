@@ -24,7 +24,7 @@ export const orderQuery = (id: string, refetchInterval?: number, enabled = true)
 });
 
 export const orderEventsQuery = (id: string) => queryOptions({
-  queryKey: orderKeys.events(id), queryFn: () => api<OrderEvent[]>('/operations/orders/' + id + '/events'), refetchInterval: 4000,
+  queryKey: orderKeys.events(id), queryFn: () => api<OrderEvent[]>('/operations/orders/' + id + '/events'), refetchInterval: 15000,
 });
 
 export const invoiceQuery = (id: string) => queryOptions({ queryKey: orderKeys.invoice(id), queryFn: () => api<InvoiceDetail>('/orders/' + id + '/invoice') });

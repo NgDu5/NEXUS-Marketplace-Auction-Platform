@@ -1,5 +1,5 @@
 import type { AuctionCandidate } from '../types';
-import { orderCandidates, type EditorProduct } from '../hooks/useAuctionEditor';
+import { isCandidateEligible, orderCandidates, type EditorProduct } from '../hooks/useAuctionEditor';
 import { QueryState } from '../../../shared/ui/Feedback';
 import { Icon } from '../../../shared/ui/Icon';
 import { Link } from '../../../shared/ui/Link';
@@ -9,10 +9,25 @@ export function EditorProductSection({ id, candidates, productId, setProductId, 
   id: string | undefined; candidates: readonly AuctionCandidate[]; productId: string; setProductId: (id: string) => void; product: EditorProduct | undefined; pending: boolean; error: Error | null;
 }) {
   const ordered = orderCandidates(candidates);
-  const eligible = ordered.filter((c) => c.eligible);
-  const blocked = ordered.filter((c) => !c.eligible);
+  const eligible = ordered.filter(isCandidateEligible);
+  const blocked = ordered.filter((c) => !isCandidateEligible(c)).map((c) => {
+    if (c.sale_type === 'DIRECT_SALE' && !c.reasons.some((r) => r.code === 'AUCTION_NOT_ENABLED')) {
+      return {
+        ...c,
+        reasons: [
+          ...c.reasons,
+          {
+            code: 'AUCTION_NOT_ENABLED',
+            message: 'Sản phẩm chưa bật hình thức đấu giá (DIRECT_SALE).',
+            next_step: 'Đổi hình thức bán sang Chỉ đấu giá trong trang sửa sản phẩm.',
+          },
+        ],
+      };
+    }
+    return c;
+  });
   return (
-    <section className="rounded-xl bg-surface-container-low p-6"><div className="flex items-center justify-between gap-3 mb-4"><h2 className="font-headline-sm text-headline-sm">Hiện vật đấu giá</h2><span className="nx-chip bg-tertiary/10 text-tertiary">Khả dụng: {product ? product.available_quantity : '—'}</span></div>
+    <section className="rounded-xl bg-surface-container-low p-6"><div className="flex items-center justify-between gap-3 mb-4"><h2 className="font-headline-sm text-headline-sm">Sản phẩm đấu giá</h2><span className="nx-chip bg-tertiary/10 text-tertiary">Khả dụng: {product ? product.available_quantity : '—'}</span></div>
       {id ? null : <QueryState pending={pending} error={error} empty={!candidates.length} emptyText={<span>Bạn chưa có sản phẩm nào. <Link to="seller/products/new" className="text-primary">Tạo sản phẩm</Link> rồi nhập tồn.</span>}>
         {eligible.length > 0 ? <label className="nx-label mb-4">Sản phẩm đủ điều kiện<select value={productId} onChange={(e) => setProductId(e.target.value)} className="nx-input h-11" data-testid="auction-picker">{eligible.map((p) => <option key={p.product_id} value={p.product_id}>{p.sku_code} — {p.title} (còn {p.available_quantity})</option>)}</select></label>
           : <p className="font-body-md text-body-md text-on-surface-variant mb-4" data-testid="auction-none">Hiện chưa có sản phẩm nào đủ điều kiện đấu giá. Xem lý do và việc cần làm bên dưới.</p>}

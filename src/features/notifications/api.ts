@@ -5,7 +5,7 @@ export interface NotificationItem { id: string; kind: string; entity_type: strin
 
 export const notificationKeys = { all: ['notifications'] as const, unread: ['notifications', 'unread'] as const };
 
-export const unreadCountQuery = (enabled: boolean) => queryOptions({ queryKey: notificationKeys.unread, queryFn: () => api<{ unread: number }>('/me/notifications/unread-count'), enabled, refetchInterval: 20000 });
+export const unreadCountQuery = (enabled: boolean) => queryOptions({ queryKey: notificationKeys.unread, queryFn: () => api<{ unread: number }>('/me/notifications/unread-count'), enabled, refetchInterval: 30000 });
 export const inboxQuery = (unreadOnly: boolean, page: number) => queryOptions({
   queryKey: [...notificationKeys.all, 'inbox', unreadOnly, page], queryFn: () => api<NotificationItem[]>(`/me/notifications?unread=${unreadOnly}&page=${page}&size=${INBOX_PAGE}`),
 });

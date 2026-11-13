@@ -10,17 +10,43 @@ import { go } from '../../../shared/lib/navigation';
 
 export interface EditorProduct { title: string; sku_code: string; main_image_ref: string; available_quantity: number | string; description: string }
 
-export const orderCandidates = (all: readonly AuctionCandidate[]) => [...all].sort((a, b) => Number(b.eligible) - Number(a.eligible));
+export const isCandidateEligible = (c: AuctionCandidate) => Boolean(c.eligible && c.sale_type !== 'DIRECT_SALE');
 
-export function useAuctionEditor({ userId, draft, candidates, initialProduct, events, quota }: { userId: string | undefined; draft: SellerAuction | undefined; candidates: readonly AuctionCandidate[]; initialProduct: string; events: readonly AuctionEvent[]; quota: readonly EventQuota[] }) {
+export const orderCandidates = (all: readonly AuctionCandidate[]) => [...all].sort((a, b) => Number(isCandidateEligible(b)) - Number(isCandidateEligible(a)));
+
+export function useAuctionEditor({
+  userId,
+  draft,
+  candidates,
+  initialProduct = '',
+  initialPrice,
+  initialStartingPrice,
+  initialIncrement,
+  events,
+  quota,
+}: {
+  userId: string | undefined;
+  draft: SellerAuction | undefined;
+  candidates: readonly AuctionCandidate[];
+  initialProduct?: string;
+  initialPrice?: string;
+  initialStartingPrice?: string;
+  initialIncrement?: string;
+  events: readonly AuctionEvent[];
+  quota: readonly EventQuota[];
+}) {
   const client = useQueryClient();
-  const eligible = candidates.filter((c) => c.eligible);
+  const eligible = candidates.filter(isCandidateEligible);
   const [chosen, setProductId] = useState(draft ? draft.product_id : initialProduct);
   const productId = chosen || eligible[0]?.product_id || '';
   const [pickedEvent, setEventId] = useState(draft?.event_id ?? '');
   const eventId = pickedEvent || defaultEventId(events, quota);
-  const [price, setPrice] = useState(draft ? draft.starting_price : '100000');
-  const [inc, setInc] = useState(draft ? draft.bid_increment : '10000');
+  const startingPrice = initialStartingPrice || initialPrice;
+  const [price, setPrice] = useState(draft ? draft.starting_price : (startingPrice || '100000'));
+  const [inc, setInc] = useState(draft ? draft.bid_increment : (initialIncrement || '10000'));
+  const [reserve, setReserve] = useState(draft?.reserve_price ?? '');
+  const [buyNowPrice, setBuyNowPrice] = useState(draft?.buy_now_price ?? '');
+  const [autoRelist, setAutoRelist] = useState(draft?.auto_relist_remaining ?? 0);
   const [busy, setBusy] = useState<'draft' | 'schedule' | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const live = candidates.find((c) => c.product_id === productId);
@@ -31,10 +57,11 @@ export function useAuctionEditor({ userId, draft, candidates, initialProduct, ev
     setBusy(schedule ? 'schedule' : 'draft'); setError(null);
     try {
       if (!eventId) throw new Error('Chọn một phiên chung còn nhận sản phẩm.');
-      const body: AuctionDraftBody = { productId, eventId, startingPrice: price.replace(/\D/g, ''), increment: inc.replace(/\D/g, '') };
+      const digits = (v: string) => v.replace(/\D/g, '');
+      const body: AuctionDraftBody = { productId, eventId, startingPrice: digits(price), increment: digits(inc), reservePrice: digits(reserve) || undefined, buyNowPrice: digits(buyNowPrice) || undefined, autoRelist };
       let result: CreateResult;
       if (id) {
-        await updateAuctionDraft(id, { eventId: body.eventId, startingPrice: body.startingPrice, increment: body.increment });
+        await updateAuctionDraft(id, { eventId: body.eventId, startingPrice: body.startingPrice, increment: body.increment, reservePrice: body.reservePrice, buyNowPrice: body.buyNowPrice, autoRelist: body.autoRelist });
         result = schedule ? await scheduleAuction(id) : { id, status: 'DRAFT' };
       } else result = await runCreate(userId, { key: crypto.randomUUID(), url: AUCTION_CREATE_URL, body, createdAt: new Date().toISOString(), schedule });
       await refresh();
@@ -45,7 +72,7 @@ export function useAuctionEditor({ userId, draft, candidates, initialProduct, ev
       await refresh();
     } finally { setBusy(null); }
   };
-  return { eligible, productId, setProductId, eventId, setEventId, price, setPrice, inc, setInc, busy, error, product, submit };
+  return { eligible, productId, setProductId, eventId, setEventId, price, setPrice, inc, setInc, reserve, setReserve, buyNowPrice, setBuyNowPrice, autoRelist, setAutoRelist, busy, error, product, submit };
 }
 
 export type AuctionEditor = ReturnType<typeof useAuctionEditor>;

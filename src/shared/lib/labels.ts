@@ -2,7 +2,7 @@ export const labels: Record<string, string> = {
   ACTIVE: 'Đang mở', DRAFT: 'Nháp', INACTIVE: 'Ngừng bán', ARCHIVED: 'Lưu trữ', NEW: 'Mới', USED: 'Đã sử dụng',
   AWAITING_PAYMENT: 'Chờ thanh toán', PAID: 'Đã thanh toán', PREPARING: 'Đang chuẩn bị', IN_DELIVERY: 'Đang giao', COMPLETED: 'Hoàn tất', CANCELLED: 'Đã hủy',
   INITIATED: 'Đã tạo yêu cầu', PENDING: 'Đang xác minh', UNKNOWN: 'Chờ đối soát', SUCCEEDED: 'Thành công', FAILED: 'Thất bại xác định',
-  SCHEDULED: 'Đã lên lịch', WON: 'Đã chốt người thắng', NO_BIDS: 'Không có lượt đặt giá', PAYMENT_EXPIRED: 'Hết hạn thanh toán',
+  SCHEDULED: 'Đã lên lịch', WON: 'Đã chốt người thắng', NO_BIDS: 'Không có lượt đặt giá', RESERVE_NOT_MET: 'Chưa đạt giá sàn', PAYMENT_EXPIRED: 'Hết hạn thanh toán',
   AWAITING_HANDOFF: 'Chờ bàn giao', HANDED_OVER: 'Đã bàn giao', IN_TRANSIT: 'Đang vận chuyển', DELIVERED: 'Đã giao', DELIVERY_FAILED: 'Giao thất bại',
   BUYER: 'Người mua', SELLER: 'Người bán', SUPPORT: 'Hỗ trợ', ADMIN: 'Quản trị', DISABLED: 'Bị khóa', REQUIRED: 'Cần đối soát', NONE: 'Không có',
   EXPIRED: 'Hết hạn', REVOKED: 'Đã thu hồi', CURRENT: 'Phiên này', FIXED_PRICE: 'Mua ngay', AUCTION: 'Đấu giá',
@@ -22,7 +22,7 @@ const TONE: Record<string, Tone> = {
   ACTIVE: 'mint', APPROVED: 'mint', REJECTED: 'error', SUCCEEDED: 'mint', COMPLETED: 'mint', DELIVERED: 'mint', PAID: 'mint', CURRENT: 'mint', WON: 'gold',
   AWAITING_PAYMENT: 'gold', PREPARING: 'violet', IN_DELIVERY: 'violet', IN_TRANSIT: 'violet', HANDED_OVER: 'violet', SCHEDULED: 'violet', PENDING: 'violet', INITIATED: 'violet', AWAITING_HANDOFF: 'gold',
   UNKNOWN: 'error', REQUIRED: 'error', FAILED: 'error', DELIVERY_FAILED: 'error', PAYMENT_EXPIRED: 'error', DISABLED: 'error',
-  REFUNDED: 'violet', CANCELLED: 'muted', DRAFT: 'muted', INACTIVE: 'muted', ARCHIVED: 'muted', NO_BIDS: 'muted', EXPIRED: 'muted', REVOKED: 'muted', NONE: 'muted',
+  REFUNDED: 'violet', CANCELLED: 'muted', DRAFT: 'muted', INACTIVE: 'muted', ARCHIVED: 'muted', NO_BIDS: 'muted', RESERVE_NOT_MET: 'muted', EXPIRED: 'muted', REVOKED: 'muted', NONE: 'muted',
 };
 export const toneOf = (value: string): Tone => TONE[value] ?? 'muted';
 export const toneClass: Record<Tone, string> = {

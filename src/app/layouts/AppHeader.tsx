@@ -4,6 +4,7 @@ import { useSession, WORKSPACE_LABEL } from '../../features/identity/hooks/useSe
 import { homeFor, workspaceOfRole } from '../../features/identity/workspaces';
 import { cartQuery } from '../../features/checkout/api';
 import { NotificationBell } from '../../features/notifications/NotificationBell';
+import { WalletChip } from '../../features/wallet/components/WalletChip';
 import { go } from '../../shared/lib/navigation';
 import { Icon } from '../../shared/ui/Icon';
 import { Link } from '../../shared/ui/Link';
@@ -11,47 +12,151 @@ import { BrandLogo } from './BrandLogo';
 import { LogoutButton } from './common';
 
 export type HeaderSection = 'home' | 'auctions' | 'catalog' | 'policy' | 'account';
-const NAV: [string, string, HeaderSection][] = [['', 'Khám phá', 'home'], ['auctions', 'Phiên đấu giá', 'auctions'], ['catalog', 'Bộ sưu tập', 'catalog']];
+const NAV: [string, string, HeaderSection][] = [
+  ['', 'Khám phá', 'home'],
+  ['auctions', 'Phiên đấu giá', 'auctions'],
+  ['catalog', 'Bộ sưu tập', 'catalog'],
+];
 
 export function AppHeader({ active, minimal = false }: { active?: HeaderSection; minimal?: boolean }) {
-  const { me, can } = useSession();
+  const { me, can, sellerReady } = useSession();
   const buyer = can('CART.MANAGE');
   const cart = useQuery({ ...cartQuery(), enabled: !!me && buyer, staleTime: 15000 });
   const [q, setQ] = useState('');
   const cartCount = cart.data?.length ?? 0;
   const firstName = String(me?.full_name ?? '').split(' ').slice(-1)[0];
   const roleLabel = me ? WORKSPACE_LABEL[workspaceOfRole(me.role)] : '';
-  return <header className="sticky top-0 z-50 bg-surface/90 backdrop-blur-md border-b border-surface-variant">
-    <div className="max-w-[1240px] mx-auto px-gutter-mobile md:px-gutter min-h-16 md:min-h-20 py-2 flex flex-wrap items-center justify-between gap-x-gutter gap-y-2">
-      <BrandLogo />
-      {!minimal && <nav className="order-last w-full md:order-none md:w-auto flex items-center gap-margin-mobile overflow-x-auto" aria-label="Điều hướng chính">
-        {NAV.map(([to, label, key]) => <Link key={key} to={to} current={active === key} className={active === key ? 'whitespace-nowrap transition-colors py-space-sm text-primary font-bold font-label-lg text-label-lg' : 'whitespace-nowrap font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors py-space-sm'}>{label}</Link>)}
-      </nav>}
-      <div className="flex items-center gap-space-md shrink-0">
-        {minimal ? <Link to="catalog" className="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors flex items-center gap-space-xs"><Icon name="storefront" className="text-[16px]" />Về sàn</Link> : <>
-          <form className="relative hidden lg:block" role="search" onSubmit={(e) => { e.preventDefault(); go('catalog?q=' + encodeURIComponent(q)); }}>
-            <Icon name="search" className="absolute left-space-md top-1/2 -translate-y-1/2 text-outline text-[18px]" />
-            <input aria-label="Tìm kiếm hiện vật" value={q} onChange={(e) => setQ(e.target.value)} className="w-44 2xl:w-56 pl-9 pr-space-md py-1.5 bg-surface-container-low border border-surface-variant rounded text-on-surface placeholder:text-outline font-body-sm text-body-sm focus:outline-none focus:border-primary" placeholder="Tìm kiếm tác phẩm..." type="search" />
-          </form>
-          <div className="flex items-center gap-space-xs">
-            <Link to="catalog" ariaLabel="Tìm kiếm hiện vật" className="w-11 h-11 lg:hidden inline-flex items-center justify-center rounded-full text-on-surface-variant hover:text-primary transition-colors"><Icon name="search" className="text-[22px]" /></Link>
-            {can('WALLET.VIEW') && <Link to="wallet" ariaLabel="Ví của tôi" className="w-11 h-11 inline-flex items-center justify-center rounded-full text-on-surface-variant hover:text-primary transition-colors"><Icon name="account_balance_wallet" className="text-[22px]" /></Link>}
-            {buyer && <Link to="cart" ariaLabel={`Giỏ hàng, ${cartCount} sản phẩm`} className="relative w-11 h-11 inline-flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"><Icon name="shopping_bag" className="text-[22px]" />{cartCount > 0 && <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm flex items-center justify-center">{cartCount}</span>}</Link>}
-            {me && <NotificationBell />}
-          </div>
-          <div className="h-6 w-px bg-surface-variant mx-space-xs hidden sm:block" />
-          {me ? <div className="flex items-center gap-2">
-            <Link to={homeFor(me.role, me.seller_approved)} className="flex items-center gap-space-md bg-surface-container-low border border-surface-variant rounded-full py-1 pl-1 pr-3 hover:border-primary/50 transition-colors" ariaLabel={`Tài khoản ${me.full_name}, ${roleLabel}`}>
-              <img className="w-8 h-8 rounded-full object-cover shrink-0" src="/assets/stitch/avatar.svg" alt="" />
-              <div className="hidden md:flex flex-col text-left leading-tight">
-                <span className="font-label-md text-label-md text-on-surface font-medium truncate max-w-[120px]">{firstName}</span>
-                <span className="mt-0.5 px-1.5 bg-secondary-container/60 text-secondary font-label-sm text-label-sm rounded-[2px] w-fit">{roleLabel}</span>
-              </div>
+
+  return (
+    <header className="fixed top-5 left-0 right-0 z-50 w-full px-4 sm:px-8 pointer-events-none flex justify-center">
+      <div className="pointer-events-auto w-full max-w-[1440px] h-[72px] sm:h-[80px] px-6 sm:px-8 rounded-full border border-white/15 bg-gradient-to-b from-white/[0.10] via-transparent to-transparent bg-[#1e231b]/90 backdrop-blur-2xl shadow-[0_22px_55px_rgba(10,14,8,0.55),inset_0_1px_0_rgba(255,255,255,0.2)] flex items-center justify-between gap-4 transition-all duration-300">
+        
+        {/* Brand Monogram & Name */}
+        <BrandLogo className="pl-1" />
+
+        {/* Center Nav Pills */}
+        {!minimal && (
+          <nav className="hidden min-[1180px]:flex shrink-0 items-center gap-1.5 bg-black/30 px-3 py-1.5 rounded-full border border-white/10 shadow-inner" aria-label="Điều hướng chính">
+            {NAV.map(([to, label, key]) => {
+              const isCurrent = active === key;
+              return (
+                <Link
+                  key={key}
+                  to={to}
+                  current={isCurrent}
+                  className={`whitespace-nowrap px-5 py-2.5 rounded-full text-xs font-medium tracking-wider transition-all duration-200 ${
+                    isCurrent
+                      ? 'bg-gradient-to-b from-[#d6b68a] to-[#b39260] text-[#1a1e17] shadow-md font-bold'
+                      : 'text-white/75 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  {label}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+
+        {/* Right Search Bar & Actions */}
+        <div className="ml-auto flex items-center gap-2 shrink-0">
+          {!minimal && (
+            <>
+              {/* Prominent, Refined Glassmorphic Search Bar */}
+              <form
+                role="search"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (q.trim()) go('catalog?q=' + encodeURIComponent(q.trim()));
+                }}
+                className={`relative hidden items-center ${active === 'catalog' ? '' : 'min-[1400px]:flex'}`}
+              >
+                <div className="relative flex items-center bg-black/40 hover:bg-black/55 border border-white/15 focus-within:border-[#c3a47b] focus-within:ring-2 focus-within:ring-[#c3a47b]/30 rounded-full h-12 pl-4 pr-3 transition-all duration-200 w-40 lg:w-44 xl:w-60 shadow-inner">
+                  <Icon name="search" className="text-[#c3a47b] text-[20px] mr-2.5 shrink-0" />
+                  <input
+                    aria-label="Tìm kiếm sản phẩm"
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder="Tìm sản phẩm, phiên đấu giá…"
+                    className="w-full bg-transparent text-xs text-white placeholder:text-white/45 focus:outline-none font-normal"
+                  />
+                  {q && (
+                    <button
+                      type="button"
+                      onClick={() => setQ('')}
+                      className="text-white/40 hover:text-white/80 p-0.5 mr-1.5 transition-colors"
+                      aria-label="Xóa từ khóa"
+                    >
+                      <Icon name="close" className="text-[16px]" />
+                    </button>
+                  )}
+                </div>
+              </form>
+
+              {/* Mobile Search Icon */}
+              <Link
+                to="catalog"
+                ariaLabel="Tìm kiếm"
+                className={`w-11 h-11 ${active === 'catalog' ? 'hidden' : 'min-[1400px]:hidden'} rounded-full bg-white/5 hover:bg-white/15 text-white/80 hover:text-white flex items-center justify-center border border-white/10 transition-colors`}
+              >
+                <Icon name="search" className="text-[20px]" />
+              </Link>
+
+              {/* Wallet Shortcut */}
+              {can('WALLET.VIEW') && (
+                <Link
+                  to="wallet"
+                  ariaLabel="Ví của tôi"
+                  className="w-11 h-11 sm:hidden rounded-full bg-white/5 hover:bg-white/15 text-white/80 hover:text-white flex items-center justify-center border border-white/10 transition-colors"
+                >
+                  <Icon name="account_balance_wallet" className="text-[20px]" />
+                </Link>
+              )}
+
+              {/* Cart */}
+              {buyer && (
+                <Link
+                  to="cart"
+                  ariaLabel={`Giỏ hàng, ${cartCount} sản phẩm`}
+                  className="relative w-11 h-11 rounded-full bg-white/5 hover:bg-white/15 text-white/80 hover:text-white flex items-center justify-center border border-white/10 transition-colors"
+                >
+                  <Icon name="shopping_bag" className="text-[20px]" />
+                  {cartCount > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 rounded-full bg-[#c3a47b] text-[#1c2019] text-[10px] font-bold flex items-center justify-center shadow-md">
+                      {cartCount}
+                    </span>
+                  )}
+                </Link>
+              )}
+
+              {/* Notifications */}
+              {me && <WalletChip />}
+              {me && <NotificationBell />}
+            </>
+          )}
+
+          {/* User Profile / Login */}
+          {me ? (
+            <div className="flex items-center gap-2 pl-2 border-l border-white/10">
+              <Link
+                to={homeFor(me.role, sellerReady)}
+                className="hidden xl:flex flex-col items-start px-3 py-1.5 rounded-full hover:bg-white/10 transition-colors"
+                ariaLabel={`Không gian ${roleLabel}`}
+              >
+                <span className="text-xs font-medium text-white truncate max-w-[110px]">{firstName}</span>
+                <span className="text-[10px] text-[#dbc39c] font-light">{roleLabel}</span>
+              </Link>
+              <LogoutButton />
+            </div>
+          ) : (
+            <Link
+              to="login"
+              className="sylva-btn-liquid !h-11 !px-6 text-xs"
+            >
+              Đăng nhập
             </Link>
-            <LogoutButton compact />
-          </div> : <Link to="login" className="inline-flex items-center gap-2 px-4 h-10 rounded bg-primary text-on-primary font-label-lg text-label-lg hover:bg-primary-container transition-colors">Đăng nhập</Link>}
-        </>}
+          )}
+        </div>
       </div>
-    </div>
-  </header>;
+    </header>
+  );
 }

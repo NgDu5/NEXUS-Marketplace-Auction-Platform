@@ -10,7 +10,7 @@ import { QueryState } from '../../../shared/ui/Feedback';
 import { Link } from '../../../shared/ui/Link';
 
 export function AuctionWinsPage() {
-  const orders = useQuery(ordersQuery('buy', 5000));
+  const orders = useQuery(ordersQuery('buy', 15000));
   const { can } = useSession();
   const reputation = useQuery(reputationQuery(can('REPUTATION.VIEW')));
   const block = activeSuspension(reputation.data);

@@ -18,7 +18,7 @@ export function SellerApplicationPage() {
   const latest = history[0];
   const isSeller = me?.seller_approved === true;
   return <>
-    <AccountHeader crumb="Đăng ký bán hàng" title="Hồ sơ đăng ký bán hàng" lead="Nhân viên kiểm tra hồ sơ rồi mở công cụ bán hàng cho tài khoản này. Thông tin ngân hàng chỉ để mô phỏng — hệ thống không chuyển tiền thật." />
+    <AccountHeader crumb="Đăng ký bán hàng" title="Hồ sơ đăng ký bán hàng" lead="Nhân viên kiểm tra hồ sơ rồi mở công cụ bán hàng cho tài khoản này." />
     <PortalNav current="seller-application" />
     <QueryState pending={q.isPending} error={q.error}>
       {isSeller && <Notice tone="ok" title="Hồ sơ đã được duyệt" className="mb-6">Vào <Link to="seller/products" className="text-primary hover:underline">Quản lý sản phẩm</Link> để đăng bán.</Notice>}

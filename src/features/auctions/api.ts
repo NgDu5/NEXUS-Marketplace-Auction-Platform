@@ -1,5 +1,6 @@
 import { queryOptions, type QueryKey } from '@tanstack/react-query';
 import { api, command } from '../../shared/api/client';
+import { liveAware } from '../../shared/live/live';
 import { retryCommand } from '../../shared/api/pending';
 import { catalogKeys } from '../catalog/api';
 import { inventoryKeys } from '../inventory/api';
@@ -12,23 +13,26 @@ export { auctionKeys };
 export const AUCTION_PURPOSE = 'auction-create';
 export const AUCTION_CREATE_URL = '/seller/auctions';
 
-export const auctionsQuery = (refetchInterval?: number) => queryOptions({ queryKey: auctionKeys.list, queryFn: () => api<Auction[]>('/auctions'), refetchInterval });
+export const auctionsQuery = (refetchInterval?: number | (() => number)) => queryOptions({ queryKey: auctionKeys.list, queryFn: () => api<Auction[]>('/auctions'), refetchInterval });
 
-export const auctionQuery = (id: string) => queryOptions({ queryKey: auctionKeys.detail(id), queryFn: () => api<AuctionDetail>('/auctions/' + id), refetchInterval: 1500 });
+export const auctionQuery = (id: string) => queryOptions({ queryKey: auctionKeys.detail(id), queryFn: () => api<AuctionDetail>('/auctions/' + id), refetchInterval: liveAware(30000, 4000) });
 
-export const sellerAuctionsQuery = (options: { refetchInterval?: number; enabled?: boolean } = {}) => queryOptions({
+export const sellerAuctionsQuery = (options: { refetchInterval?: number | (() => number); enabled?: boolean } = {}) => queryOptions({
   queryKey: auctionKeys.seller, queryFn: () => api<SellerAuction[]>('/seller/auctions'), refetchInterval: options.refetchInterval, enabled: options.enabled,
 });
 
 export const auctionCandidatesQuery = (enabled = true) => queryOptions({ queryKey: auctionKeys.candidates, queryFn: () => api<AuctionCandidate[]>('/seller/auction-candidates'), enabled });
 
-export const auctionEventsQuery = (refetchInterval?: number) => queryOptions({ queryKey: auctionKeys.events, queryFn: () => api<AuctionEvent[]>('/auction-events'), refetchInterval, staleTime: 0 });
+export const auctionEventsQuery = (refetchInterval?: number | (() => number)) => queryOptions({ queryKey: auctionKeys.events, queryFn: () => api<AuctionEvent[]>('/auction-events'), refetchInterval, staleTime: 0 });
 
 export const createAuctionEvent = (durationMinutes: number, startsInSeconds: number) => command<AuctionEvent>('/operations/auction-events/demo', { durationMinutes, startsInSeconds });
 
 export const sellerQuotaQuery = (enabled = true) => queryOptions({ queryKey: auctionKeys.quota, queryFn: () => api<EventQuota[]>('/seller/auction-quota'), enabled, staleTime: 0 });
 
 export const placeBid = (auctionId: string, amount: bigint) => retryCommand<BidAccepted>('/auctions/' + auctionId + '/bids', { amount: amount.toString() });
+
+/** Buy-it-now: settles the lot at the buy-it-now price and returns it with its winner order. */
+export const buyNow = (id: string) => retryCommand<SellerAuction>('/auctions/' + id + '/buy-now', {});
 
 export const scheduleAuction = (id: string) => command<SellerAuction>('/seller/auctions/' + id + '/schedule');
 

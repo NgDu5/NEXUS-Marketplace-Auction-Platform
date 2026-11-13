@@ -6,8 +6,10 @@ import { NAV, type NavItem } from './nav';
 import { LogoutButton } from './common';
 import { BrandLogo } from './BrandLogo';
 import { NotificationBell } from '../../features/notifications/NotificationBell';
+import { WalletChip } from '../../features/wallet/components/WalletChip';
 import { Icon } from '../../shared/ui/Icon';
 import { Link } from '../../shared/ui/Link';
+import { AmbientBackground } from './AmbientBackground';
 
 function isActive(item: NavItem, path: string) {
   if (!item.to) return false;
@@ -53,10 +55,11 @@ export function WorkspaceShell({ workspace, children }: { workspace: Workspace; 
       <LogoutButton />
     </div>
   </aside>;
-  return <div className="dark bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen selection:bg-primary-container selection:text-on-primary-container">
+  return <div className="dark bg-transparent text-on-surface font-body-md text-body-md antialiased min-h-screen selection:bg-primary-container selection:text-on-primary-container">
+    <AmbientBackground />
     {aside}
     {modal && <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] lg:hidden" onClick={close} data-testid="drawer-backdrop" />}
-    <div className="lg:pl-72" inert={modal}>
+    <div className="relative z-10 lg:pl-72" inert={modal}>
       <header className="fixed top-0 left-0 lg:left-72 right-0 h-16 bg-surface/85 backdrop-blur-xl z-30 flex items-center justify-between gap-3 px-gutter-mobile md:px-gutter shadow-[0_1px_8px_rgba(0,0,0,0.3)]">
         <div className="flex items-center gap-3 min-w-0">
           <button ref={(el) => { if (el) menuButton.current = el; }} type="button" className="lg:hidden p-2 -ml-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high" aria-label="Mở menu" aria-expanded={modal} aria-controls="workspace-drawer" aria-haspopup="dialog" onClick={() => setOpen(true)}><Icon name="menu" /></button>
@@ -64,6 +67,7 @@ export function WorkspaceShell({ workspace, children }: { workspace: Workspace; 
           <Link to="auctions" className="hidden md:flex items-center gap-1.5 font-label-md text-label-md text-on-surface-variant hover:text-primary"><Icon name="gavel" className="text-[18px]" />Phiên đấu giá</Link>
         </div>
         <div className="flex items-center gap-3 sm:gap-5">
+          <WalletChip />
           <NotificationBell />
           <Link to="profile" className="flex items-center gap-3" ariaLabel="Hồ sơ">
             <span className="hidden md:flex flex-col items-end leading-tight"><span className="font-label-lg text-label-lg text-on-surface font-semibold truncate max-w-[180px]">{String(me?.full_name ?? '')}</span><span className="font-label-sm text-label-sm text-primary uppercase">{WORKSPACE_LABEL[workspace]}</span></span>

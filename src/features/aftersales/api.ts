@@ -39,7 +39,7 @@ export const caseQueueQuery = (state: string, type: string, owner: string) => qu
   queryKey: [...caseKeys.queue, state, type, owner],
   queryFn: () => api<CaseSummary[]>(`/operations/cases?state=${state}&owner=${owner}${type ? '&type=' + type : ''}`), refetchInterval: 15000,
 });
-export const caseDetailQuery = (id: string) => queryOptions({ queryKey: caseKeys.detail(id), queryFn: () => api<CaseDetail>('/operations/cases/' + id), refetchInterval: 5000 });
+export const caseDetailQuery = (id: string) => queryOptions({ queryKey: caseKeys.detail(id), queryFn: () => api<CaseDetail>('/operations/cases/' + id), refetchInterval: 15000 });
 
 export const openComplaint = (orderId: string, kind: ComplaintKind, description: string, evidence: string[]) => command<CaseDetail>('/orders/' + orderId + '/complaints', { kind, description, evidence });
 export const openCancelRequest = (orderId: string, reason: string) => command<CaseDetail>('/orders/' + orderId + '/cancel-request', { reason });

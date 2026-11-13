@@ -19,7 +19,7 @@ export interface Topup {
 export const walletKeys = { wallet: ['wallet'] as const, ledger: ['wallet', 'ledger'] as const, topups: ['wallet', 'topups'] as const };
 export const LEDGER_PAGE = 20;
 
-export const walletQuery = (enabled = true) => queryOptions({ queryKey: walletKeys.wallet, queryFn: () => api<Wallet>('/wallet'), enabled, refetchInterval: 15000 });
+export const walletQuery = (enabled = true) => queryOptions({ queryKey: walletKeys.wallet, queryFn: () => api<Wallet>('/wallet'), enabled, refetchInterval: 30000 });
 export const ledgerQuery = (source: string, page: number) => queryOptions({
   queryKey: [...walletKeys.ledger, source, page],
   queryFn: () => api<LedgerEntry[]>(`/wallet/ledger?page=${page}&size=${LEDGER_PAGE}${source ? '&source=' + source : ''}`),

@@ -12,7 +12,7 @@ import { Link } from '../shared/ui/Link';
 const Loading = () => <div role="status" className="dark min-h-[40vh] bg-surface flex items-center justify-center gap-2 text-on-surface-variant font-body-sm text-body-sm"><span className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />Đang tải…</div>;
 
 function NotFound({ reason }: { reason: string }) {
-  return <div className="py-20 text-center flex flex-col items-center gap-4"><Icon name="lock" className="text-[40px] text-outline" /><h1 className="font-headline-md text-headline-md">{reason}</h1><p className="text-on-surface-variant max-w-md">Mỗi tài khoản có một vai trò và quyền được máy chủ kiểm tra theo vai trò đó. Hãy dùng tài khoản đúng vai trò để mở trang này.</p><Link to="" className="nx-btn h-10">Về trang chủ</Link></div>;
+  return <div className="py-20 text-center flex flex-col items-center gap-4"><Icon name="lock" className="text-[40px] text-outline" /><h1 className="font-headline-md text-headline-md">{reason}</h1><p className="text-on-surface-variant max-w-md">Tài khoản của bạn không có quyền mở trang này.</p><Link to="" className="nx-btn h-10">Về trang chủ</Link></div>;
 }
 
 export function App() {

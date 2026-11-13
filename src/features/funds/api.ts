@@ -5,7 +5,7 @@ import type { FundsOverview, SalesReport, Withdrawal } from './types';
 export const fundsKeys = { funds: ['seller-funds'] as const, withdrawals: ['seller-withdrawals'] as const, report: ['seller-sales-report'] as const };
 export const REPORT_PAGE = 10;
 
-export const fundsQuery = (enabled = true) => queryOptions({ queryKey: fundsKeys.funds, queryFn: () => api<FundsOverview>('/seller/funds'), enabled, refetchInterval: 10000 });
+export const fundsQuery = (enabled = true) => queryOptions({ queryKey: fundsKeys.funds, queryFn: () => api<FundsOverview>('/seller/funds'), enabled, refetchInterval: 20000 });
 
 export const withdrawalsQuery = (enabled = true) => queryOptions({
   queryKey: fundsKeys.withdrawals, queryFn: () => api<Withdrawal[]>('/seller/withdrawals'), enabled,

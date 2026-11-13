@@ -1,7 +1,8 @@
 import { defineConfig } from 'vitest/config';
 declare const process: { env: Record<string,string|undefined> };
 import react from '@vitejs/plugin-react';
-const api = { '/api': process.env.VITE_API_TARGET ?? 'http://127.0.0.1:18080' };
+const target = process.env.VITE_API_TARGET ?? 'http://127.0.0.1:18080';
+const api = { '/api': target, '/ws': { target, ws: true } };
 export default defineConfig({
   plugins: [react()],
   server: { host: '127.0.0.1', port: 15173, strictPort: true, proxy: api },

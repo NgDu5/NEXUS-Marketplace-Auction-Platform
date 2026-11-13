@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'public/config.js', 'src/stitch/generated/**'] },
+  { ignores: ['dist', 'coverage', 'public/config.js', 'public/landing-pages/**', 'src/stitch/generated/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
