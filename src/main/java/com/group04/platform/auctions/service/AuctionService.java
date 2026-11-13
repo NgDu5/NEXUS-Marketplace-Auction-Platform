@@ -27,6 +27,7 @@ import com.group04.platform.orders.service.OrderService;
 import com.group04.platform.orders.service.SellerProgramService;
 import com.group04.platform.platform.Failure;
 import com.group04.platform.platform.audit.AuditLog;
+import com.group04.platform.platform.live.AuctionChanged;
 import com.group04.platform.platform.audit.AuditRef;
 import com.group04.platform.platform.auth.Access;
 import com.group04.platform.platform.crypto.Hashing;
@@ -42,6 +43,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,13 +66,14 @@ public class AuctionService {
     private final int dayEventWindowSeconds;
     private final SellerProgramService program;
     private final AuctionRules rules;
+    private final ApplicationEventPublisher live;
 
     AuctionService(AuctionRepository auctions, CatalogService catalog, InventoryService inventory, OrderService orders, CheckoutService checkout, AddressBookService addresses, Notifier notifier, Access access,
-                   AuditLog audit, RequestValidator validator, AuctionEventService events, BuyerReputationService reputation, SellerProgramService program, AuctionRules rules,
+                   AuditLog audit, RequestValidator validator, AuctionEventService events, BuyerReputationService reputation, SellerProgramService program, AuctionRules rules, ApplicationEventPublisher live,
                    @Value("${nexus.auction.payment-window-minutes:1440}") int paymentWindowMinutes, @Value("${nexus.auction.payment-window-seconds:0}") int paymentWindowSeconds,
                    @Value("${nexus.auction.day-event-payment-window-minutes:1440}") int dayEventWindowMinutes) {
         this.auctions = auctions; this.catalog = catalog; this.inventory = inventory; this.orders = orders; this.checkout = checkout; this.addresses = addresses; this.notifier = notifier;
-        this.access = access; this.audit = audit; this.validator = validator; this.events = events; this.reputation = reputation; this.program = program; this.rules = rules;
+        this.access = access; this.audit = audit; this.validator = validator; this.events = events; this.reputation = reputation; this.program = program; this.rules = rules; this.live = live;
         this.paymentWindowSeconds = paymentWindowSeconds > 0 ? paymentWindowSeconds : paymentWindowMinutes * 60;
         this.dayEventWindowSeconds = dayEventWindowMinutes * 60;
     }
@@ -128,6 +131,7 @@ public class AuctionService {
 
     @Transactional
     public Created create(String idempotencyKey, Payload body) {
+        live.publishEvent(new AuctionChanged(null));
         var actor = access.writing("AUCTION.CREATE");
         Create req = body.as(Create.class);
         validator.check(req);
@@ -161,6 +165,7 @@ public class AuctionService {
 
     @Transactional
     public WithOrder edit(UUID id, Edit req) {
+        live.publishEvent(new AuctionChanged(id));
         var actor = access.writing("AUCTION.UPDATE");
         var auction = lockOwned(id, actor.id());
         if (!auction.status().equals("DRAFT")) throw Failure.conflict("INVALID_STATE", "Chỉ sửa phiên nháp.");
@@ -178,6 +183,7 @@ public class AuctionService {
 
     @Transactional
     public Scheduled schedule(UUID id) {
+        live.publishEvent(new AuctionChanged(id));
         var actor = access.writing("AUCTION.CREATE");
         var auction = lockOwned(id, actor.id());
         if (!auction.status().equals("DRAFT")) return new Scheduled(id, auction.status());
@@ -198,6 +204,7 @@ public class AuctionService {
 
     @Transactional
     public WithOrder cancel(UUID id, String reason) {
+        live.publishEvent(new AuctionChanged(id));
         var actor = access.writing("AUCTION.UPDATE");
         var auction = lockOwned(id, actor.id());
         if (auction.status().equals("CANCELLED")) return auctions.find(id);
@@ -209,6 +216,7 @@ public class AuctionService {
 
     @Transactional
     public WithOrder suspend(UUID id, String reason) {
+        live.publishEvent(new AuctionChanged(id));
         var actor = access.writing("AUCTION.SUSPEND");
         var auction = lock(id);
         if (auction.status().equals("CANCELLED")) return auctions.find(id);
@@ -234,6 +242,7 @@ public class AuctionService {
 
     @Transactional
     public BidAccepted bid(UUID id, String idempotencyKey, Payload body) {
+        live.publishEvent(new AuctionChanged(id));
         var actor = access.writing("AUCTION.BID");
         reputation.requireCanBid(actor.id());
         if (!addresses.hasDefault(actor.id())) throw Failure.conflict("ADDRESS_REQUIRED", "Cần một địa chỉ nhận hàng mặc định trong sổ địa chỉ trước khi đặt giá.");
@@ -255,6 +264,7 @@ public class AuctionService {
 
     @Transactional
     public void advance(UUID id) {
+        live.publishEvent(new AuctionChanged(id));
         var auction = lock(id);
         String state = auction.status();
         Instant now = Instant.now();
@@ -309,6 +319,7 @@ public class AuctionService {
     /** Buy-it-now: allowed while nobody has bid, or while the highest bid is still under the reserve. It places a bid at the BIN price and settles the lot on the spot. */
     @Transactional
     public WithOrder buyNow(UUID id, String idempotencyKey) {
+        live.publishEvent(new AuctionChanged(id));
         var actor = access.writing("AUCTION.BID");
         reputation.requireCanBid(actor.id());
         if (!addresses.hasDefault(actor.id())) throw Failure.conflict("ADDRESS_REQUIRED", "Cần một địa chỉ nhận hàng mặc định trong sổ địa chỉ trước khi mua.");
@@ -339,6 +350,7 @@ public class AuctionService {
     /** Lists the product again in the next open event when its lot ended without a sale and the seller asked for it. Never throws for a business reason: it stops and tells the seller. */
     @Transactional
     public void relist(UUID oldId) {
+        live.publishEvent(new AuctionChanged(null));
         var old = lock(oldId);
         if (!Set.of("NO_BIDS", "RESERVE_NOT_MET").contains(old.status()) || old.autoRelistRemaining() <= 0) return;
         UUID seller = auctions.sellerOfAuction(oldId);
@@ -372,6 +384,7 @@ public class AuctionService {
 
     @Transactional
     public void markPaymentExpired(UUID id) {
+        live.publishEvent(new AuctionChanged(id));
         UUID candidate = orders.overdueCancelledOrder(id);
         if (candidate == null) return;
         reputation.lockBuyer(orders.buyerOf(candidate));
