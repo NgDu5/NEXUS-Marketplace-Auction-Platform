@@ -66,7 +66,7 @@ export const NAV: Record<Workspace, { brand: string; groups: NavGroup[] }> = {
       ] },
       { title: 'Xử lý đơn hàng', items: [
         { label: 'Chờ chuẩn bị & giao', icon: 'schedule', to: 'seller/fulfillment', need: ['ORDER.LIST'], match: ['seller/fulfillment', 'seller/orders'] },
-        { label: 'Vận đơn mô phỏng', icon: 'local_shipping', to: 'seller/shipments', need: ['ORDER.LIST'] },
+        { label: 'Vận đơn', icon: 'local_shipping', to: 'seller/shipments', need: ['ORDER.LIST'] },
         { label: 'Khiếu nại & hủy đơn', icon: 'support_agent', to: 'seller/cases', need: ['CASE.RESPOND'] },
         { label: 'Khoản thanh toán', icon: 'account_balance', to: 'seller/payables', need: ['PAYABLE.VIEW'] },
         { label: 'Số dư & rút tiền', icon: 'account_balance_wallet', to: 'seller/funds', need: ['PAYABLE.VIEW'], match: ['seller/funds'] },
