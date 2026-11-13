@@ -1,17 +1,29 @@
-/* Nexus FE styles: Tailwind build (no CDN) with the Stitch "Midnight Auction" theme from src/stitch/generated/theme.json.
-   Fonts and icons are bundled locally (no Google Fonts/CDN at runtime). */
+/* Nexus Sylva Redesign: Authentic ThreeUI Sylva Living World Design System */
+/* EB Garamond: Authentic Garamond with flawless native Vietnamese typography & diacritic support */
+@import '@fontsource/eb-garamond/400.css';
+@import '@fontsource/eb-garamond/400-italic.css';
+@import '@fontsource/eb-garamond/500.css';
+@import '@fontsource/eb-garamond/600.css';
+@import '@fontsource/eb-garamond/600-italic.css';
+@import '@fontsource/eb-garamond/700.css';
+@import '@fontsource/eb-garamond/700-italic.css';
+@import '@fontsource/eb-garamond/800.css';
+@import '@fontsource/cormorant-garamond/400.css';
+@import '@fontsource/cormorant-garamond/400-italic.css';
+@import '@fontsource/cormorant-garamond/600.css';
+@import '@fontsource/cormorant-garamond/700.css';
+@import '@fontsource/noto-serif/400.css';
+@import '@fontsource/noto-serif/400-italic.css';
+@import '@fontsource/noto-serif/600.css';
+@import '@fontsource/noto-serif/700.css';
 @import '@fontsource/be-vietnam-pro/300.css';
 @import '@fontsource/be-vietnam-pro/400.css';
 @import '@fontsource/be-vietnam-pro/400-italic.css';
 @import '@fontsource/be-vietnam-pro/500.css';
 @import '@fontsource/be-vietnam-pro/600.css';
 @import '@fontsource/be-vietnam-pro/700.css';
-@import '@fontsource/noto-serif/400.css';
-@import '@fontsource/noto-serif/400-italic.css';
-@import '@fontsource/noto-serif/500.css';
-@import '@fontsource/noto-serif/600.css';
-@import '@fontsource/noto-serif/700.css';
 @import 'material-symbols/outlined.css';
+@import '@designcodeio/threeui/style.css';
 @import '../../stitch/generated/screens.css';
 
 @tailwind base;
@@ -19,29 +31,209 @@
 @tailwind utilities;
 
 @layer base {
-  html, body { margin: 0; padding: 0; background: #12121c; color: #e4e1ef; }
-  body { font-family: 'Be Vietnam Pro', system-ui, sans-serif; overscroll-behavior: none; -webkit-font-smoothing: antialiased; }
-  :focus-visible { outline: 2px solid #f3cf90; outline-offset: 2px; }
+  :root {
+    --sylva-bg: #252822;
+    --sylva-deep: #1c2018;
+    --sylva-gold: #c3a47b;
+    --sylva-gold-bright: #dbc39c;
+    --sylva-ink: #f2f3ef;
+    --sylva-ink-soft: rgba(242, 243, 239, 0.72);
+    --sylva-ink-faint: rgba(242, 243, 239, 0.44);
+    --sylva-card-paper: #f2f3ef;
+    --sylva-card-ink: #22261f;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #252822;
+    color: #f2f3ef;
+  }
+  body {
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  h1, h2, h3, h4, .font-serif, .font-display, .font-headline-xl, .font-headline-lg, .font-headline-md, .font-display-lg, .font-display-md {
+    font-family: 'EB Garamond', 'Cormorant Garamond', 'Noto Serif', 'Times New Roman', serif;
+    letter-spacing: normal;
+    font-feature-settings: 'kern' 1, 'liga' 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  .kern-dau {
+    /* Legacy helper reset to normal inline flow without artificial spacing */
+    display: inline;
+  }
+  :focus-visible { outline: 2px solid #c3a47b; outline-offset: 2px; }
   [hidden] { display: none !important; }
 }
 
-/* Material Symbols as used by the Stitch export: variable font, outlined, unfilled by default. */
-.material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; line-height: 1; user-select: none; }
-.icon-fill { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+/* Explicit priority serif utility override to eliminate default Georgia fallback in Tailwind */
+.font-serif,
+.font-display {
+  font-family: 'EB Garamond', 'Cormorant Garamond', 'Noto Serif', 'Times New Roman', serif !important;
+}
+
+/* Material Symbols with rock-solid ligature rendering */
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined' !important;
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: 'liga' 1;
+  font-feature-settings: 'liga' 1;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  user-select: none;
+}
+.icon-fill {
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
 
 @layer components {
-  /* Shared primitives distilled from the Stitch design-system board (ds_001) and recurring screen patterns. */
-  .nx-btn { @apply inline-flex items-center justify-center gap-2 h-11 px-5 rounded bg-primary text-on-primary font-label-lg text-label-lg tracking-wide transition-colors hover:bg-primary-container disabled:opacity-50 disabled:cursor-not-allowed; }
-  .nx-btn-secondary { @apply inline-flex items-center justify-center gap-2 h-11 px-5 rounded bg-surface-container-high text-on-surface border border-outline-variant font-label-lg text-label-lg transition-colors hover:bg-surface-container-highest disabled:opacity-50 disabled:cursor-not-allowed; }
-  .nx-btn-ghost { @apply inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded text-primary font-label-md text-label-md hover:bg-surface-container-high transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
-  .nx-btn-danger { @apply inline-flex items-center justify-center gap-2 h-11 px-5 rounded bg-error-container/40 text-error border border-error/40 font-label-lg text-label-lg hover:bg-error-container/60 transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
-  .nx-input { @apply w-full bg-surface-container-low border border-outline-variant rounded px-3 py-2.5 text-on-surface placeholder:text-outline font-body-md text-body-md focus:outline-none focus:border-primary transition-colors; }
-  .nx-label { @apply flex flex-col gap-1.5 font-label-md text-label-md text-on-surface-variant; }
-  .nx-card { @apply bg-surface-container-low rounded-xl border border-outline-variant/40; }
-  .nx-eyebrow { @apply font-label-sm text-label-sm uppercase tracking-[0.2em] text-primary font-semibold; }
-  .nx-chip { @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-sm text-label-sm whitespace-nowrap; }
-  .nx-table :where(th) { @apply text-left font-label-sm text-label-sm uppercase tracking-wider text-outline px-4 py-3 border-b border-outline-variant/40 whitespace-nowrap; }
-  .nx-table :where(td) { @apply px-4 py-3 border-b border-outline-variant/20 font-body-md text-body-md text-on-surface align-middle; }
+  /* Sylva Floating Dock */
+  .sylva-dock {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 3.75rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.01) 40%), rgba(28, 33, 26, 0.88);
+    backdrop-filter: blur(24px);
+    box-shadow: 0 20px 48px rgba(10, 14, 8, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  /* Sylva Liquid Metal Button */
+  .sylva-btn-liquid {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    height: 3.25rem;
+    padding: 0 1.75rem;
+    border-radius: 9999px;
+    background: linear-gradient(180deg, #d4b589 0%, #ba9769 100%);
+    color: #1e221b;
+    font-family: 'Be Vietnam Pro', sans-serif;
+    font-weight: 600;
+    font-size: 0.875rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    box-shadow: 0 12px 30px rgba(195, 164, 123, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    transition: transform 0.25s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.25s ease;
+  }
+  .sylva-btn-liquid:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 18px 40px rgba(195, 164, 123, 0.48), inset 0 1px 0 #fff;
+  }
+  .sylva-btn-liquid:active {
+    transform: translateY(1px) scale(0.99);
+  }
+
+  /* Sylva Circular Action Knob */
+  .sylva-knob {
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 50%;
+    background: #fbfcf8;
+    color: #2b3026;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 8px 24px rgba(16, 21, 13, 0.25);
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s ease;
+  }
+  .sylva-knob:hover {
+    transform: scale(1.1) rotate(8deg);
+    background: #ffffff;
+  }
+
+  /* Sylva Museum Exhibition Cards */
+  .sylva-card-paper {
+    background: #f2f3ef;
+    color: #23261f;
+    border-radius: 2rem;
+    box-shadow: 0 24px 60px rgba(14, 18, 12, 0.35);
+    transition: transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.4s ease;
+  }
+  .sylva-card-paper:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 32px 75px rgba(14, 18, 12, 0.48);
+  }
+
+  .sylva-card-glass {
+    background: linear-gradient(180deg, rgba(45, 52, 42, 0.72) 0%, rgba(28, 33, 26, 0.85) 100%);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 2rem;
+    box-shadow: 0 24px 60px rgba(8, 11, 7, 0.4);
+    transition: transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1), border-color 0.4s ease;
+  }
+  .sylva-card-glass:hover {
+    border-color: rgba(195, 164, 123, 0.35);
+  }
+
+  /* Sylva Design System Primitives */
+  .nx-btn {
+    @apply inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-[#c3a47b] text-[#1c2019] font-medium tracking-wide transition-all hover:bg-[#dbc39c] hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .nx-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-white/10 text-white border border-white/15 tracking-wide transition-all hover:bg-white/15 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .nx-btn-ghost {
+    @apply inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-full text-[#c3a47b] font-medium hover:bg-white/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .nx-btn-danger {
+    @apply inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-red-950/60 text-red-200 border border-red-500/40 font-medium hover:bg-red-950/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .nx-input {
+    @apply w-full bg-[#1c2018]/80 border border-white/15 rounded-xl px-5 py-2.5 text-white placeholder:text-white/40 font-body-md text-body-md focus:outline-none focus:border-[#c3a47b] transition-colors;
+  }
+  .nx-label {
+    @apply flex flex-col gap-1.5 font-label-md text-label-md text-[#c5c8bd];
+  }
+  .nx-card {
+    @apply bg-[#23271f]/80 backdrop-blur-md rounded-2xl border border-white/10 shadow-lg;
+  }
+  .nx-eyebrow {
+    @apply font-label-sm text-label-sm uppercase tracking-[0.2em] text-[#c3a47b] font-semibold;
+  }
+  .nx-chip {
+    @apply inline-flex items-center gap-1 px-3 py-1 rounded-full font-label-sm text-label-sm whitespace-nowrap bg-white/10 border border-white/10 text-[#f2f3ef];
+  }
+  .nx-table :where(th) {
+    @apply text-left font-label-sm text-label-sm uppercase tracking-wider text-[#858a7d] px-4 py-3 border-b border-white/10 whitespace-nowrap;
+  }
+  .nx-table :where(td) {
+    @apply px-4 py-3 border-b border-white/5 font-body-md text-body-md text-[#f2f3ef] align-middle;
+  }
+}
+
+/* Sylva Scroll Indicator animation */
+@keyframes sylva-trickle {
+  0%   { transform: translateY(-100%); opacity: 0; }
+  25%  { opacity: 1; }
+  75%  { opacity: 1; }
+  100% { transform: translateY(200%); opacity: 0; }
+}
+.sylva-trickle-anim {
+  animation: sylva-trickle 2.6s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
 }
 
 @keyframes sheet-in { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
@@ -51,14 +243,167 @@
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
-/* Browser autofill paints inputs light blue/yellow, which breaks the dark auth forms: keep the field colour and text colour. */
+/* Browser autofill input fix */
 .nx-auth-field:-webkit-autofill,
 .nx-auth-field:-webkit-autofill:hover,
 .nx-auth-field:-webkit-autofill:focus,
 .nx-auth-field:-webkit-autofill:active {
-  -webkit-text-fill-color: #e4e1ef;
-  caret-color: #e4e1ef;
-  -webkit-box-shadow: 0 0 0 1000px #292934 inset;
-  box-shadow: 0 0 0 1000px #292934 inset;
+  -webkit-text-fill-color: #f2f3ef;
+  caret-color: #f2f3ef;
+  -webkit-box-shadow: 0 0 0 1000px #23271f inset;
+  box-shadow: 0 0 0 1000px #23271f inset;
   transition: background-color 9999s ease-out 0s;
+}
+
+/* ==========================================================================
+   Sylva Luxury Scrollbar System
+   Redesign full-page & container scrollbars with Champagne Gold & Deep Obsidian,
+   and provide .no-scrollbar utility for clean horizontal tab strips.
+   ========================================================================== */
+
+/* Standard W3C Scrollbar (Firefox) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(195, 164, 123, 0.3) transparent;
+}
+
+/* WebKit / Chromium (Chrome, Edge, Brave, Opera, Safari) */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(195, 164, 123, 0.28);
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  transition: background-color 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(195, 164, 123, 0.6);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: rgba(219, 195, 156, 0.85);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Hide legacy Windows OS arrow buttons (<, >) on scrollbars */
+::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* Utilities for hiding scrollbar while preserving full scrollability */
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none !important; /* IE and Edge */
+    scrollbar-width: none !important; /* Firefox */
+  }
+}
+
+/* Keep Google's hosted sign-in button compact even if its stylesheet is delayed. */
+[data-testid="google-sign-in"] [role="button"] {
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: min(100%, 360px) !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 40px !important;
+  max-height: 40px !important;
+  padding: 0 12px !important;
+  overflow: hidden !important;
+  border: 1px solid #8e918f !important;
+  border-radius: 6px !important;
+  background: #131314 !important;
+  color: #e3e3e3 !important;
+  cursor: pointer !important;
+}
+[data-testid="google-sign-in"] [role="button"]:hover { background: #2b2b2b !important; }
+[data-testid="google-sign-in"] [role="button"]:focus-visible { outline: 2px solid #c3a47b !important; outline-offset: 2px !important; }
+
+[data-testid="google-sign-in"] [role="button"] .nsm7Bb-HzV7m-LgbsSe-bN97Pc-sM5MNb {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+[data-testid="google-sign-in"] [role="button"] .nsm7Bb-HzV7m-LgbsSe-Bz112c-haAclf {
+  box-sizing: border-box !important;
+  position: relative !important;
+  display: block !important;
+  flex: 0 0 32px !important;
+  width: 32px !important;
+  min-width: 32px !important;
+  max-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(255, 255, 255, .28) !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+}
+
+[data-testid="google-sign-in"] [role="button"] .nsm7Bb-HzV7m-LgbsSe-Bz112c-haAclf .nsm7Bb-HzV7m-LgbsSe-Bz112c {
+  position: absolute !important;
+  inset: 6px !important;
+  width: 20px !important;
+  height: 20px !important;
+}
+
+[data-testid="google-sign-in"] [role="button"] svg {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  max-width: 48px !important;
+  min-height: 48px !important;
+  max-height: 48px !important;
+  transform: translate(-50%, -50%) scale(.416667) !important;
+  transform-origin: center !important;
+}
+
+[data-testid="google-sign-in"] [role="button"] .nsm7Bb-HzV7m-LgbsSe-BPrWId {
+  display: block !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  color: inherit !important;
+  font-size: 14px !important;
+  line-height: 20px !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+[data-testid="google-sign-in"] #button-label {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
 }
