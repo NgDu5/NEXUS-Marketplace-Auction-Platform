@@ -24,11 +24,11 @@ public class CapturedMail {
         };
     }
 
-    public static String lastResetToken(String email) {
+    public static String lastCode(String email) {
         for (int i = SENT.size() - 1; i >= 0; i--) {
             var m = SENT.get(i);
             if (!m.to().equalsIgnoreCase(email)) continue;
-            Matcher found = Pattern.compile("reset-password\\?token=([A-Za-z0-9_-]+)").matcher(m.body());
+            Matcher found = Pattern.compile("(?<![0-9])([0-9]{6})(?![0-9])").matcher(m.body());
             if (found.find()) return found.group(1);
         }
         return null;

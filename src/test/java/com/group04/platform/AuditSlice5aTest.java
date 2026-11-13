@@ -61,10 +61,11 @@ class AuditSlice5aTest extends NexusScenario {
         int before = (int) CapturedMail.countTo(email);
         JsonNode known = post("/auth/forgot-password", null, of("email", email));
         JsonNode unknown = post("/auth/forgot-password", null, of("email", run + "-nobody@test.invalid"));
-        check("U06 asking for a reset answers the same for a known and an unknown e-mail", known.toString().equals(unknown.toString()));
+        check("U06 asking for a reset answers the same for a known and an unknown e-mail (same message and challenge shape, only the ids differ)", known.path("message").equals(unknown.path("message")) && known.path("challenge").size() == unknown.path("challenge").size()
+            && known.path("challenge").path("codeLength").equals(unknown.path("challenge").path("codeLength")) && known.path("challenge").path("resendsLeft").equals(unknown.path("challenge").path("resendsLeft")));
         check("U06 only the registered address received a message", CapturedMail.countTo(email) == before + 1 && CapturedMail.countTo(run + "-nobody@test.invalid") == 0);
-        String token = CapturedMail.lastResetToken(email);
-        check("U06 the mailed token is random and only its hash is stored", token != null && token.length() >= 40 && sql("select count(*) from password_reset_tokens where token_hash='" + Hashing.sha256(token) + "'").equals("1")
+        String token = post("/auth/forgot-password/verify", null, of("challengeId", known.path("challenge").path("challengeId").asString(), "code", CapturedMail.lastCode(email))).path("token").asString();
+        check("U06 the token issued after the code is random and only its hash is stored", token != null && token.length() >= 40 && sql("select count(*) from password_reset_tokens where token_hash='" + Hashing.sha256(token) + "'").equals("1")
             && sql("select count(*) from password_reset_tokens where token_hash='" + token + "'").equals("0"));
         String live = post("/auth/login", null, of("email", email, "password", newPassword)).path("token").asString();
         check("U06 a wrong token is refused", raw("POST", "/auth/reset-password", null, of("token", "definitely-not-a-valid-token-value-0123456789", "newPassword", "Another-Passw0rd-Here!"), null, null).status() == 422);
@@ -74,15 +75,18 @@ class AuditSlice5aTest extends NexusScenario {
         check("U06 the reset signs every session out and the new password works", raw("GET", "/me", live, null, null, null).status() == 401 && raw("POST", "/auth/login", null, of("email", email, "password", reset), null, null).status() == 200
             && raw("POST", "/auth/login", null, of("email", email, "password", newPassword), null, null).status() == 401);
         check("U06 the token cannot be used a second time", raw("POST", "/auth/reset-password", null, of("token", token, "newPassword", "Yet-Another-Passw0rd!"), null, null).status() == 422);
-        post("/auth/forgot-password", null, of("email", email));
-        String expired = CapturedMail.lastResetToken(email);
+        String expired = resetToken(email);
         exec("update password_reset_tokens set expires_at=clock_timestamp()-interval '1 second',created_at=clock_timestamp()-interval '31 minutes' where token_hash='" + Hashing.sha256(expired) + "'");
         check("U06 an expired token is refused", raw("POST", "/auth/reset-password", null, of("token", expired, "newPassword", "Expired-Passw0rd-Try!"), null, null).status() == 422);
-        post("/auth/forgot-password", null, of("email", email));
-        String newest = CapturedMail.lastResetToken(email);
-        post("/auth/forgot-password", null, of("email", email));
+        String newest = resetToken(email);
+        resetToken(email);
         check("U06 asking again invalidates the earlier unused token", raw("POST", "/auth/reset-password", null, of("token", newest, "newPassword", "Superseded-Passw0rd!"), null, null).status() == 422);
         check("U06 a reset request leaves an audit trail without the token", sql("select count(*) from audit_logs where action='USER.PASSWORD_RESET_REQUESTED' and actor_id='" + user.id() + "'").equals("4") && sql("select count(*) from audit_logs where details like '%" + token + "%'").equals("0"));
+    }
+
+    private String resetToken(String email) {
+        JsonNode started = post("/auth/forgot-password", null, of("email", email));
+        return post("/auth/forgot-password/verify", null, of("challengeId", started.path("challenge").path("challengeId").asString(), "code", CapturedMail.lastCode(email))).path("token").asString();
     }
 
     @Test

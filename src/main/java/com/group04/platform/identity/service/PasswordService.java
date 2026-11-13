@@ -1,7 +1,10 @@
 package com.group04.platform.identity.service;
 
-import com.group04.platform.platform.integration.mail.MailSender;
+import com.group04.platform.identity.dto.OtpRequests;
+import com.group04.platform.identity.model.OtpPurpose;
 import com.group04.platform.identity.dto.AuthResponses.Message;
+import com.group04.platform.identity.dto.AuthResponses.OtpStarted;
+import com.group04.platform.identity.dto.AuthResponses.ResetGrant;
 import com.group04.platform.identity.dto.PasswordRequests.Change;
 import com.group04.platform.identity.dto.PasswordRequests.Forgot;
 import com.group04.platform.identity.dto.PasswordRequests.Reset;
@@ -18,32 +21,29 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Locale;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PasswordService {
-    private static final int TOKEN_MINUTES = 30;
-    private static final String RESET_ANSWER = "Nếu email đã đăng ký, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu.";
+    private static final int TOKEN_MINUTES = 15;
+    private static final String RESET_ANSWER = "Nếu email đã đăng ký, chúng tôi đã gửi mã xác minh 6 số tới hộp thư của bạn.";
 
     private final UserRepository users;
     private final AuthSessionRepository sessions;
     private final PasswordResetRepository resets;
     private final AuthThrottle throttle;
-    private final MailSender mail;
+    private final OtpService otp;
     private final PasswordEncoder passwords;
     private final Access access;
     private final AuditLog audit;
     private final RequestValidator validator;
-    private final String publicUrl;
     private final SecureRandom random = new SecureRandom();
 
-    PasswordService(UserRepository users, AuthSessionRepository sessions, PasswordResetRepository resets, AuthThrottle throttle, MailSender mail, PasswordEncoder passwords, Access access, AuditLog audit,
-                    RequestValidator validator, @Value("${nexus.public-url:http://127.0.0.1:5173}") String publicUrl) {
-        this.users = users; this.sessions = sessions; this.resets = resets; this.throttle = throttle; this.mail = mail; this.passwords = passwords; this.access = access; this.audit = audit; this.validator = validator;
-        this.publicUrl = publicUrl;
+    PasswordService(UserRepository users, AuthSessionRepository sessions, PasswordResetRepository resets, AuthThrottle throttle, OtpService otp, PasswordEncoder passwords, Access access, AuditLog audit,
+                    RequestValidator validator) {
+        this.users = users; this.sessions = sessions; this.resets = resets; this.throttle = throttle; this.otp = otp; this.passwords = passwords; this.access = access; this.audit = audit; this.validator = validator;
     }
 
     @Transactional
@@ -63,20 +63,26 @@ public class PasswordService {
     }
 
     @Transactional
-    public Message forgot(Forgot req) {
+    public OtpStarted forgot(Forgot req) {
         validator.check(req);
         String email = req.email().toLowerCase(Locale.ROOT);
         UUID user = users.activeIdByEmail(email);
-        if (throttle.mayRequestReset(email) && user != null) {
-            byte[] bytes = new byte[32];
-            random.nextBytes(bytes);
-            String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-            resets.issue(user, Hashing.sha256(token), TOKEN_MINUTES);
-            boolean sent = mail.send(email, "Đặt lại mật khẩu Nexus", "Mở liên kết sau trong " + TOKEN_MINUTES + " phút để đặt mật khẩu mới (dùng một lần):\n" + publicUrl + "/#/reset-password?token=" + token
-                + "\nNếu không phải bạn yêu cầu, hãy bỏ qua email này.");
-            audit.record("password-reset-request:" + UUID.randomUUID(), user, "USER.PASSWORD_RESET_REQUESTED", sent ? "Reset link sent" : "Reset link NOT sent (mail disabled)");
-        }
-        return new Message(RESET_ANSWER);
+        var challenge = otp.start(OtpPurpose.RESET, email, user, null, user == null ? OtpService.Delivery.NONE : OtpService.Delivery.CODE);
+        if (user != null) audit.record("password-reset-request:" + UUID.randomUUID(), user, "USER.PASSWORD_RESET_REQUESTED", "Reset code sent");
+        return new OtpStarted(RESET_ANSWER, challenge);
+    }
+
+    @Transactional
+    public ResetGrant verifyReset(OtpRequests.Verify req) {
+        validator.check(req);
+        var verified = otp.verify(req.challengeId(), OtpPurpose.RESET, req.code());
+        if (verified.userId() == null || !users.isActive(verified.userId())) throw new Failure(422, "OTP_INVALID", "Mã xác minh không đúng.");
+        byte[] bytes = new byte[32];
+        random.nextBytes(bytes);
+        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        var expires = resets.issue(verified.userId(), Hashing.sha256(token), TOKEN_MINUTES);
+        users.markEmailVerified(verified.userId());
+        return new ResetGrant(token, expires);
     }
 
     @Transactional
