@@ -16,8 +16,8 @@ export function LedgerPage() {
   const list = stock.data ?? [];
   const id = query.get('product') ?? list[0]?.id ?? '';
   const p = list.find((x) => x.id === id);
-  const movements = useQuery(movementsQuery(id, 5000));
-  const holds = useQuery(holdsQuery(id, { refetchInterval: 5000 }));
+  const movements = useQuery(movementsQuery(id, 15000));
+  const holds = useQuery(holdsQuery(id, { refetchInterval: 15000 }));
   const ms = movements.data ?? [];
   const { sumHand, sumRes, balanced } = ledgerBalance(ms, p);
   const live = liveHolds(holds.data ?? []);
