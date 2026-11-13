@@ -4,15 +4,15 @@ export const SOURCE_LABEL: Record<LedgerSource, string> = { TOPUP: 'Nạp ví', 
 export const SOURCE_FILTERS: [string, string][] = [['', 'Tất cả'], ['TOPUP', 'Nạp ví'], ['ORDER_PAYMENT', 'Thanh toán đơn'], ['REFUND', 'Hoàn tiền']];
 
 type Mode = Pick<Topup, 'provider_mode'>['provider_mode'];
-export const topupLabel = (status: TopupStatus, mode: Mode): string => (status === 'PENDING' ? (mode === 'SIMULATED' ? 'Lịch sử mô phỏng cũ' : 'Đang chờ cổng VNPAY') : TOPUP_LABEL[status]);
+export const topupLabel = (status: TopupStatus, mode: Mode): string => (status === 'PENDING' ? (mode === 'SIMULATED' ? 'Giao dịch cũ' : 'Đang chờ cổng VNPAY') : TOPUP_LABEL[status]);
 const TOPUP_LABEL: Record<TopupStatus, string> = { PENDING: 'Đang chờ', UNKNOWN: 'Chưa rõ kết quả', SUCCEEDED: 'Đã cộng vào ví', FAILED: 'Không thành công' };
 export function topupHelp(t: Pick<Topup, 'status' | 'provider_mode' | 'resumable'>): string {
   if (t.status === 'SUCCEEDED') return 'Số tiền đã được cộng vào ví đúng một lần.';
   if (t.status === 'FAILED') return 'Giao dịch bị hủy hoặc thất bại; số dư không thay đổi. Bạn có thể nạp lại.';
-  if (t.provider_mode === 'SIMULATED') return 'Lần nạp này do bộ mô phỏng cũ tạo: chỉ là lịch sử, không có tiền thật và không còn cách xác nhận. Số dư không đổi; hãy nạp mới qua VNPAY sandbox.';
+  if (t.provider_mode === 'SIMULATED') return 'Giao dịch cũ, không còn cách xác nhận. Số dư không đổi; hãy nạp lại qua VNPAY.';
   if (t.status === 'UNKNOWN') return 'Chưa nhận được kết quả chắc chắn từ VNPAY. Số dư chưa được cộng; hệ thống sẽ tự truy vấn lại cùng mã giao dịch (không mở lại cổng để tránh trả hai lần).';
   return t.resumable
-    ? 'Số dư chưa thay đổi. Bạn có thể quay lại cổng VNPAY sandbox để hoàn tất đúng lần nạp này; kết quả chỉ được tính khi máy chủ xác minh với VNPAY.'
+    ? 'Số dư chưa thay đổi. Bạn có thể quay lại cổng VNPAY để hoàn tất đúng lần nạp này; kết quả chỉ được tính khi VNPAY xác nhận.'
     : 'Phiên ở cổng VNPAY đã hết hạn. Nếu bạn đã trả tiền, hệ thống đang đối soát và sẽ cộng ví khi VNPAY xác nhận; nếu chưa, hãy tạo lần nạp mới.';
 }
 

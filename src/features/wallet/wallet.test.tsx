@@ -17,12 +17,12 @@ afterEach(() => { vi.unstubAllGlobals(); sessionStorage.clear(); });
 describe('R02 provider mode vocabulary (server: SANDBOX | SIMULATED)', () => {
   it('a SIMULATED top-up is history of the old simulator: no promise of a gateway, no Support confirmation, no fake money', () => {
     const sim = topupHelp(topup({ provider_mode: 'SIMULATED' }));
-    expect(sim).toMatch(/lịch sử/);
-    expect(sim).toMatch(/không có tiền thật/);
-    expect(sim).toMatch(/nạp mới qua VNPAY sandbox/);
+    expect(sim).toMatch(/Giao dịch cũ/);
+    expect(sim).toMatch(/Số dư không đổi/);
+    expect(sim).toMatch(/nạp lại qua VNPAY/);
     expect(sim).not.toMatch(/Hỗ trợ xác nhận|nhân viên Hỗ trợ/);
     expect(topupHelp(topup({ provider_mode: 'SIMULATED', status: 'UNKNOWN' }))).toBe(sim);
-    expect(topupLabel('PENDING', 'SIMULATED')).toMatch(/Lịch sử mô phỏng/);
+    expect(topupLabel('PENDING', 'SIMULATED')).toMatch(/Giao dịch cũ/);
     expect(topupLabel('PENDING', 'SANDBOX')).toMatch(/VNPAY/);
     expect(topupHelp(topup({ provider_mode: 'SANDBOX', resumable: true }))).toMatch(/quay lại cổng VNPAY/);
     expect(topupHelp(topup({ provider_mode: 'SANDBOX', resumable: false }))).toMatch(/hết hạn/);
@@ -33,7 +33,7 @@ describe('R02 provider mode vocabulary (server: SANDBOX | SIMULATED)', () => {
 describe('R02/R06 top-up list', () => {
   it('SIMULATED pending: labelled as old simulator history, with no guide, no way to confirm and no gateway button', async () => {
     show([topup({})]);
-    await waitFor(() => expect(screen.getByText(/Lịch sử mô phỏng cũ • tham chiếu/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/Giao dịch cũ • tham chiếu/)).toBeInTheDocument());
     expect(screen.queryByTestId('simulator-guide')).toBeNull();
     expect(screen.queryByTestId('topup-id')).toBeNull();
     expect(screen.queryByText(/\/demo\/wallet-topups/)).toBeNull();
