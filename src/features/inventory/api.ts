@@ -12,7 +12,7 @@ export const inventoryKeys = {
   pickup: ['pickup'] as const,
 };
 
-export const stockQuery = () => queryOptions({ queryKey: inventoryKeys.stock, queryFn: () => api<Stock[]>('/seller/inventory'), refetchInterval: 5000 });
+export const stockQuery = () => queryOptions({ queryKey: inventoryKeys.stock, queryFn: () => api<Stock[]>('/seller/inventory'), refetchInterval: 20000 });
 
 export const movementsQuery = (productId: string, refetchInterval?: number) => queryOptions({
   queryKey: inventoryKeys.movements(productId), queryFn: () => api<Movement[]>('/seller/products/' + productId + '/movements'), enabled: !!productId, refetchInterval,
@@ -27,10 +27,10 @@ export const pickupQuery = () => queryOptions({ queryKey: inventoryKeys.pickup, 
 
 export const adjustStock = (productId: string, delta: number, reason: string) => retryCommand('/seller/products/' + productId + '/adjustments', { delta, reason });
 
-export const savePickup = (body: Pick<PickupBody, 'label' | 'contactName' | 'contactPhone' | 'address'> & { active?: boolean }, id?: string) =>
+export const savePickup = (body: Pick<PickupBody, 'label' | 'contactName' | 'contactPhone' | 'provinceCode' | 'wardCode' | 'streetLine'> & { active?: boolean }, id?: string) =>
   command<PickupAddress>(id ? '/me/pickup-addresses/' + id : '/me/pickup-addresses', body, id ? 'PATCH' : 'POST');
 
 export const makeDefaultPickup = (id: string) => command('/me/pickup-addresses/' + id + '/default', undefined, 'PUT');
 
 export const setPickupActive = (a: PickupAddress, active: boolean) =>
-  command('/me/pickup-addresses/' + a.id, { label: a.label, contactName: a.contact_name, contactPhone: a.contact_phone, address: a.address_line, active }, 'PATCH');
+  command('/me/pickup-addresses/' + a.id, { label: a.label, contactName: a.contact_name, contactPhone: a.contact_phone, ...(a.province_code && a.ward_code && a.street_line ? { provinceCode: a.province_code, wardCode: a.ward_code, streetLine: a.street_line } : { address: a.address_line }), active }, 'PATCH');

@@ -17,6 +17,7 @@ export interface Reservation {
 
 export interface PickupAddress {
   id: string; user_id: string; label: string; contact_name: string; contact_phone: string; address_line: string; is_default: boolean; is_active: boolean; created_at: string; updated_at: string;
+  province_code: string | null; province_name: string | null; ward_code: string | null; ward_name: string | null; street_line: string | null;
 }
 
-export interface PickupBody { label: string; contactName: string; contactPhone: string; address: string; active?: boolean }
+export interface PickupBody { label: string; contactName: string; contactPhone: string; provinceCode: string; wardCode: string; streetLine: string; address?: string; active?: boolean }

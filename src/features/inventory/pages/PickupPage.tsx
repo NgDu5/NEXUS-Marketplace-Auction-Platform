@@ -17,7 +17,7 @@ export function PickupPage() {
   const client = useQueryClient();
   const save = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault(); setBusy(true); setError(null);
-    const b = Object.fromEntries(new FormData(e.currentTarget)) as { label: string; contactName: string; contactPhone: string; address: string };
+    const b = Object.fromEntries(new FormData(e.currentTarget)) as { label: string; contactName: string; contactPhone: string; provinceCode: string; wardCode: string; streetLine: string };
     try { await savePickup(edit ? { ...b, active: edit.is_active } : b, edit?.id); setEdit(null); setFormKey(formKey + 1); await client.invalidateQueries({ queryKey: inventoryKeys.pickup }); }
     catch (err) { setError(err as Error); } finally { setBusy(false); }
   };
