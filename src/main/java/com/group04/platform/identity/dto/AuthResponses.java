@@ -19,10 +19,11 @@ public final class AuthResponses {
 
     /** Either a session (token...) or, when a second step is required, only the challenge to answer. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record LoggedIn(String token, UUID sessionId, Instant expiresAt, String credentialMode, OtpChallenge challenge) {
-        public static LoggedIn session(String token, UUID sessionId, Instant expiresAt) { return new LoggedIn(token, sessionId, expiresAt, "OPAQUE_BEARER_SESSION", null); }
+    /** {@code token} is the access token (sent as the Bearer); {@code refreshToken} is single-use and is replaced by POST /auth/refresh. */
+    public record LoggedIn(String token, String refreshToken, UUID sessionId, Instant expiresAt, Instant accessExpiresAt, String credentialMode, OtpChallenge challenge) {
+        public static LoggedIn session(String token, String refreshToken, UUID sessionId, Instant expiresAt, Instant accessExpiresAt) { return new LoggedIn(token, refreshToken, sessionId, expiresAt, accessExpiresAt, "ROTATING_REFRESH_SESSION", null); }
 
-        public static LoggedIn otpRequired(OtpChallenge challenge) { return new LoggedIn(null, null, null, null, challenge); }
+        public static LoggedIn otpRequired(OtpChallenge challenge) { return new LoggedIn(null, null, null, null, null, null, challenge); }
     }
 
     /** The two *InSeconds values let the browser count down without trusting its own clock to match the server's. */

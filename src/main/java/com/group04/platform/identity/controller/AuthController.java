@@ -54,6 +54,8 @@ class AuthController {
 
     @PostMapping("/auth/login") LoggedIn login(@RequestBody LoginRequest body) { return accounts.login(body); }
 
+    @PostMapping("/auth/refresh") LoggedIn refresh(@RequestBody OtpRequests.Refresh body) { return accounts.refresh(body.refreshToken()); }
+
     @PostMapping("/auth/login/verify") LoggedIn verifyLogin(@RequestBody OtpRequests.Verify body) { return accounts.verifyLogin(body); }
 
     @PostMapping("/auth/otp/resend") OtpChallenge resendCode(@RequestBody OtpRequests.Resend body) { return accounts.resendCode(body); }
