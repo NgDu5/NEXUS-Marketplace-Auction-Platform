@@ -16,9 +16,9 @@ export const PAGE_SIZE = 24;
 
 export const categoriesQuery = () => queryOptions({ queryKey: catalogKeys.categories, queryFn: () => api<Category[]>('/categories') });
 
-export const productListQuery = (q: string, category: string, page: number, sort = 'newest', min = '', max = '') => queryOptions({
-  queryKey: catalogKeys.list(q, category, page, sort, min, max),
-  queryFn: () => api<Product[]>(`/products?q=${encodeURIComponent(q)}&page=${page}&sort=${encodeURIComponent(sort)}${category ? '&category=' + category : ''}${min ? '&minPrice=' + encodeURIComponent(min) : ''}${max ? '&maxPrice=' + encodeURIComponent(max) : ''}`),
+export const productListQuery = (q: string, category: string, page: number, sort = 'newest', min = '', max = '', inStock = false) => queryOptions({
+  queryKey: [...catalogKeys.list(q, category, page, sort, min, max), inStock],
+  queryFn: () => api<Product[]>(`/products?q=${encodeURIComponent(q)}&page=${page}&sort=${encodeURIComponent(sort)}${category ? '&category=' + category : ''}${min ? '&minPrice=' + encodeURIComponent(min) : ''}${max ? '&maxPrice=' + encodeURIComponent(max) : ''}${inStock ? '&inStock=true' : ''}`),
 });
 
 export const homeProductsQuery = (category: string) => queryOptions({
