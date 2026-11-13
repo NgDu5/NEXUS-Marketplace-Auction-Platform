@@ -42,6 +42,6 @@ export const isPast = (iso: string | null | undefined) => !!iso && new Date(iso)
 
 export function sellerGroups(all: readonly SellerAuction[]) {
   const by = (st: readonly AuctionStatus[]) => all.filter((a) => st.includes(a.status));
-  const ended = by(['WON', 'NO_BIDS', 'PAYMENT_EXPIRED', 'CANCELLED']);
-  return { live: by(['ACTIVE']), scheduled: by(['SCHEDULED']), drafts: by(['DRAFT']), ended, won: by(['WON']).length, noBids: by(['NO_BIDS']).length };
+  const ended = by(['WON', 'NO_BIDS', 'RESERVE_NOT_MET', 'PAYMENT_EXPIRED', 'CANCELLED']);
+  return { live: by(['ACTIVE']), scheduled: by(['SCHEDULED']), drafts: by(['DRAFT']), ended, won: by(['WON']).length, noBids: by(['NO_BIDS', 'RESERVE_NOT_MET']).length };
 }
