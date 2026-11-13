@@ -15,6 +15,8 @@
 | `#/register?type=seller` | tạo **một tài khoản SELLER** kèm hồ sơ đăng ký; `seller_approved=false` |
 | Duyệt hồ sơ (SUPPORT/ADMIN) | đặt `seller_approved_at`; **không** thêm vai trò BUYER; từ chối giữ nguyên tài khoản để sửa hồ sơ |
 
+Tài khoản chỉ được tạo **sau khi nhập đúng mã 6 số gửi tới email** (và đăng nhập cũng qua bước mã, trừ tài khoản mẫu); người dùng cũng có thể "Tiếp tục với Google", khi đó chỉ tạo/mở tài khoản **BUYER**. Chi tiết và cấu hình: [auth-otp-google.md](auth-otp-google.md).
+
 SELLER chưa duyệt chỉ có: `PROFILE.*`, `SELLER_APPLICATION.SUBMIT`; đăng nhập xong được chuyển tới trang hồ sơ bán hàng. SELLER/SUPPORT/ADMIN **không** mua, đấu giá hay dùng ví (`CART.*`, `CHECKOUT.*`, `AUCTION.BID`, `WALLET.*` chỉ thuộc BUYER). Mọi vai trò xem được catalog/đấu giá công khai.
 
 ## Tài khoản fixture & ánh xạ nâng cấp
