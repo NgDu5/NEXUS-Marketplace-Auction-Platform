@@ -12,6 +12,7 @@ import com.group04.platform.fulfillment.dto.FulfillmentResponses.Prepared;
 import com.group04.platform.fulfillment.repository.ShipmentRepository;
 import com.group04.platform.notifications.service.Notifier;
 import com.group04.platform.orders.service.OrderService;
+import com.group04.platform.orders.service.PayoutControlService;
 import com.group04.platform.orders.model.ShipmentView;
 import com.group04.platform.platform.Failure;
 import com.group04.platform.platform.audit.AuditLog;
@@ -48,11 +49,13 @@ public class ShipmentService {
     private final RequestValidator validator;
     private final CaseService cases;
     private final Notifier notifier;
+    private final PayoutControlService payoutControl;
     private final TransactionTemplate tx;
     private final boolean simulator;
 
     ShipmentService(ShipmentRepository shipments, OrderService orders, CarrierAdapter carrier, DemoSigner signer, Access access, AuditLog audit, RequestValidator validator, CaseService cases, Notifier notifier,
-                    PlatformTransactionManager manager, @Value("${nexus.simulator-enabled:false}") boolean simulator) {
+                    PlatformTransactionManager manager, PayoutControlService payoutControl, @Value("${nexus.simulator-enabled:false}") boolean simulator) {
+        this.payoutControl = payoutControl;
         this.shipments = shipments; this.orders = orders; this.carrier = carrier; this.signer = signer; this.access = access; this.audit = audit; this.validator = validator; this.cases = cases; this.notifier = notifier;
         this.tx = new TransactionTemplate(manager); this.simulator = simulator;
     }
@@ -153,6 +156,7 @@ public class ShipmentService {
             return old;
         }
         if (!Set.of("PAID", "PREPARING").contains(order.status()) || order.reviewOpen()) throw Failure.conflict("INVALID_STATE", "Vận đơn cần đơn đã trả tiền, không bị giữ đối soát.");
+        payoutControl.requirePackingEvidence(orderId);
         UUID id = UUID.randomUUID();
         var created = shipments.insertInitiated(id, orderId, "NX-S-" + id, hash);
         audit.record("shipment-request:" + id, actor.id(), "SHIPMENT.REQUESTED", "SIMULATED label intent committed before adapter call", AuditRef.order(orderId, null, "INITIATED").shipment(id).because("Yêu cầu vận đơn mô phỏng"));
