@@ -8,4 +8,4 @@ import tools.jackson.databind.annotation.JsonNaming;
 public record ProductResponse(UUID id, UUID sellerId, UUID categoryId, String skuCode, String title, String description, String condition,
                               String priceAmount, String mainImageRef, Boolean fixedSaleEnabled, Boolean auctionEnabled, String status,
                               Integer version, Integer availableQuantity, String categoryName, String sellerName,
-                              String moderationStatus, String moderationReason, String saleMode, Boolean everStocked) {}
+                              String moderationStatus, String moderationReason, String saleMode, Boolean everStocked, String estimatedValue, String estimateBasis) {}
