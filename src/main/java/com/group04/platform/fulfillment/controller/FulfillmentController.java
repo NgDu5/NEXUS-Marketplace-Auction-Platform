@@ -50,6 +50,9 @@ class FulfillmentController {
         return shipments.carrierCallback(carrier, signature, body);
     }
 
+    @PostMapping("/integrations/carrier/GHN/webhook")
+    EventApplied ghnWebhook(@RequestHeader(value = "X-Nexus-Webhook-Token", required = false) String token, @RequestBody Map<String, Object> body) { return shipments.ghnWebhook(token, body); }
+
     @PostMapping("/operations/shipments/{id}/reconcile")
     Object reconcile(@PathVariable UUID id, @RequestHeader("Idempotency-Key") String key, @RequestBody Map<String, Object> body) { return shipments.reconcile(id, key, new Payload(body)); }
 

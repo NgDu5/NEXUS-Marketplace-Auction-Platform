@@ -24,12 +24,20 @@ public class MediaService {
     @Transactional
     public Uploaded upload(byte[] bytes) {
         var actor = access.writing("MEDIA.UPLOAD");
+        return store(actor.id(), bytes);
+    }
+
+    /** For a module that has already authorised the caller for its own purpose (order evidence): stores the image as the caller's own file without the general upload right. */
+    @Transactional
+    public String uploadFor(UUID owner, byte[] bytes) { return store(owner, bytes).url(); }
+
+    private Uploaded store(UUID owner, byte[] bytes) {
         if (bytes == null || bytes.length == 0) throw Failure.invalid("Tệp ảnh trống.");
         if (bytes.length > MAX_BYTES) throw new Failure(413, "FILE_TOO_LARGE", "Ảnh tối đa 2 MB.");
         String type = sniff(bytes);
         if (type == null) throw Failure.invalid("Chỉ nhận ảnh PNG, JPEG hoặc WebP hợp lệ.");
-        if (media.countOf(actor.id()) >= MAX_FILES_PER_USER) throw Failure.conflict("TOO_MANY_FILES", "Bạn đã tải lên quá nhiều ảnh.");
-        UUID id = media.insert(actor.id(), type, bytes, Hashing.sha256Bytes(bytes));
+        if (media.countOf(owner) >= MAX_FILES_PER_USER) throw Failure.conflict("TOO_MANY_FILES", "Bạn đã tải lên quá nhiều ảnh.");
+        UUID id = media.insert(owner, type, bytes, Hashing.sha256Bytes(bytes));
         return new Uploaded(id, URL_PREFIX + id, type, bytes.length);
     }
 

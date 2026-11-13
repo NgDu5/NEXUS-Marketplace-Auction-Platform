@@ -23,11 +23,11 @@ public class SellerReportRepository {
                  y.released_at,y.released_amount,
                  (o.payment_review_status='REQUIRED'
                    or exists(select 1 from order_cases c where c.order_id=o.id and c.status<>'RESOLVED')
-                   or @SALE_REFUND_OPEN@) blocked
+                   or @SALE_REFUND_OPEN@ or @OPEN_HOLD@) blocked
           from orders o left join seller_payables y on y.order_id=o.id
           where o.seller_id=? and o.status in('PAID','PREPARING','IN_DELIVERY','DELIVERED','COMPLETED') and o.paid_at is not null
             and o.paid_at>=? and o.paid_at<?
-            and exists(select 1 from payments p where p.order_id=o.id and p.status='SUCCEEDED')) """.replace("@FEE@", PayableRepository.FEE).replace("@SALE_REFUND@", SellerFundsRepository.SALE_REFUND).replace("@SALE_REFUND_OPEN@", SellerFundsRepository.SALE_REFUND_OPEN);
+            and exists(select 1 from payments p where p.order_id=o.id and p.status='SUCCEEDED')) """.replace("@OPEN_HOLD@", PayoutControlRepository.OPEN_HOLD).replace("@FEE@", PayableRepository.FEE).replace("@SALE_REFUND@", SellerFundsRepository.SALE_REFUND).replace("@SALE_REFUND_OPEN@", SellerFundsRepository.SALE_REFUND_OPEN);
 
     private final JdbcTemplate jdbc;
 

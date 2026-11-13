@@ -35,9 +35,10 @@ public class SellerFundsRepository {
           when o.payment_review_status='REQUIRED' then 'PAYMENT_REVIEW'
           when exists(select 1 from order_cases c where c.order_id=o.id and c.status<>'RESOLVED') then 'OPEN_CASE'
           when @SALE_REFUND_OPEN@ then 'REFUND_PENDING'
+          when @OPEN_HOLD@ then 'STAFF_HOLD'
           when exists(select 1 from payments p where p.order_id=o.id and p.status in('INITIATED','PENDING','UNKNOWN')) then 'PAYMENT_UNRESOLVED'
           when not exists(select 1 from payments p where p.order_id=o.id and p.status='SUCCEEDED') then 'NO_VERIFIED_PAYMENT'
-          else null end""".replace("@SALE_REFUND_OPEN@", SALE_REFUND_OPEN);
+          else null end""".replace("@SALE_REFUND_OPEN@", SALE_REFUND_OPEN).replace("@OPEN_HOLD@", PayoutControlRepository.OPEN_HOLD);
 
     public List<UUID> unreleasedPayables() {
         return jdbc.queryForList("select y.id from seller_payables y join orders o on o.id=y.order_id where y.released_at is null and y.status='PENDING' and y.eligible_at<=clock_timestamp() and (" + HOLD + ") is null order by y.eligible_at,y.id limit 25", UUID.class);
@@ -98,11 +99,11 @@ public class SellerFundsRepository {
               select greatest((o.total_amount-o.shipping_fee)-@FEE@ - @SALE_REFUND@, 0) net,
                      (o.payment_review_status='REQUIRED'
                        or exists(select 1 from order_cases c where c.order_id=o.id and c.status<>'RESOLVED')
-                       or @SALE_REFUND_OPEN@) blocked
+                       or @SALE_REFUND_OPEN@ or @OPEN_HOLD@) blocked
               from orders o
               where o.seller_id=? and exists(select 1 from payments p where p.order_id=o.id and p.status='SUCCEEDED')
                 and (o.status in('PAID','PREPARING','IN_DELIVERY','DELIVERED')
-                     or (o.status='COMPLETED' and not exists(select 1 from seller_payables y where y.order_id=o.id and (y.released_at is not null or y.status='PAID_OUT')))) ) x""".replace("@FEE@", PayableRepository.FEE).replace("@SALE_REFUND@", SALE_REFUND).replace("@SALE_REFUND_OPEN@", SALE_REFUND_OPEN),
+                     or (o.status='COMPLETED' and not exists(select 1 from seller_payables y where y.order_id=o.id and (y.released_at is not null or y.status='PAID_OUT')))) ) x""".replace("@FEE@", PayableRepository.FEE).replace("@SALE_REFUND@", SALE_REFUND).replace("@SALE_REFUND_OPEN@", SALE_REFUND_OPEN).replace("@OPEN_HOLD@", PayoutControlRepository.OPEN_HOLD),
             (rs, n) -> new long[] {rs.getLong(1), rs.getLong(2)}, seller);
     }
 

@@ -35,9 +35,11 @@ public class Jobs {
     private final SellerFundsService sellerFunds;
     private final SellerWithdrawalService withdrawals;
     private final RefundService refunds;
+    private final com.group04.platform.fulfillment.service.ShipmentService shipments;
     private final boolean enabled;
 
-    Jobs(AuctionService auctions, AuctionEventService auctionEvents, OrderService orders, PaymentService payments, WalletService wallets, CaseService cases, SellerFundsService sellerFunds, SellerWithdrawalService withdrawals, RefundService refunds, @Value("${nexus.jobs-enabled:true}") boolean enabled) {
+    Jobs(AuctionService auctions, AuctionEventService auctionEvents, OrderService orders, PaymentService payments, WalletService wallets, CaseService cases, SellerFundsService sellerFunds, SellerWithdrawalService withdrawals, RefundService refunds, com.group04.platform.fulfillment.service.ShipmentService shipments, @Value("${nexus.jobs-enabled:true}") boolean enabled) {
+        this.shipments = shipments;
         this.auctions = auctions; this.auctionEvents = auctionEvents; this.orders = orders; this.payments = payments; this.wallets = wallets; this.cases = cases; this.sellerFunds = sellerFunds; this.withdrawals = withdrawals; this.refunds = refunds; this.enabled = enabled;
     }
 
@@ -56,6 +58,8 @@ public class Jobs {
         each(orders.dueForAutoComplete(), orders::autoComplete);
         each(sellerFunds.dueForRelease(), sellerFunds::release);
         each(withdrawals.dueStuck(), withdrawals::markUnknown);
+        each(shipments.dueForCarrierSync(), shipments::syncCarrier);
+        each(shipments.dueForDemo(), shipments::demoAdvance);
         try { cases.openSellerProblemCases(); }
         catch (Exception e) { LOG.warn("Durable job retry next tick: {} {}", e.getClass().getSimpleName(), detail(e)); }
     }
