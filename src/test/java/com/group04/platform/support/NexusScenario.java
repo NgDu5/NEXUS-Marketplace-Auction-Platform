@@ -46,7 +46,7 @@ public abstract class NexusScenario extends AcceptanceTestBase {
         return order;
     }
 
-    protected String category() { return get("/categories", null).get(0).path("id").asString(); }
+    protected String category() { for (var c : get("/categories", null)) if (c.path("code").asString().equals("OTHER")) return c.path("id").asString(); throw new AssertionError("category OTHER is missing"); }
 
     protected Map<String, Object> applicationBody(String label) {
         return map("applicantType", "INDIVIDUAL", "shopName", "Shop " + label, "identityNumber", "012345678901", "contactName", "Fake " + label, "contactPhone", "0900000020",

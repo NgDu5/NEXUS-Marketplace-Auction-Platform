@@ -81,10 +81,12 @@ public class CatalogService {
         products.requireActiveCategory(category);
         requireOwnImage(req.image(), actor.id());
         boolean auctionOnly = "AUCTION".equals(req.saleMode());
-        Long estimate = auctionOnly && (estimateRequired || req.estimatedValue() != null) ? requireEstimate(req.estimatedValue(), req.estimateBasis()) : null;
+        var schema = products.categorySchema(category);
+        var attributes = checkAttributes(schema, req.attributes(), auctionOnly);
+        Long estimate = auctionOnly && (estimateRequired || req.estimatedValue() != null) ? requireEstimate(req.estimatedValue(), req.estimateBasis(), schema.isEmpty()) : null;
         if (estimate == null && req.price() == null) throw Failure.invalid("Giá bán là bắt buộc cho sản phẩm bán ngay.");
         long price = estimate != null ? estimate : Vnd.parse(req.price());
-        UUID id = products.insertGenerated(actor.id(), category, req.title(), req.description(), req.condition(), price, req.image(), req.status(), req.saleMode(), key, hash, req.initialQuantity(), estimate, auctionOnly ? req.estimateBasis() : null);
+        UUID id = products.insertGenerated(actor.id(), category, req.title(), req.description(), req.condition(), price, req.image(), req.status(), req.saleMode(), key, hash, req.initialQuantity(), estimate, auctionOnly ? req.estimateBasis() : null, attributes);
         audit.record("product:" + id, actor.id(), "PRODUCT.CREATE", id + (req.initialQuantity() > 0 ? " opening stock " + req.initialQuantity() : ""), AuditRef.none().product(id));
         return products.find(id);
     }
@@ -107,26 +109,59 @@ public class CatalogService {
         boolean willAuction = auction != null ? auction : Boolean.TRUE.equals(current.auctionEnabled());
         boolean willFixed = fixed != null ? fixed : Boolean.TRUE.equals(current.fixedSaleEnabled());
         Long estimate = null; String basis = null;
+        var schema = products.categorySchema(category);
+        // the edit form always sends the fields; an API client that leaves them out keeps the stored ones (when the category is unchanged)
+        var sent = req.attributes().isEmpty() && category.equals(current.categoryId()) ? (current.attributes() == null ? java.util.Map.<String, String>of() : current.attributes()) : req.attributes();
+        var attributes = checkAttributes(schema, sent, willAuction);
         if (willAuction) {
             String estimateText = req.estimatedValue() != null ? req.estimatedValue() : current.estimatedValue();
             basis = req.estimateBasis() != null ? req.estimateBasis() : current.estimateBasis();
-            if (estimateRequired || estimateText != null) estimate = requireEstimate(estimateText, basis);
+            if (estimateRequired || estimateText != null) estimate = requireEstimate(estimateText, basis, schema.isEmpty());
         }
         if (willFixed && req.price() == null) throw Failure.invalid("Giá bán là bắt buộc cho sản phẩm bán ngay.");
         long price = req.price() != null ? Vnd.parse(req.price()) : estimate != null && willAuction && !willFixed ? estimate : Vnd.parse(current.priceAmount());
         String condition = req.condition() != null ? req.condition() : current.condition();
-        int changed = products.update(id, category, req.title(), req.description(), condition, price, req.image(), req.status(), fixed, auction, req.version(), estimate, basis);
+        int changed = products.update(id, category, req.title(), req.description(), condition, price, req.image(), req.status(), fixed, auction, req.version(), estimate, basis, attributes);
         if (changed == 0) throw Failure.conflict("VERSION_CONFLICT", "Sản phẩm đã được sửa. Hãy tải lại.");
         audit.record("product-edit:" + UUID.randomUUID(), actor.id(), "PRODUCT.UPDATE", id.toString(), AuditRef.none().product(id));
         return products.find(id);
     }
 
+    /**
+     * The fields of the category (year, condition, origin, papers, material...). A category without a schema ("Khác") has none and keeps the free-text basis of the estimate.
+     * An auction product must fill the required ones: the reviewer judges the estimate from them. Unknown keys are refused so the stored data always matches the schema.
+     */
+    static java.util.Map<String, String> checkAttributes(List<com.group04.platform.catalog.dto.AttributeField> schema, java.util.Map<String, String> given, boolean auction) {
+        var out = new java.util.LinkedHashMap<String, String>();
+        if (schema.isEmpty()) return out;
+        var known = new java.util.HashSet<String>();
+        for (var f : schema) known.add(f.key());
+        for (String key : given.keySet()) if (!known.contains(key)) throw Failure.invalid("Thuộc tính \"" + key + "\" không thuộc danh mục này.");
+        for (var f : schema) {
+            String v = given.get(f.key());
+            if (v == null || v.isBlank()) {
+                if (f.required() && auction) throw Failure.invalid("Nhập " + f.label().toLowerCase(java.util.Locale.ROOT) + " của sản phẩm.");
+                continue;
+            }
+            switch (f.type()) {
+                case "number" -> {
+                    if (!v.matches("\\d{1,9}")) throw Failure.invalid(f.label() + " phải là số.");
+                    if (f.key().equals("year") && (Integer.parseInt(v) < 1000 || Integer.parseInt(v) > java.time.Year.now().getValue() + 1)) throw Failure.invalid("Năm sản xuất không hợp lệ.");
+                }
+                case "select" -> { if (!f.options().contains(v)) throw Failure.invalid(f.label() + " chọn một trong các giá trị có sẵn."); }
+                default -> { if (v.length() > 120) throw Failure.invalid(f.label() + " tối đa 120 ký tự."); }
+            }
+            out.put(f.key(), v);
+        }
+        return out;
+    }
+
     /** An auction product needs an estimated value (at least the lowest start price) and a basis the reviewer can check. */
-    private static Long requireEstimate(String estimatedValue, String basis) {
+    private static Long requireEstimate(String estimatedValue, String basis, boolean basisRequired) {
         if (estimatedValue == null) throw Failure.invalid("Sản phẩm đấu giá cần khai giá trị ước tính.");
         long value = Vnd.parse(estimatedValue);
         if (value < 50_000) throw Failure.invalid("Giá trị ước tính tối thiểu là 50.000 ₫.");
-        if (basis == null || basis.length() < 10) throw Failure.invalid("Nêu căn cứ giá trị ước tính (hóa đơn mua, giấy chứng nhận, tác phẩm tương tự đã bán...), tối thiểu 10 ký tự.");
+        if (basisRequired && (basis == null || basis.length() < 10)) throw Failure.invalid("Nêu căn cứ giá trị ước tính (hóa đơn mua, giấy chứng nhận, tác phẩm tương tự đã bán...), tối thiểu 10 ký tự.");
         return value;
     }
 

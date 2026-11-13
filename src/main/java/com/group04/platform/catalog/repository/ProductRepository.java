@@ -15,12 +15,12 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class ProductRepository {
-    private static final String VIEW = "select p.id,p.seller_id,p.category_id,p.sku_code,p.title,p.description,p.condition,p.price_amount,p.main_image_ref,p.fixed_sale_enabled,p.auction_enabled,p.status,p.version,p.on_hand_quantity-p.reserved_quantity available_quantity,exists(select 1 from inventory_movements m where m.product_id=p.id) ever_stocked,c.name category_name,u.full_name seller_name,p.moderation_status,p.moderation_reason,p.estimated_value,p.estimate_basis from products p join categories c on c.id=p.category_id join users u on u.id=p.seller_id ";
+    private static final String VIEW = "select p.id,p.seller_id,p.category_id,p.sku_code,p.title,p.description,p.condition,p.price_amount,p.main_image_ref,p.fixed_sale_enabled,p.auction_enabled,p.status,p.version,p.on_hand_quantity-p.reserved_quantity available_quantity,exists(select 1 from inventory_movements m where m.product_id=p.id) ever_stocked,c.name category_name,u.full_name seller_name,p.moderation_status,p.moderation_reason,p.estimated_value,p.estimate_basis,p.attributes::text attributes from products p join categories c on c.id=p.category_id join users u on u.id=p.seller_id ";
     private static final String PUBLIC = "p.status='ACTIVE' and p.moderation_status='APPROVED' and u.status='ACTIVE' and c.status='ACTIVE'";
     private static final RowMapper<ProductResponse> VIEW_ROW = (rs, n) -> new ProductResponse(Sql.uuid(rs, "id"), Sql.uuid(rs, "seller_id"), Sql.uuid(rs, "category_id"),
         rs.getString("sku_code"), rs.getString("title"), rs.getString("description"), rs.getString("condition"), Sql.decimal(rs, "price_amount"), rs.getString("main_image_ref"),
         Sql.bool(rs, "fixed_sale_enabled"), Sql.bool(rs, "auction_enabled"), rs.getString("status"), Sql.integer(rs, "version"), Sql.integer(rs, "available_quantity"),
-        rs.getString("category_name"), rs.getString("seller_name"), rs.getString("moderation_status"), rs.getString("moderation_reason"), saleMode(rs.getBoolean("fixed_sale_enabled"), rs.getBoolean("auction_enabled")), rs.getBoolean("ever_stocked"), rs.getString("estimated_value"), rs.getString("estimate_basis"));
+        rs.getString("category_name"), rs.getString("seller_name"), rs.getString("moderation_status"), rs.getString("moderation_reason"), saleMode(rs.getBoolean("fixed_sale_enabled"), rs.getBoolean("auction_enabled")), rs.getBoolean("ever_stocked"), rs.getString("estimated_value"), rs.getString("estimate_basis"), attributes(rs.getString("attributes")));
     private static final RowMapper<ProductSnapshot> SNAPSHOT_ROW = (rs, n) -> new ProductSnapshot(Sql.uuid(rs, "id"), Sql.uuid(rs, "seller_id"), rs.getString("sku_code"),
         rs.getString("title"), rs.getString("description"), rs.getString("condition"), rs.getLong("price_amount"), rs.getString("main_image_ref"),
         rs.getBoolean("fixed_sale_enabled"), rs.getBoolean("auction_enabled"), rs.getString("status"), rs.getInt("version"), rs.getInt("on_hand_quantity"), rs.getInt("reserved_quantity"),
@@ -34,7 +34,27 @@ public class ProductRepository {
     public static String saleMode(boolean fixed, boolean auction) { return fixed && auction ? "BOTH" : auction ? "AUCTION" : "FIXED_PRICE"; }
 
     public List<CategoryResponse> activeCategories() {
-        return jdbc.query("select id,code,name from categories where status='ACTIVE' order by name", (rs, n) -> new CategoryResponse(Sql.uuid(rs, "id"), rs.getString("code"), rs.getString("name")));
+        return jdbc.query("select id,code,name,attribute_schema from categories where status='ACTIVE' order by name", (rs, n) -> new CategoryResponse(Sql.uuid(rs, "id"), rs.getString("code"), rs.getString("name"), schema(rs.getString("attribute_schema"))));
+    }
+
+    private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
+
+    static List<com.group04.platform.catalog.dto.AttributeField> schema(String json) {
+        try { return json == null ? List.of() : JSON.readValue(json, new tools.jackson.core.type.TypeReference<List<com.group04.platform.catalog.dto.AttributeField>>() {}); }
+        catch (RuntimeException e) { return List.of(); }
+    }
+
+    static java.util.Map<String, String> attributes(String json) {
+        try { return json == null ? java.util.Map.of() : JSON.readValue(json, new tools.jackson.core.type.TypeReference<java.util.LinkedHashMap<String, String>>() {}); }
+        catch (RuntimeException e) { return java.util.Map.of(); }
+    }
+
+    private static String json(java.util.Map<String, String> attributes) { return JSON.writeValueAsString(attributes == null ? java.util.Map.of() : attributes); }
+
+    /** The fields this category asks for (empty for a category without a schema, such as "Khác"). */
+    public List<com.group04.platform.catalog.dto.AttributeField> categorySchema(UUID category) {
+        var rows = jdbc.queryForList("select attribute_schema::text from categories where id=?", String.class, category);
+        return rows.isEmpty() ? List.of() : schema(rows.getFirst());
     }
 
     public List<AdminCategory> allCategories() {
@@ -87,13 +107,13 @@ public class ProductRepository {
     private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
 
     public UUID insertGenerated(UUID seller, UUID category, String title, String description, String condition, long price, String image, String status, String saleMode, String creationKey, String creationHash, int initialQuantity,
-                                Long estimatedValue, String estimateBasis) {
+                                Long estimatedValue, String estimateBasis, java.util.Map<String, String> attributes) {
         boolean fixed = !saleMode.equals("AUCTION"), auction = !saleMode.equals("FIXED_PRICE");
         for (int attempt = 0; attempt < 12; attempt++) {
             String sku = String.format("%09d", RANDOM.nextInt(1_000_000_000));
-            var ids = jdbc.queryForList("insert into products(seller_id,category_id,sku_code,title,description,condition,price_amount,main_image_ref,fixed_sale_enabled,auction_enabled,status,creation_key,creation_hash,estimated_value,estimate_basis) "
-                + "values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) on conflict (sku_code) where sku_code ~ '^[0-9]{9}$' do nothing returning id", UUID.class,
-                seller, category, sku, title, description, condition, price, image, fixed, auction, status, creationKey, creationHash, estimatedValue, estimateBasis);
+            var ids = jdbc.queryForList("insert into products(seller_id,category_id,sku_code,title,description,condition,price_amount,main_image_ref,fixed_sale_enabled,auction_enabled,status,creation_key,creation_hash,estimated_value,estimate_basis,attributes) "
+                + "values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb) on conflict (sku_code) where sku_code ~ '^[0-9]{9}$' do nothing returning id", UUID.class,
+                seller, category, sku, title, description, condition, price, image, fixed, auction, status, creationKey, creationHash, estimatedValue, estimateBasis, json(attributes));
             if (ids.isEmpty()) continue;
             UUID id = ids.getFirst();
             if (initialQuantity > 0) {
@@ -110,16 +130,16 @@ public class ProductRepository {
     }
 
     public int update(UUID id, UUID category, String title, String description, String condition, long price, String image, String status, Boolean fixedSale, Boolean auctionSale, int version,
-                      Long estimatedValue, String estimateBasis) {
-        // an approved product goes back to review when anything the reviewer judged changes: the content AND the estimated value with its basis
-        String changed = "(moderation_status='APPROVED' and (title<>? or description<>? or main_image_ref<>? or category_id<>? or condition<>? or estimated_value is distinct from ? or estimate_basis is distinct from ?))";
-        Object[] same = {title, description, image, category, condition, estimatedValue, estimateBasis};
+                      Long estimatedValue, String estimateBasis, java.util.Map<String, String> attributes) {
+        // an approved product goes back to review when anything the reviewer judged changes: the content AND the estimated value with its basis and fields
+        String changed = "(moderation_status='APPROVED' and (title<>? or description<>? or main_image_ref<>? or category_id<>? or condition<>? or estimated_value is distinct from ? or estimate_basis is distinct from ? or attributes is distinct from ?::jsonb))";
+        Object[] same = {title, description, image, category, condition, estimatedValue, estimateBasis, json(attributes)};
         var args = new java.util.ArrayList<Object>(java.util.List.of(category, title, description, condition, price, image, status));
-        args.add(fixedSale); args.add(auctionSale); args.add(estimatedValue); args.add(estimateBasis);
+        args.add(fixedSale); args.add(auctionSale); args.add(estimatedValue); args.add(estimateBasis); args.add(json(attributes));
         for (int n = 0; n < 5; n++) args.addAll(java.util.Arrays.asList(same));
         args.add(id); args.add(version);
         return jdbc.update("update products set category_id=?,title=?,description=?,condition=?,price_amount=?,main_image_ref=?,status=?,fixed_sale_enabled=coalesce(?,fixed_sale_enabled),auction_enabled=coalesce(?,auction_enabled),"
-                + "estimated_value=?,estimate_basis=?,"
+                + "estimated_value=?,estimate_basis=?,attributes=?::jsonb,"
                 + "submitted_at=case when " + changed + " then clock_timestamp() else submitted_at end,"
                 + "moderation_reason=case when " + changed + " then null else moderation_reason end,"
                 + "moderated_at=case when " + changed + " then null else moderated_at end,"
@@ -155,11 +175,11 @@ public class ProductRepository {
     }
 
     public List<ModerationRow> moderationQueue(String status) {
-        return jdbc.query("select p.id,p.seller_id,u.full_name seller_name,c.name category_name,p.sku_code,p.title,p.description,p.condition,p.price_amount,p.main_image_ref,p.moderation_status,p.moderation_reason,p.submitted_at,p.moderated_at,p.fixed_sale_enabled,p.auction_enabled,p.estimated_value,p.estimate_basis "
+        return jdbc.query("select p.id,p.seller_id,u.full_name seller_name,c.name category_name,p.sku_code,p.title,p.description,p.condition,p.price_amount,p.main_image_ref,p.moderation_status,p.moderation_reason,p.submitted_at,p.moderated_at,p.fixed_sale_enabled,p.auction_enabled,p.estimated_value,p.estimate_basis,p.attributes::text attributes "
                 + "from products p join categories c on c.id=p.category_id join users u on u.id=p.seller_id where (?::text is null and p.moderation_status in('PENDING','REJECTED','APPROVED') or p.moderation_status=?) and p.moderation_status<>'DRAFT' order by case p.moderation_status when 'PENDING' then 0 else 1 end,coalesce(p.submitted_at,p.moderated_at),p.id limit 200",
             (rs, n) -> new ModerationRow(Sql.uuid(rs, "id"), Sql.uuid(rs, "seller_id"), rs.getString("seller_name"), rs.getString("category_name"), rs.getString("sku_code"), rs.getString("title"), rs.getString("description"),
                 rs.getString("condition"), Sql.decimal(rs, "price_amount"), rs.getString("main_image_ref"), rs.getString("moderation_status"), rs.getString("moderation_reason"), Sql.instant(rs, "submitted_at"),
-                Sql.instant(rs, "moderated_at"), saleMode(rs.getBoolean("fixed_sale_enabled"), rs.getBoolean("auction_enabled")), rs.getString("estimated_value"), rs.getString("estimate_basis")), status, status);
+                Sql.instant(rs, "moderated_at"), saleMode(rs.getBoolean("fixed_sale_enabled"), rs.getBoolean("auction_enabled")), rs.getString("estimated_value"), rs.getString("estimate_basis"), attributes(rs.getString("attributes"))), status, status);
     }
 
     private static <T> T one(List<T> rows) {
