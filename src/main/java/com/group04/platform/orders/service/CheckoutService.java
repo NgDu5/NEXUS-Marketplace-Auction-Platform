@@ -12,6 +12,8 @@ import com.group04.platform.inventory.model.PickupAddress;
 import com.group04.platform.orders.dto.CheckoutRequest;
 import com.group04.platform.orders.dto.OrderResponses.OrderDetail;
 import com.group04.platform.orders.dto.OrderResponses.Quote;
+import com.group04.platform.platform.integration.carrier.CarrierFees;
+import com.group04.platform.platform.integration.carrier.GhnApi;
 import com.group04.platform.orders.repository.CartRepository;
 import com.group04.platform.orders.repository.OrderRepository;
 import com.group04.platform.platform.Failure;
@@ -37,12 +39,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @org.springframework.modulith.NamedInterface("api")
 public class CheckoutService {
-    private static final long SHIPPING_FEE = 30_000;
     private static final long QUOTE_SECONDS = 900;
     private static final long PAYMENT_WINDOW_SECONDS = 1_800;
 
     private record Line(ProductSnapshot product, int quantity) {}
-    private record Priced(List<Line> lines, PickupAddress pickup, DeliveryTarget address, long total, String facts) {}
+    private record Priced(List<Line> lines, PickupAddress pickup, DeliveryTarget address, long goods, String baseFacts) {
+        long total(long fee) { return Math.addExact(goods, fee); }
+        String facts(long fee) { return baseFacts + ':' + goods + ':' + fee; }
+    }
 
     private final OrderRepository orders;
     private final CartRepository carts;
@@ -57,10 +61,11 @@ public class CheckoutService {
     private final RequestValidator validator;
     private final int feeBps;
     private final SellerProgramService program;
+    private final CarrierFees fees;
 
     CheckoutService(OrderRepository orders, CartRepository carts, CatalogService catalog, InventoryService inventory, UserDirectory users, AddressBookService addresses, OrderService orderService, Access access,
-                    DemoSigner signer, AuditLog audit, RequestValidator validator, SellerProgramService program, @Value("${nexus.platform-fee-bps:500}") int feeBps) {
-        this.program = program;
+                    DemoSigner signer, AuditLog audit, RequestValidator validator, SellerProgramService program, CarrierFees fees, @Value("${nexus.platform-fee-bps:500}") int feeBps) {
+        this.program = program; this.fees = fees;
         this.orders = orders; this.carts = carts; this.catalog = catalog; this.inventory = inventory; this.users = users; this.addresses = addresses; this.orderService = orderService;
         this.access = access; this.signer = signer; this.audit = audit; this.validator = validator; this.feeBps = feeBps;
     }
@@ -69,8 +74,18 @@ public class CheckoutService {
         var actor = access.require("CHECKOUT.START");
         validator.check(req);
         Priced priced = price(actor.id(), req, false);
+        // the shipping fee is the carrier's price for this pickup point and this address (GHN), or the flat estimate; it is signed into the quote, so checkout charges exactly what was shown
+        var items = priced.lines().stream().map((l) -> new GhnApi.Item(l.product().title(), l.product().skuCode(), l.quantity(), l.product().priceAmount())).toList();
+        var fee = fees.quote(pickupPoint(priced.pickup()), priced.address().provinceName(), priced.address().wardName(), priced.address().fullText(), priced.goods(), items);
+        if (priced.goods() + fee.amount() > 100_000_000) throw Failure.invalid("Tổng demo không vượt 100.000.000 VNĐ.");
         long expires = Instant.now().plusSeconds(QUOTE_SECONDS).getEpochSecond();
-        return new Quote(expires + "." + signer.sign(priced.facts() + ":" + expires), Instant.ofEpochSecond(expires), Long.toString(priced.total()), Long.toString(SHIPPING_FEE), priced.pickup(), "SIMULATED");
+        return new Quote(expires + "." + fee.amount() + "." + signer.sign(priced.facts(fee.amount()) + ":" + expires), Instant.ofEpochSecond(expires), Long.toString(priced.total(fee.amount())), Long.toString(fee.amount()), priced.pickup(), fee.mode());
+    }
+
+    /** The seller's pickup point as a carrier wants it; null when the point is an old free-text address (the carrier then uses the platform warehouse). */
+    private static GhnApi.Pickup pickupPoint(PickupAddress a) {
+        if (a.streetLine() == null || a.wardName() == null || a.provinceName() == null) return null;
+        return new GhnApi.Pickup(a.contactName(), a.contactPhone(), a.streetLine(), a.wardName(), a.provinceName());
     }
 
     @Transactional
@@ -90,18 +105,20 @@ public class CheckoutService {
         String reference = req.quoteReference();
         if (reference == null || reference.isBlank() || reference.length() > 4000) throw Failure.invalid("Thiếu hoặc sai trường quoteReference");
         String[] parts = reference.split("\\.");
-        long expires;
+        long expires, fee;
         try {
+            if (parts.length != 3) throw new IllegalArgumentException();
             expires = Long.parseLong(parts[0]);
-            if (parts.length != 2) throw new IllegalArgumentException();
+            fee = Long.parseLong(parts[1]);
+            if (fee < 0 || fee > 5_000_000) throw new IllegalArgumentException();
         } catch (Exception e) { throw Failure.invalid("Quote không hợp lệ."); }
         if (Instant.now().getEpochSecond() >= expires) throw Failure.conflict("QUOTE_EXPIRED", "Quote đã hết hạn; hãy lấy báo giá mới.");
-        if (!signer.sign(priced.facts() + ":" + expires).equals(parts[1])) throw Failure.conflict("PICKUP_QUOTE_CHANGED", "Giá/sản phẩm/địa chỉ lấy hàng đã đổi; hãy lấy quote mới.");
+        if (!signer.sign(priced.facts(fee) + ":" + expires).equals(parts[2])) throw Failure.conflict("PICKUP_QUOTE_CHANGED", "Giá/sản phẩm/địa chỉ lấy hàng đã đổi; hãy lấy quote mới.");
 
         UUID seller = priced.lines().getFirst().product().sellerId();
         UUID order = UUID.randomUUID();
         var pickup = priced.pickup();
-        orders.insertHeader(order, actor.id(), seller, users.contact(seller).fullName(), null, key, hash, priced.total(), reference, Instant.now().plusSeconds(PAYMENT_WINDOW_SECONDS),
+        orders.insertHeader(order, actor.id(), seller, users.contact(seller).fullName(), null, key, hash, priced.total(fee), fee, reference, Instant.now().plusSeconds(PAYMENT_WINDOW_SECONDS),
             priced.address(), pickup.id(), pickup.contactName(), pickup.contactPhone(), pickup.addressLine(), feeBps, 0);
         int n = 0;
         for (Line line : priced.lines()) {
@@ -122,7 +139,7 @@ public class CheckoutService {
         UUID order = UUID.randomUUID();
         // an auction order takes the auction rate (8 %, the same for every package) and its floor; both are copied onto the order now and never change
         int[] auctionFee = program.auctionFee(product.sellerId());
-        orders.insertHeader(order, s.winnerId(), product.sellerId(), users.contact(product.sellerId()).fullName(), s.auctionId(), null, null, s.winningAmount() + s.shippingFee(), s.shippingQuoteReference(),
+        orders.insertHeader(order, s.winnerId(), product.sellerId(), users.contact(product.sellerId()).fullName(), s.auctionId(), null, null, s.winningAmount() + s.shippingFee(), s.shippingFee(), s.shippingQuoteReference(),
             s.paymentDueAt(), target, s.pickupAddressId(), s.pickupContactName(), s.pickupContactPhone(), s.pickupAddress(), auctionFee[0], auctionFee[1]);
         UUID item = orders.insertLine(order, product.id(), 1, 1, s.sku(), s.title(), s.description(), s.condition(), s.imageRef(), s.winningAmount(), s.productVersion());
         inventory.transferAuctionHold(s.auctionId(), item, Hashing.sha256("settlement:" + s.auctionId()));
@@ -138,7 +155,7 @@ public class CheckoutService {
         }
         List<Line> lines = new ArrayList<>();
         UUID seller = null;
-        long sum = SHIPPING_FEE;
+        long sum = 0;
         DeliveryTarget address = addresses.target(buyer, Text.uuid(req.addressId()));
         StringBuilder facts = new StringBuilder(buyer + ":" + address.addressId() + ":" + address.recipientName() + ":" + address.recipientPhone() + ":" + address.provinceCode() + ":" + address.wardCode() + ":" + address.streetLine());
         for (Map.Entry<UUID, Integer> e : quantities.entrySet()) {
@@ -152,9 +169,9 @@ public class CheckoutService {
             lines.add(new Line(p, e.getValue()));
             facts.append('|').append(e.getKey()).append(':').append(e.getValue()).append(':').append(p.priceAmount()).append(':').append(p.title()).append(':').append(p.description()).append(':').append(p.condition()).append(':').append(p.mainImageRef());
         }
-        if (sum > 100_000_000) throw Failure.invalid("Tổng demo không vượt 100.000.000 VNĐ.");
+        if (sum + fees.flat() > 100_000_000) throw Failure.invalid("Tổng demo không vượt 100.000.000 VNĐ.");
         var pickup = inventory.pickup(seller);
-        facts.append('|').append(pickup.id()).append(':').append(pickup.contactName()).append(':').append(pickup.contactPhone()).append(':').append(pickup.addressLine()).append(':').append(sum);
+        facts.append('|').append(pickup.id()).append(':').append(pickup.contactName()).append(':').append(pickup.contactPhone()).append(':').append(pickup.addressLine());
         return new Priced(lines, pickup, address, sum, facts.toString());
     }
 }
