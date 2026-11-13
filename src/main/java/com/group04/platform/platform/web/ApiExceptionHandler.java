@@ -55,6 +55,7 @@ class ApiExceptionHandler {
         if (s.contains("Refund exceeds captured amount")) return problem(409, "REFUND_EXCEEDS_CAPTURE", "Số tiền hoàn vượt quá số tiền đã thu.");
         if (s.contains("Bid below minimum")) return problem(409, "BID_TOO_LOW", "Giá đặt thấp hơn mức tối thiểu. Vui lòng tải lại phiên.");
         if (s.contains("Bidding suspended")) return problem(403, "BID_SUSPENDED", "Bạn đang bị tạm khóa đặt giá mới.");
+        if (s.contains("Consecutive bid by the leader")) return problem(409, "BID_CONSECUTIVE", "Bạn đang dẫn đầu phiên này nên chưa thể đặt giá tiếp. Hãy chờ có người khác đặt giá.");
         if (s.contains("not accepting bids")) return problem(409, "AUCTION_CLOSED", "Phiên đã đóng hoặc chưa bắt đầu.");
         if (s.contains("Must retain an active administrator")) return problem(409, "LAST_ADMIN", "Phải giữ ít nhất một Admin có quyền quản trị.");
         Throwable root = e;
