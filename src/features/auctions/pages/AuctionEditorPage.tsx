@@ -24,13 +24,52 @@ export function AuctionEditorPage({ id }: { id?: string }) {
   const draft = id ? auctions.data?.find((a) => a.id === id) : undefined;
   if (id && auctions.isPending) return <QueryState pending error={null}>{null}</QueryState>;
   if (id && !draft) return <Notice tone="error" title="Không tìm thấy nháp">Phiên không thuộc tài khoản của bạn.</Notice>;
-  if (id && draft && draft.status !== 'DRAFT') return <Notice tone="info" title="Phiên đã lên lịch">Cấu hình và snapshot của phiên đã đóng băng sau khi lên lịch. <Link to={'auctions/' + id} className="text-primary hover:underline">Mở phòng đấu giá</Link></Notice>;
-  return <EditorForm key={id ?? 'new'} id={id} draft={draft} candidates={candidates} initialProduct={query.get('product') ?? ''} events={events.data ?? []} quota={quota.data ?? []} />;
+  if (id && draft && draft.status !== 'DRAFT') return <Notice tone="info" title="Phiên đã lên lịch">Phiên đã lên lịch nên không thể chỉnh sửa. <Link to={'auctions/' + id} className="text-primary hover:underline">Mở phòng đấu giá</Link></Notice>;
+  return (
+    <EditorForm
+      key={id ?? 'new'}
+      id={id}
+      draft={draft}
+      candidates={candidates}
+      initialProduct={query.get('product') ?? ''}
+      initialStartingPrice={query.get('startingPrice') ?? ''}
+      initialIncrement={query.get('increment') ?? ''}
+      events={events.data ?? []}
+      quota={quota.data ?? []}
+    />
+  );
 }
 
-function EditorForm({ id, draft, candidates, initialProduct, events, quota }: { id?: string; draft?: SellerAuction; candidates: { data?: AuctionCandidate[]; isPending: boolean; error: Error | null }; initialProduct: string; events: AuctionEvent[]; quota: EventQuota[] }) {
+function EditorForm({
+  id,
+  draft,
+  candidates,
+  initialProduct,
+  initialStartingPrice,
+  initialIncrement,
+  events,
+  quota,
+}: {
+  id?: string;
+  draft?: SellerAuction;
+  candidates: { data?: AuctionCandidate[]; isPending: boolean; error: Error | null };
+  initialProduct: string;
+  initialStartingPrice?: string;
+  initialIncrement?: string;
+  events: AuctionEvent[];
+  quota: EventQuota[];
+}) {
   const { me } = useSession();
-  const editor = useAuctionEditor({ userId: me?.id, draft, candidates: candidates.data ?? [], initialProduct, events, quota });
+  const editor = useAuctionEditor({
+    userId: me?.id,
+    draft,
+    candidates: candidates.data ?? [],
+    initialProduct,
+    initialStartingPrice,
+    initialIncrement,
+    events,
+    quota,
+  });
   const { productId, setProductId, product, busy, error } = editor;
   return <>
     <SellerHeader crumb={id ? 'Sửa phiên nháp' : 'Khởi tạo phiên'} title={id ? 'Sửa nháp phiên đấu giá' : 'Thiết lập & khởi tạo phiên đấu giá độc bản'} />
@@ -39,7 +78,7 @@ function EditorForm({ id, draft, candidates, initialProduct, events, quota }: { 
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
       <div className="xl:col-span-8 flex flex-col gap-6">
         <EditorProductSection id={id} candidates={candidates.data ?? []} productId={productId} setProductId={setProductId} product={product} pending={candidates.isPending} error={candidates.error} />
-        <EditorParamsSection events={events} quota={quota} eventId={editor.eventId} setEventId={editor.setEventId} price={editor.price} setPrice={editor.setPrice} inc={editor.inc} setInc={editor.setInc} />
+        <EditorParamsSection events={events} quota={quota} eventId={editor.eventId} setEventId={editor.setEventId} price={editor.price} setPrice={editor.setPrice} inc={editor.inc} setInc={editor.setInc} reserve={editor.reserve} setReserve={editor.setReserve} buyNow={editor.buyNowPrice} setBuyNow={editor.setBuyNowPrice} autoRelist={editor.autoRelist} setAutoRelist={editor.setAutoRelist} />
         <EditorActions draft={draft} productId={productId} busy={busy} error={error} onSave={(schedule) => void editor.submit(schedule, id)} />
       </div>
       <aside className="xl:col-span-4 flex flex-col gap-6">

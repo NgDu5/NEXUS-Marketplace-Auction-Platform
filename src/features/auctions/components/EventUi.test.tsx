@@ -38,6 +38,23 @@ describe('event picker and the 3-lot quota', () => {
     render(<EventPicker events={[ev('old', 'WEDNESDAY', 'BASE_ENDED')]} quota={[]} value="" onChange={() => undefined} />);
     expect(screen.getByRole('status')).toHaveTextContent('Chưa có phiên chung nào còn nhận sản phẩm');
   });
+
+  it('renders dynamic quota limit (item.limit) correctly when configured to values other than 3', () => {
+    const customQuota: EventQuota[] = [
+      { event_id: 'wed', limit: 5, used: 2, remaining: 3 },
+      { event_id: 'fri', limit: 8, used: 8, remaining: 0 },
+    ];
+    render(
+      <EventPicker
+        events={[ev('wed', 'WEDNESDAY', 'RUNNING'), ev('fri', 'FRIDAY', 'UPCOMING')]}
+        quota={customQuota}
+        value=""
+        onChange={() => undefined}
+      />
+    );
+    expect(screen.getByText(/Đã đăng 2\/5 sản phẩm · còn 3 suất/)).toBeInTheDocument();
+    expect(screen.getByText(/Đã đăng 8\/8 sản phẩm — hết suất/)).toBeInTheDocument();
+  });
 });
 
 describe('events band', () => {
