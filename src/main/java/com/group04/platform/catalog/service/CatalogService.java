@@ -41,17 +41,19 @@ public class CatalogService {
     private final RequestValidator validator;
     private final Notifier notifier;
     private final MediaService media;
+    private final boolean estimateRequired;
 
-    CatalogService(ProductRepository products, Access access, AuditLog audit, RequestValidator validator, Notifier notifier, MediaService media) {
-        this.products = products; this.access = access; this.audit = audit; this.validator = validator; this.notifier = notifier; this.media = media;
+    CatalogService(ProductRepository products, Access access, AuditLog audit, RequestValidator validator, Notifier notifier, MediaService media,
+                   @org.springframework.beans.factory.annotation.Value("${nexus.marketplace.require-estimate:true}") boolean estimateRequired) {
+        this.products = products; this.access = access; this.audit = audit; this.validator = validator; this.notifier = notifier; this.media = media; this.estimateRequired = estimateRequired;
     }
 
     public List<CategoryResponse> categories() { return products.activeCategories(); }
 
-    public List<ProductResponse> search(String text, UUID category, int page, String sort, Long minPrice, Long maxPrice) {
+    public List<ProductResponse> search(String text, UUID category, int page, String sort, Long minPrice, Long maxPrice, boolean inStock) {
         if (text.length() > 200 || page < 0 || page > 10000 || !SORTS.contains(sort)) throw Failure.invalid("Bộ lọc không hợp lệ.");
         if ((minPrice != null && minPrice < 0) || (maxPrice != null && maxPrice < 0) || (minPrice != null && maxPrice != null && minPrice > maxPrice)) throw Failure.invalid("Khoảng giá không hợp lệ.");
-        return products.search(text, category, page, sort, minPrice, maxPrice);
+        return products.search(text, category, page, sort, minPrice, maxPrice, inStock);
     }
 
     public ProductResponse publicProduct(UUID id) { return products.findPublic(id); }
@@ -78,7 +80,11 @@ public class CatalogService {
         UUID category = Text.uuid(req.categoryId());
         products.requireActiveCategory(category);
         requireOwnImage(req.image(), actor.id());
-        UUID id = products.insertGenerated(actor.id(), category, req.title(), req.description(), req.condition(), Vnd.parse(req.price()), req.image(), req.status(), req.saleMode(), key, hash, req.initialQuantity());
+        boolean auctionOnly = "AUCTION".equals(req.saleMode());
+        Long estimate = auctionOnly && (estimateRequired || req.estimatedValue() != null) ? requireEstimate(req.estimatedValue(), req.estimateBasis()) : null;
+        if (estimate == null && req.price() == null) throw Failure.invalid("Giá bán là bắt buộc cho sản phẩm bán ngay.");
+        long price = estimate != null ? estimate : Vnd.parse(req.price());
+        UUID id = products.insertGenerated(actor.id(), category, req.title(), req.description(), req.condition(), price, req.image(), req.status(), req.saleMode(), key, hash, req.initialQuantity(), estimate, auctionOnly ? req.estimateBasis() : null);
         audit.record("product:" + id, actor.id(), "PRODUCT.CREATE", id + (req.initialQuantity() > 0 ? " opening stock " + req.initialQuantity() : ""), AuditRef.none().product(id));
         return products.find(id);
     }
@@ -97,10 +103,31 @@ public class CatalogService {
             auction = !req.saleMode().equals("FIXED_PRICE");
             if (!auction && products.hasOpenAuction(id)) throw Failure.conflict("SALE_MODE_LOCKED", "Sản phẩm đang có phiên đấu giá chưa kết thúc; chưa thể tắt hình thức đấu giá.");
         }
-        int changed = products.update(id, category, req.title(), req.description(), req.condition(), Vnd.parse(req.price()), req.image(), req.status(), fixed, auction, req.version());
+        var current = products.find(id);
+        boolean willAuction = auction != null ? auction : Boolean.TRUE.equals(current.auctionEnabled());
+        boolean willFixed = fixed != null ? fixed : Boolean.TRUE.equals(current.fixedSaleEnabled());
+        Long estimate = null; String basis = null;
+        if (willAuction) {
+            String estimateText = req.estimatedValue() != null ? req.estimatedValue() : current.estimatedValue();
+            basis = req.estimateBasis() != null ? req.estimateBasis() : current.estimateBasis();
+            if (estimateRequired || estimateText != null) estimate = requireEstimate(estimateText, basis);
+        }
+        if (willFixed && req.price() == null) throw Failure.invalid("Giá bán là bắt buộc cho sản phẩm bán ngay.");
+        long price = req.price() != null ? Vnd.parse(req.price()) : estimate != null && willAuction && !willFixed ? estimate : Vnd.parse(current.priceAmount());
+        String condition = req.condition() != null ? req.condition() : current.condition();
+        int changed = products.update(id, category, req.title(), req.description(), condition, price, req.image(), req.status(), fixed, auction, req.version(), estimate, basis);
         if (changed == 0) throw Failure.conflict("VERSION_CONFLICT", "Sản phẩm đã được sửa. Hãy tải lại.");
         audit.record("product-edit:" + UUID.randomUUID(), actor.id(), "PRODUCT.UPDATE", id.toString(), AuditRef.none().product(id));
         return products.find(id);
+    }
+
+    /** An auction product needs an estimated value (at least the lowest start price) and a basis the reviewer can check. */
+    private static Long requireEstimate(String estimatedValue, String basis) {
+        if (estimatedValue == null) throw Failure.invalid("Sản phẩm đấu giá cần khai giá trị ước tính.");
+        long value = Vnd.parse(estimatedValue);
+        if (value < 50_000) throw Failure.invalid("Giá trị ước tính tối thiểu là 50.000 ₫.");
+        if (basis == null || basis.length() < 10) throw Failure.invalid("Nêu căn cứ giá trị ước tính (hóa đơn mua, giấy chứng nhận, tác phẩm tương tự đã bán...), tối thiểu 10 ký tự.");
+        return value;
     }
 
     @Transactional

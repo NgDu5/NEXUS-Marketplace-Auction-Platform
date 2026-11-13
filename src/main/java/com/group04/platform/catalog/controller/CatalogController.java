@@ -36,8 +36,9 @@ class CatalogController {
 
     @GetMapping("/products")
     List<ProductResponse> list(@RequestParam(defaultValue = "") String q, @RequestParam(required = false) UUID category, @RequestParam(defaultValue = "0") int page,
-                               @RequestParam(defaultValue = "newest") String sort, @RequestParam(required = false) Long minPrice, @RequestParam(required = false) Long maxPrice) {
-        return catalog.search(q, category, page, sort, minPrice, maxPrice);
+                               @RequestParam(defaultValue = "newest") String sort, @RequestParam(required = false) Long minPrice, @RequestParam(required = false) Long maxPrice,
+                               @RequestParam(defaultValue = "false") boolean inStock) {
+        return catalog.search(q, category, page, sort, minPrice, maxPrice, inStock);
     }
 
     @GetMapping("/products/{id}") ProductResponse product(@PathVariable UUID id) { return catalog.publicProduct(id); }

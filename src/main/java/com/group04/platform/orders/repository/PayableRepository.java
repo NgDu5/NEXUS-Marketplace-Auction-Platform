@@ -20,9 +20,13 @@ public class PayableRepository {
 
     public PayableRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
-    public void recordFor(UUID order) {
-        jdbc.update("insert into seller_payables(order_id,seller_id,goods_amount,shipping_fee,fee_bps,platform_fee,net_amount,status) select o.id,o.seller_id,o.total_amount-o.shipping_fee,o.shipping_fee,o.platform_fee_bps,"
-            + "(o.total_amount-o.shipping_fee)*o.platform_fee_bps/10000,(o.total_amount-o.shipping_fee)-(o.total_amount-o.shipping_fee)*o.platform_fee_bps/10000,'PENDING' from orders o where o.id=? and o.status='COMPLETED' on conflict(order_id) do nothing", order);
+    /** Commission of an order, in SQL: the rate times the goods, but at least the order's floor (auction orders only; direct sales carry a floor of 0) and never more than the goods. */
+    public static final String FEE = "least(o.total_amount-o.shipping_fee, greatest((o.total_amount-o.shipping_fee)*o.platform_fee_bps/10000, o.platform_fee_min))";
+
+    /** Records what the seller is owed once the order is COMPLETED. The money becomes releasable after the trust level's extra hold (holdSeconds, 0 = at once). */
+    public void recordFor(UUID order, long holdSeconds) {
+        jdbc.update("insert into seller_payables(order_id,seller_id,goods_amount,shipping_fee,fee_bps,platform_fee,net_amount,status,eligible_at) select o.id,o.seller_id,o.total_amount-o.shipping_fee,o.shipping_fee,o.platform_fee_bps,"
+            + FEE + ",(o.total_amount-o.shipping_fee)-" + FEE + ",'PENDING',clock_timestamp()+?*interval '1 second' from orders o where o.id=? and o.status='COMPLETED' on conflict(order_id) do nothing", holdSeconds, order);
     }
 
     public List<Payable> ofSeller(UUID seller) { return jdbc.query(SELECT + "where p.seller_id=? order by p.eligible_at desc,p.id limit 200", ROW, seller); }

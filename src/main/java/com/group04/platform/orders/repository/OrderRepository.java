@@ -107,11 +107,11 @@ public class OrderRepository {
     }
 
     public void insertHeader(UUID id, UUID buyer, UUID seller, String sellerName, UUID auction, String checkoutKey, String requestHash, long total, String quoteReference, Instant paymentDue,
-                             DeliveryTarget delivery, UUID pickupId, String pickupName, String pickupPhone, String pickupAddress, int platformFeeBps) {
-        jdbc.update("insert into orders(id,order_number,buyer_id,seller_id,seller_name_snapshot,source,auction_id,checkout_key,request_hash,status,payment_review_status,total_amount,shipping_fee,shipping_quote_reference,payment_due_at,recipient_name,recipient_phone,delivery_address,delivery_country,delivery_address_id,delivery_province_code,delivery_province_name,delivery_ward_code,delivery_ward_name,pickup_address_id,pickup_contact_name_snapshot,pickup_contact_phone_snapshot,pickup_address_snapshot,platform_fee_bps) values(?,?,?,?,?,?,?,?,?,'AWAITING_PAYMENT','NONE',?,30000,?,?,?,?,?,'VN',?,?,?,?,?,?,?,?,?,?)",
+                             DeliveryTarget delivery, UUID pickupId, String pickupName, String pickupPhone, String pickupAddress, int platformFeeBps, int platformFeeMin) {
+        jdbc.update("insert into orders(id,order_number,buyer_id,seller_id,seller_name_snapshot,source,auction_id,checkout_key,request_hash,status,payment_review_status,total_amount,shipping_fee,shipping_quote_reference,payment_due_at,recipient_name,recipient_phone,delivery_address,delivery_country,delivery_address_id,delivery_province_code,delivery_province_name,delivery_ward_code,delivery_ward_name,pickup_address_id,pickup_contact_name_snapshot,pickup_contact_phone_snapshot,pickup_address_snapshot,platform_fee_bps,platform_fee_min) values(?,?,?,?,?,?,?,?,?,'AWAITING_PAYMENT','NONE',?,30000,?,?,?,?,?,'VN',?,?,?,?,?,?,?,?,?,?,?)",
             id, "NX-" + id.toString().substring(0, 12).toUpperCase(java.util.Locale.ROOT), buyer, seller, sellerName, auction == null ? "FIXED_PRICE" : "AUCTION", auction, checkoutKey, requestHash, total, quoteReference,
             Timestamp.from(paymentDue), delivery.recipientName(), delivery.recipientPhone(), delivery.fullText(), delivery.addressId(), delivery.provinceCode(), delivery.provinceName(), delivery.wardCode(), delivery.wardName(),
-            pickupId, pickupName, pickupPhone, pickupAddress, platformFeeBps);
+            pickupId, pickupName, pickupPhone, pickupAddress, platformFeeBps, platformFeeMin);
     }
 
     public UUID insertLine(UUID order, UUID product, int lineNumber, int quantity, String sku, String title, String description, String condition, String image, long unitPrice, int productVersion) {

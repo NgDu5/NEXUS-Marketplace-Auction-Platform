@@ -60,6 +60,21 @@ nexus:
   jobs-enabled: ${NEXUS_JOBS_ENABLED:true}
   # Platform fee in basis points (500 = 5 %), copied onto each order when it is created; the seller payable is goods - fee.
   platform-fee-bps: ${NEXUS_PLATFORM_FEE_BPS:500}
+  marketplace:
+    # Commission of an AUCTION order in basis points of the goods value (800 = 8 %) and its floor in VND; direct sales keep platform-fee-bps. The rate is the same for every package.
+    auction-fee-bps: ${NEXUS_AUCTION_FEE_BPS:800}
+    auction-min-fee: ${NEXUS_AUCTION_MIN_FEE:5000}
+    # Price rules of an auction lot (VND and percent).
+    min-start-price: ${NEXUS_AUCTION_MIN_START_PRICE:50000}
+    start-min-percent-of-estimate: 10
+    start-max-percent-of-estimate: 100
+    buy-now-min-percent-of-start: 130
+    buy-now-max-percent-of-estimate: 150
+    # A lot of a Wednesday/Friday event must keep at least this long before the event ends (blocks last-minute listings); hand-made demo events are exempt.
+    day-event-min-exposure-minutes: ${NEXUS_AUCTION_MIN_EXPOSURE_MINUTES:360}
+    # Trust-level money hold: one "hold day" lasts this many seconds (86400 in production; the automated suite sets 0).
+    hold-day-seconds: ${NEXUS_HOLD_DAY_SECONDS:86400}
+    package-days: 30
   payment:
     # vnpay (default) = VNPAY sandbox redirect + IPN + official refund API; it needs the credentials below, supplied by environment and never committed, and the application does not start without them.
     # simulator = the automated tests play the provider; it must be chosen explicitly and is never a fallback.

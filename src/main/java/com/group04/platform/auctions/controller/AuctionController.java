@@ -50,6 +50,9 @@ class AuctionController {
 
     @PostMapping("/operations/auctions/{id}/suspend") WithOrder suspend(@PathVariable UUID id, @RequestBody Map<String, String> body) { return auctions.suspend(id, body.get("reason")); }
 
+    @PostMapping("/auctions/{id}/buy-now")
+    WithOrder buyNow(@PathVariable UUID id, @RequestHeader("Idempotency-Key") String key) { return auctions.buyNow(id, key); }
+
     @PostMapping("/auctions/{id}/bids")
     BidAccepted bid(@PathVariable UUID id, @RequestHeader("Idempotency-Key") String key, @RequestBody Map<String, Object> body) { return auctions.bid(id, key, new Payload(body)); }
 }

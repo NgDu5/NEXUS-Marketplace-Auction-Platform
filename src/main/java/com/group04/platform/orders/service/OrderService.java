@@ -134,7 +134,7 @@ public class OrderService {
     private void completeLocked(LockedOrder order, UUID actor, String why) {
         if (orders.markCompleted(order.id()) == 0) return;
         audit.record("complete:" + order.id(), actor, "ORDER.COMPLETED", why, AuditRef.order(order.id(), "DELIVERED", "COMPLETED").because(why));
-        payables.recordFor(order.id());
+        payables.recordFor(order.id(), order.sellerId());
         var row = orders.row(order.id());
         notifier.notify(order.sellerId(), "ORDER_COMPLETED", "ORDER", order.id(), "Đơn " + row.orderNumber() + " đã hoàn tất", "Người mua đã nhận hàng (hoặc hết thời hạn khiếu nại). Giao dịch đã hoàn tất.", "order-completed:" + order.id() + ":seller");
         notifier.notify(order.buyerId(), "ORDER_COMPLETED", "ORDER", order.id(), "Đơn " + row.orderNumber() + " đã hoàn tất", "Cảm ơn bạn đã mua hàng. Chứng từ giao dịch đã được lập.", "order-completed:" + order.id() + ":buyer");

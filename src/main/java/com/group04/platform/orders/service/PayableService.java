@@ -7,6 +7,7 @@ import com.group04.platform.platform.auth.Access;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -14,9 +15,15 @@ public class PayableService {
     private final PayableRepository payables;
     private final Access access;
 
-    PayableService(PayableRepository payables, Access access) { this.payables = payables; this.access = access; }
+    private final SellerProgramService program;
+    private final long holdDaySeconds;
 
-    void recordFor(UUID order) { payables.recordFor(order); }
+    PayableService(PayableRepository payables, Access access, SellerProgramService program, @Value("${nexus.marketplace.hold-day-seconds:86400}") long holdDaySeconds) {
+        this.payables = payables; this.access = access; this.program = program; this.holdDaySeconds = holdDaySeconds;
+    }
+
+    /** Called when an order completes: the seller's trust level decides how many extra days the money waits before it can be released. */
+    void recordFor(UUID order, UUID seller) { payables.recordFor(order, program.extraHoldDays(seller) * holdDaySeconds); }
 
     public List<Payable> mine() { return payables.ofSeller(access.require("PAYABLE.VIEW").id()); }
 

@@ -8,21 +8,25 @@ import com.group04.platform.platform.validation.VndAmount;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 public record CreateProductRequest(
-    @Required @Pattern(regexp = "NEW|USED", message = "Tình trạng/trạng thái không hợp lệ.") String condition,
+    @Pattern(regexp = "NEW|USED", message = "Tình trạng/trạng thái không hợp lệ.") String condition,
     @Required @Pattern(regexp = "DRAFT|ACTIVE|INACTIVE|ARCHIVED", message = "Tình trạng/trạng thái không hợp lệ.") String status,
     @Required @Pattern(regexp = "(?s)(/assets/|/api/v1/media/|https://).*", message = "Ảnh dùng ảnh đã tải lên, đường dẫn /assets/ hoặc HTTPS.") String image,
     @Required @Pattern(regexp = Messages.UUID_TEXT, message = Messages.ID) String categoryId,
     @Required String title,
     @Required String description,
-    @Required @VndAmount String price,
+    @VndAmount String price,
     @Pattern(regexp = "FIXED_PRICE|AUCTION", message = "Hình thức bán chỉ là FIXED_PRICE hoặc AUCTION.") String saleMode,
-    @Min(value = 0, message = "Số lượng nhập ban đầu từ 0 đến 100.000.") @Max(value = 100000, message = "Số lượng nhập ban đầu từ 0 đến 100.000.") Integer initialQuantity) {
+    @Min(value = 0, message = "Số lượng nhập ban đầu từ 0 đến 100.000.") @Max(value = 100000, message = "Số lượng nhập ban đầu từ 0 đến 100.000.") Integer initialQuantity,
+    @VndAmount String estimatedValue,
+    @Size(max = 500, message = "Căn cứ giá trị ước tính tối đa 500 ký tự.") String estimateBasis) {
 
     public CreateProductRequest {
-        condition = strip(condition); status = strip(status); image = strip(image); categoryId = strip(categoryId);
-        title = strip(title); description = strip(description); price = strip(price);
+        condition = condition == null || condition.isBlank() ? "NEW" : strip(condition); status = strip(status); image = strip(image); categoryId = strip(categoryId);
+        title = strip(title); description = strip(description); price = price == null || price.isBlank() ? null : strip(price);
+        estimatedValue = estimatedValue == null || estimatedValue.isBlank() ? null : strip(estimatedValue); estimateBasis = estimateBasis == null || estimateBasis.isBlank() ? null : strip(estimateBasis);
         saleMode = saleMode == null || saleMode.isBlank() ? "FIXED_PRICE" : saleMode.strip();
         initialQuantity = initialQuantity == null ? 0 : initialQuantity;
     }

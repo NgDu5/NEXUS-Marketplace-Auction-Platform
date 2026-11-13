@@ -47,6 +47,7 @@ public class Jobs {
         try { auctionEvents.ensureUpcoming(); }
         catch (Exception e) { LOG.warn("Durable job retry next tick: {} {}", e.getClass().getSimpleName(), detail(e)); }
         each(auctions.dueForAdvance(), auctions::advance);
+        each(auctions.dueForRelist(), auctions::relist);
         each(orders.expiredUnpaid(), orders::expire);
         each(auctions.dueForPaymentExpiry(), auctions::markPaymentExpired);
         each(payments.dueForQuery(), payments::queryDue);

@@ -41,9 +41,11 @@ public class SellerWithdrawalService {
     private final RequestValidator validator;
     private final TransactionTemplate tx;
     private final boolean simulatorEnabled;
+    private final SellerProgramService program;
 
     SellerWithdrawalService(SellerWithdrawalRepository withdrawals, SellerFundsRepository funds, PayoutAdapter adapter, SimulatedPayout simulator, Access access, AuditLog audit, Notifier notifier, RequestValidator validator,
-                            PlatformTransactionManager manager, @Value("${nexus.simulator-enabled:false}") boolean simulatorEnabled) {
+                            PlatformTransactionManager manager, SellerProgramService program, @Value("${nexus.simulator-enabled:false}") boolean simulatorEnabled) {
+        this.program = program;
         this.withdrawals = withdrawals; this.funds = funds; this.adapter = adapter; this.simulator = simulator; this.access = access; this.audit = audit; this.notifier = notifier; this.validator = validator;
         this.tx = new TransactionTemplate(manager); this.simulatorEnabled = simulatorEnabled;
     }
@@ -77,6 +79,7 @@ public class SellerWithdrawalService {
             if (!existing.requestHash().equals(hash)) throw Failure.conflict("IDEMPOTENCY_CONFLICT", "Khóa này đã dùng cho một yêu cầu rút tiền khác.");
             return new Reserved(existing.id(), false);
         }
+        program.requireWithdrawalAllowed(actor.id(), amount);
         if (before.available() < amount) throw Failure.conflict("INSUFFICIENT_FUNDS", "Số dư khả dụng không đủ để rút " + amount + " ₫.");
         UUID id = withdrawals.insert(actor.id(), amount, key, hash);
         Balances after = new Balances(before.available() - amount, before.withdrawing() + amount, before.withdrawn());

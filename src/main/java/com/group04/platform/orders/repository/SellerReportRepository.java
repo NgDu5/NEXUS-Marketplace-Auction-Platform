@@ -17,7 +17,7 @@ public class SellerReportRepository {
         with sold as (
           select o.id,o.order_number,o.status,o.paid_at,
                  (o.total_amount-o.shipping_fee) gross,
-                 (o.total_amount-o.shipping_fee)*o.platform_fee_bps/10000 fee,
+                 @FEE@ fee,
                  @SALE_REFUND@ refund,
                  (select coalesce(sum(i.quantity),0) from order_items i where i.order_id=o.id) item_count,
                  y.released_at,y.released_amount,
@@ -27,7 +27,7 @@ public class SellerReportRepository {
           from orders o left join seller_payables y on y.order_id=o.id
           where o.seller_id=? and o.status in('PAID','PREPARING','IN_DELIVERY','DELIVERED','COMPLETED') and o.paid_at is not null
             and o.paid_at>=? and o.paid_at<?
-            and exists(select 1 from payments p where p.order_id=o.id and p.status='SUCCEEDED')) """.replace("@SALE_REFUND@", SellerFundsRepository.SALE_REFUND).replace("@SALE_REFUND_OPEN@", SellerFundsRepository.SALE_REFUND_OPEN);
+            and exists(select 1 from payments p where p.order_id=o.id and p.status='SUCCEEDED')) """.replace("@FEE@", PayableRepository.FEE).replace("@SALE_REFUND@", SellerFundsRepository.SALE_REFUND).replace("@SALE_REFUND_OPEN@", SellerFundsRepository.SALE_REFUND_OPEN);
 
     private final JdbcTemplate jdbc;
 

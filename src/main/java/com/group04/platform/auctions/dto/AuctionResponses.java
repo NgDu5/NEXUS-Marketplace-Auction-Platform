@@ -13,7 +13,14 @@ public final class AuctionResponses {
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record Summary(UUID id, UUID productId, String status, String startingPrice, String bidIncrement, Instant startsAt, Instant endsAt, UUID highestBidId, UUID winningBidId,
                           String productTitleSnapshot, String imageRefSnapshot, String shippingFeeSnapshot, Instant settledAt, Instant winnerPaymentDueAt, UUID sellerId, String sellerName,
-                          String highestAmount, String bidCount, String skuSnapshot, String conditionSnapshot, String productDescriptionSnapshot, Instant createdAt, UUID eventId) {}
+                          String highestAmount, String bidCount, String skuSnapshot, String conditionSnapshot, String productDescriptionSnapshot, Instant createdAt, UUID eventId,
+                          String buyNowPrice, String reservePrice, String reserveStatus, boolean buyNowAvailable, boolean boughtNow, int autoRelistRemaining, int relistCount, UUID relistOf) {
+        /** The reserve is the seller's secret: everyone else sees only whether it has been met. */
+        public Summary withoutReserve() {
+            return new Summary(id, productId, status, startingPrice, bidIncrement, startsAt, endsAt, highestBidId, winningBidId, productTitleSnapshot, imageRefSnapshot, shippingFeeSnapshot, settledAt, winnerPaymentDueAt, sellerId, sellerName,
+                highestAmount, bidCount, skuSnapshot, conditionSnapshot, productDescriptionSnapshot, createdAt, eventId, buyNowPrice, null, reserveStatus, buyNowAvailable, boughtNow, autoRelistRemaining, relistCount, relistOf);
+        }
+    }
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record Reason(String code, String message, String nextStep) {}

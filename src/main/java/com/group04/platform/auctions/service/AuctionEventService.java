@@ -35,9 +35,13 @@ public class AuctionEventService {
     private final Duration baseDuration;
     private final boolean demoEnabled;
     private final AtomicReference<Instant> lastEnsure = new AtomicReference<>(Instant.EPOCH);
+    private final com.group04.platform.orders.service.SellerProgramService program;
+    private final long exposureSeconds;
 
     AuctionEventService(AuctionEventRepository events, Access access, AuditLog audit, RequestValidator validator, @Value("${nexus.auction.event-weeks-ahead:4}") int weeksAhead,
-                        @Value("${nexus.auction.base-duration-hours:24}") int baseHours, @Value("${nexus.auction.demo-events-enabled:true}") boolean demoEnabled) {
+                        @Value("${nexus.auction.base-duration-hours:24}") int baseHours, @Value("${nexus.auction.demo-events-enabled:true}") boolean demoEnabled,
+                        com.group04.platform.orders.service.SellerProgramService program, @Value("${nexus.marketplace.day-event-min-exposure-minutes:360}") long exposureMinutes) {
+        this.program = program; this.exposureSeconds = exposureMinutes * 60;
         this.events = events; this.access = access; this.audit = audit; this.validator = validator;
         this.weeksAhead = weeksAhead; this.baseDuration = Duration.ofHours(baseHours); this.demoEnabled = demoEnabled;
     }
@@ -47,7 +51,8 @@ public class AuctionEventService {
     public static final int MAX_LOTS_PER_SELLER = 3;
 
     public List<com.group04.platform.auctions.dto.AuctionEventDtos.Quota> myQuota() {
-        return events.quotaOf(access.require("AUCTION.CREATE").id(), MAX_LOTS_PER_SELLER);
+        UUID seller = access.require("AUCTION.CREATE").id();
+        return events.quotaOf(seller, program.limitsOf(seller).slots());
     }
 
     public AuctionEventRecord requireOpen(UUID eventId, Instant now) {
@@ -58,6 +63,9 @@ public class AuctionEventService {
     }
 
     public AuctionEventRecord find(UUID eventId) { return events.find(eventId); }
+
+    /** The next event, after {@code except}, where a relisted lot still gets its minimum exposure. */
+    public AuctionEventRecord nextOpen(UUID except) { return events.nextOpen(except, exposureSeconds); }
 
     public static List<EventSlot> slotsFor(Instant now, int weeksAhead, Duration baseDuration) {
         var out = new ArrayList<EventSlot>();
