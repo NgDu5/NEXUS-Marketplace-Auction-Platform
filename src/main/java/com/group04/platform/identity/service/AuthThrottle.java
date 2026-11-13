@@ -19,14 +19,16 @@ public class AuthThrottle {
 
     private final AuthThrottleRepository repository;
     private final TransactionTemplate separate;
-    private final int perAddress, registerPerHour, guessesPerHour;
+    private final int perAddress, registerPerHour, guessesPerHour, otpPerAddressPerHour, otpPerEmailPerHour;
 
     AuthThrottle(AuthThrottleRepository repository, PlatformTransactionManager manager, @Value("${nexus.throttle.login-per-address:50}") int perAddress, @Value("${nexus.throttle.register-per-hour:30}") int registerPerHour,
-                 @Value("${nexus.throttle.guess-per-hour:10}") int guessesPerHour) {
+                 @Value("${nexus.throttle.guess-per-hour:10}") int guessesPerHour, @Value("${nexus.throttle.otp-per-address-hour:60}") int otpPerAddressPerHour,
+                 @Value("${nexus.throttle.otp-per-email-hour:10}") int otpPerEmailPerHour) {
         this.repository = repository;
         this.separate = new TransactionTemplate(manager);
         this.separate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.perAddress = perAddress; this.registerPerHour = registerPerHour; this.guessesPerHour = guessesPerHour;
+        this.otpPerAddressPerHour = otpPerAddressPerHour; this.otpPerEmailPerHour = otpPerEmailPerHour;
     }
 
     public void guardLogin(String email) {
@@ -46,10 +48,12 @@ public class AuthThrottle {
         record("register-ip", key(ClientAddress.current()), registerPerHour, 3600, 3600);
     }
 
-    public boolean mayRequestReset(String email) {
-        if (repository.blockedUntil("reset-mail", key(email)) != null) return false;
-        record("reset-mail", key(email), 5, 3600, 3600);
-        return true;
+    /** Counts one code e-mail against the address and the recipient (the recipient is keyed by the typed e-mail, whether or not it has an account, so the limit itself reveals nothing). */
+    public void guardOtpSend(String email) {
+        blockedCheck("otp-mail", key(email));
+        blockedCheck("otp-ip", key(ClientAddress.current()));
+        record("otp-mail", key(email), otpPerEmailPerHour, 3600, 3600);
+        record("otp-ip", key(ClientAddress.current()), otpPerAddressPerHour, 3600, 3600);
     }
 
     public void guardGuess(String scope) { blockedCheck(scope, key(ClientAddress.current())); }

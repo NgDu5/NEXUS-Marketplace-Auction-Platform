@@ -15,16 +15,29 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class UserRepository {
-    public record LoginRow(UUID id, String passwordHash) {}
+    public record LoginRow(UUID id, String passwordHash, boolean otpExempt) {}
+
+    public record Existing(UUID id, String role, String status) {}
 
     private final JdbcTemplate jdbc;
 
     public UserRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
-    public UUID insert(String email, String fullName, String phone, String passwordHash, String deliveryAddress, String roleCode) {
-        return jdbc.queryForObject("insert into users(email,full_name,phone,password_hash,status,delivery_address,role_id) values(?,?,?,?,'ACTIVE',?,(select id from roles where code=? and is_active)) returning id", UUID.class,
-            email, fullName, phone, passwordHash, deliveryAddress, roleCode);
+    public UUID insert(String email, String fullName, String phone, String passwordHash, String deliveryAddress, String roleCode) { return insert(email, fullName, phone, passwordHash, deliveryAddress, roleCode, false); }
+
+    public UUID insert(String email, String fullName, String phone, String passwordHash, String deliveryAddress, String roleCode, boolean emailVerified) {
+        return jdbc.queryForObject("insert into users(email,full_name,phone,password_hash,status,delivery_address,role_id,email_verified_at) values(?,?,?,?,'ACTIVE',?,(select id from roles where code=? and is_active),case when ? then clock_timestamp() end) returning id", UUID.class,
+            email, fullName, phone, passwordHash, deliveryAddress, roleCode, emailVerified);
     }
+
+    public boolean emailTaken(String email) { return jdbc.queryForObject("select count(*) from users where email=?", Integer.class, email) > 0; }
+
+    public Existing findByEmail(String email) {
+        var rows = jdbc.query("select u.id,r.code role_code,u.status from users u join roles r on r.id=u.role_id where u.email=?", (rs, n) -> new Existing(Sql.uuid(rs, "id"), rs.getString("role_code"), rs.getString("status")), email);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    public void markEmailVerified(UUID user) { jdbc.update("update users set email_verified_at=clock_timestamp() where id=? and email_verified_at is null", user); }
 
     public Contact contact(UUID id) {
         var rows = jdbc.query("select id,full_name,phone,delivery_address from users where id=?",
@@ -54,7 +67,7 @@ public class UserRepository {
     public boolean isActive(UUID user) { return jdbc.queryForObject("select count(*) from users where id=? and status='ACTIVE'", Integer.class, user) > 0; }
 
     public LoginRow lockActiveByEmail(String email) {
-        var rows = jdbc.query("select id,password_hash from users where email=? and status='ACTIVE' for no key update", (rs, n) -> new LoginRow(Sql.uuid(rs, "id"), rs.getString("password_hash")), email);
+        var rows = jdbc.query("select id,password_hash,otp_exempt from users where email=? and status='ACTIVE' for no key update", (rs, n) -> new LoginRow(Sql.uuid(rs, "id"), rs.getString("password_hash"), rs.getBoolean("otp_exempt")), email);
         return rows.isEmpty() ? null : rows.getFirst();
     }
 

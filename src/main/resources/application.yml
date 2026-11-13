@@ -28,6 +28,28 @@ management:
       exposure:
         include: health
 nexus:
+  # Mail delivery: log (default, writes the mail to the server log only, nothing leaves the machine), smtp (real delivery, needs the NEXUS_SMTP_* variables) or none.
+  mail-mode: ${NEXUS_MAIL_MODE:log}
+  mail:
+    smtp:
+      host: ${NEXUS_SMTP_HOST:}
+      port: ${NEXUS_SMTP_PORT:587}
+      username: ${NEXUS_SMTP_USERNAME:}
+      password: ${NEXUS_SMTP_PASSWORD:}
+      from: ${NEXUS_SMTP_FROM:}
+      security: ${NEXUS_SMTP_SECURITY:starttls}
+  auth:
+    otp:
+      # false = sign-up and sign-in with the password alone (automated tests, throw-away demos); password recovery always uses an e-mailed code.
+      enabled: ${NEXUS_AUTH_OTP_ENABLED:true}
+      ttl-seconds: ${NEXUS_AUTH_OTP_TTL_SECONDS:300}
+      max-attempts: ${NEXUS_AUTH_OTP_MAX_ATTEMPTS:5}
+      max-resends: ${NEXUS_AUTH_OTP_MAX_RESENDS:5}
+      resend-cooldown-seconds: ${NEXUS_AUTH_OTP_RESEND_COOLDOWN_SECONDS:60}
+      async-mail: ${NEXUS_AUTH_OTP_ASYNC_MAIL:true}
+  google:
+    # OAuth 2.0 Web client id from Google Cloud Console (public value). Empty = "Continue with Google" is hidden and the endpoint answers 503.
+    client-id: ${GOOGLE_CLIENT_ID:}
   auction:
     # Time the winner has to pay, counted from the moment the result is ready. Lots of an event the Admin opened by hand (short, any length): 5 minutes here, 24 hours (1440) in production.
     payment-window-minutes: ${NEXUS_AUCTION_PAYMENT_WINDOW_MINUTES:5}

@@ -1,5 +1,6 @@
 package com.group04.platform.identity.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Instant;
 import java.util.List;
@@ -10,9 +11,32 @@ import tools.jackson.databind.annotation.JsonNaming;
 public final class AuthResponses {
     private AuthResponses() {}
 
-    public record Registered(UUID id, String message) {}
+    /** id is null while the address is still unverified; challenge is null when the account exists already. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Registered(UUID id, String message, OtpChallenge challenge) {
+        public static Registered created(UUID id, String message) { return new Registered(id, message, null); }
+    }
 
-    public record LoggedIn(String token, UUID sessionId, Instant expiresAt, String credentialMode) {}
+    /** Either a session (token...) or, when a second step is required, only the challenge to answer. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record LoggedIn(String token, UUID sessionId, Instant expiresAt, String credentialMode, OtpChallenge challenge) {
+        public static LoggedIn session(String token, UUID sessionId, Instant expiresAt) { return new LoggedIn(token, sessionId, expiresAt, "OPAQUE_BEARER_SESSION", null); }
+
+        public static LoggedIn otpRequired(OtpChallenge challenge) { return new LoggedIn(null, null, null, null, challenge); }
+    }
+
+    /** The two *InSeconds values let the browser count down without trusting its own clock to match the server's. */
+    public record OtpChallenge(UUID challengeId, String purpose, String maskedEmail, Instant expiresAt, Instant resendAvailableAt, long expiresInSeconds, long resendInSeconds, int resendsLeft, int codeLength) {}
+
+    public record OtpStarted(String message, OtpChallenge challenge) {}
+
+    public record ResetGrant(String token, Instant expiresAt) {}
+
+    public record Providers(Google google, Otp otp) {
+        public record Google(boolean enabled, String clientId) {}
+
+        public record Otp(boolean enabled, int codeLength) {}
+    }
 
     public record Message(String message) {}
 

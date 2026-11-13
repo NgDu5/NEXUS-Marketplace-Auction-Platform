@@ -39,9 +39,13 @@ public class SellerApplicationService {
         return createFor(actor.id(), req);
     }
 
-    View createFor(UUID user, SellerApplicationRequest req) {
+    void validate(SellerApplicationRequest req) {
         validator.check(req);
         requireTypeFields(req);
+    }
+
+    View createFor(UUID user, SellerApplicationRequest req) {
+        validate(req);
         if (users.sellerApproved(user)) throw Failure.conflict("ALREADY_SELLER", "Tài khoản người bán đã được duyệt.");
         String hash = Hashing.sha256(String.join("|", req.applicantType(), req.shopName(), String.valueOf(req.legalName()), String.valueOf(req.taxCode()), String.valueOf(req.identityNumber()), req.contactName(),
             req.contactPhone(), req.pickupAddress(), req.payoutBank(), req.payoutAccountName(), req.payoutAccountNumber(), String.valueOf(req.note())));

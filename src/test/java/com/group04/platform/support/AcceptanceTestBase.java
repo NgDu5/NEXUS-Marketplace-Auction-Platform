@@ -28,7 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Shared random-port HTTP harness and per-scenario utilities for full-stack acceptance journeys. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"spring.datasource.url=${TEST_DB_URL}", "server.port=0", "nexus.jobs-enabled=true",
-    "nexus.throttle.register-per-hour=100000", "nexus.throttle.login-per-address=100000", "nexus.throttle.guess-per-hour=100000"})
+    "nexus.throttle.register-per-hour=100000", "nexus.throttle.login-per-address=100000", "nexus.throttle.guess-per-hour=100000", "nexus.throttle.otp-per-address-hour=100000", "nexus.throttle.otp-per-email-hour=100000"})
 @Import(CapturedMail.class)
 public abstract class AcceptanceTestBase {
     public static final String PASSWORD = "NexusDemo!2026";

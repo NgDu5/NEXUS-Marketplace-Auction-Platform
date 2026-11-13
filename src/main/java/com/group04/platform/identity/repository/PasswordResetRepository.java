@@ -1,6 +1,7 @@
 package com.group04.platform.identity.repository;
 
 import com.group04.platform.platform.jdbc.Sql;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -13,9 +14,9 @@ public class PasswordResetRepository {
 
     public PasswordResetRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
-    public void issue(UUID user, String tokenHash, int minutes) {
+    public Instant issue(UUID user, String tokenHash, int minutes) {
         invalidateAll(user);
-        jdbc.update("insert into password_reset_tokens(user_id,token_hash,expires_at) values(?,?,clock_timestamp()+make_interval(mins=>?))", user, tokenHash, minutes);
+        return jdbc.queryForObject("insert into password_reset_tokens(user_id,token_hash,expires_at) values(?,?,clock_timestamp()+make_interval(mins=>?)) returning expires_at", (rs, n) -> Sql.instant(rs, "expires_at"), user, tokenHash, minutes);
     }
 
     public Usable lockUsable(String tokenHash) {
