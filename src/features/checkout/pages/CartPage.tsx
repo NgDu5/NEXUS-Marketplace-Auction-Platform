@@ -24,8 +24,8 @@ export function CartPage() {
   return <>
     <Breadcrumb here="Giỏ hàng" />
     <RecoveryBanner p={p} auto={false} />
-    <h1 className="font-headline-lg text-headline-lg md:font-headline-xl md:text-headline-xl text-on-surface mb-6">Giỏ hàng của bạn <span className="text-primary font-headline-md text-headline-md">({units} hiện vật)</span></h1>
-    <QueryState pending={cart.isPending} error={cart.error} empty={!items.length} emptyText={<span className="flex flex-col items-center gap-3"><span className="font-headline-sm text-headline-sm text-on-surface">Chưa có tác phẩm nào</span><span>Khám phá phiên đấu giá đêm nay hoặc bộ sưu tập mua ngay.</span><Link to="catalog" className="nx-btn h-10">Khám phá danh mục →</Link></span>}>
+    <h1 className="font-headline-lg text-headline-lg md:font-headline-xl md:text-headline-xl text-on-surface mb-6">Giỏ hàng của bạn <span className="text-primary font-headline-md text-headline-md">({units} sản phẩm)</span></h1>
+    <QueryState pending={cart.isPending} error={cart.error} empty={!items.length} emptyText={<span className="flex flex-col items-center gap-3"><span className="font-headline-sm text-headline-sm text-on-surface">Chưa có sản phẩm nào</span><span>Khám phá phiên đấu giá đêm nay hoặc bộ sưu tập mua ngay.</span><Link to="catalog" className="nx-btn h-10">Khám phá danh mục →</Link></span>}>
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 pb-24 xl:pb-0">
         <div className="xl:col-span-8 flex flex-col gap-6">
           <CartSellerGroup items={items} sellerName={sellerName} subtotal={subtotal} />

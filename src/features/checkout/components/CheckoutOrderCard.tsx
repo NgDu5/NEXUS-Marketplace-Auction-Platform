@@ -11,10 +11,11 @@ export function CheckoutOrderCard({ items, sellerName, subtotal, validQuote }: {
             <dl className="m-6 rounded-lg bg-surface-container-lowest p-4 flex flex-col gap-2 font-body-sm text-body-sm">
               <div className="flex justify-between"><dt className="text-on-surface-variant">Tiền hàng nguyên giá</dt><dd className="tabular-nums">{vnd(subtotal)}</dd></div>
               
-              <div className="flex justify-between"><dt className="text-on-surface-variant flex items-center gap-1.5"><Icon name="local_shipping" className="text-[16px]" />Vận chuyển mô phỏng</dt><dd className="tabular-nums">{validQuote ? vnd(validQuote.shippingFee) : 'Chờ báo giá'}</dd></div>
+              <div className="flex justify-between"><dt className="text-on-surface-variant flex items-center gap-1.5"><Icon name="local_shipping" className="text-[16px]" />{validQuote?.mode === 'GHN' ? 'Phí Giao Hàng Nhanh' : validQuote?.mode === 'SIMULATED' ? 'Vận chuyển mô phỏng' : 'Phí vận chuyển (ước tính)'}</dt><dd className="tabular-nums">{validQuote ? vnd(validQuote.shippingFee) : 'Chờ báo giá'}</dd></div>
+              {validQuote?.mode === 'ESTIMATE' && <p className="font-label-sm text-label-sm text-on-surface-variant" data-testid="fee-estimate-note">Chưa lấy được phí từ Giao Hàng Nhanh nên đang tạm tính. Hãy chọn phường / xã theo danh mục mới trong sổ địa chỉ để có phí chính xác.</p>}
               <div className="flex justify-between items-center rounded-lg bg-surface-container px-4 py-3 mt-2"><dt className="font-label-lg text-label-lg">Tiền trả cho đơn:</dt><dd className="font-headline-md text-headline-md text-primary tabular-nums">{validQuote ? vnd(validQuote.totalAmount) : '—'}</dd></div>
             </dl>
-            {validQuote && <p className="px-6 pb-5 -mt-3 font-body-sm text-body-sm text-on-surface-variant">Điểm lấy hàng (snapshot): {validQuote.pickup.contact_name} · {validQuote.pickup.address_line}</p>}
+            {validQuote && <p className="px-6 pb-5 -mt-3 font-body-sm text-body-sm text-on-surface-variant">Lấy hàng tại: {validQuote.pickup.contact_name} · {validQuote.pickup.address_line}</p>}
           </section>
   );
 }
