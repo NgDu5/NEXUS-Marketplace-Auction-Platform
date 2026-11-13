@@ -29,6 +29,7 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 | code | text | * |  | PK |
 | province_code | text | * |  | FK → admin_provinces.code |
 | name | text | * |  |  |
+| listed | boolean | * | true |  |
 
 - composite constraint admin_wards_uq1: (code, province_code)
 
@@ -100,11 +101,18 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 | published_at | timestamp with time zone | yes |  |  |
 | result_ready_at | timestamp with time zone | yes |  |  |
 | payment_window_seconds | integer | yes |  |  |
+| reserve_price | bigint | yes |  |  |
+| buy_now_price | bigint | yes |  |  |
+| estimated_value | bigint | yes |  |  |
+| bought_now | boolean | * | false |  |
+| auto_relist_remaining | integer | * | 0 |  |
+| relist_of | uuid | yes |  | FK → auctions.id |
+| relist_count | integer | * | 0 |  |
 
 - composite constraint auctions_uq1: (product_id, creation_key)
 - partial unique index `auctions_one_open_product` (product_id) WHERE (status = ANY (ARRAY['SCHEDULED'::text, 'ACTIVE'::text]))
+- partial unique index `auctions_one_relist_per_lot` (relist_of) WHERE ((relist_of IS NOT NULL) AND (status <> 'CANCELLED'::text))
 - check `auctions_request_hash_check`: CHECK ((request_hash ~ '^[0-9a-f]{64}$'::text))
-- check `auctions_status_check`: CHECK ((status = ANY (ARRAY['DRAFT'::text, 'SCHEDULED'::text, 'ACTIVE'::text, 'WON'::text, 'NO_BIDS'::text, 'CANCELLED'::text, 'PAYMENT_EXPIRED'::text])))
 - check `auctions_starting_price_check`: CHECK ((starting_price > 0))
 - check `auctions_bid_increment_check`: CHECK ((bid_increment > 0))
 - check `auctions_condition_snapshot_check`: CHECK ((condition_snapshot = ANY (ARRAY['NEW'::text, 'USED'::text])))
@@ -115,6 +123,10 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 - check `auctions_check`: CHECK ((ends_at > starts_at))
 - check `auctions_cancel_check`: CHECK (((status = 'CANCELLED'::text) = ((cancelled_at IS NOT NULL) AND (cancel_reason IS NOT NULL))))
 - check `auctions_deadline_from_result`: CHECK (((result_ready_at IS NULL) OR ((payment_window_seconds IS NOT NULL) AND (payment_window_seconds > 0) AND (winner_payment_due_at = (result_ready_at + ((payment_window_seconds)::double precision * '00:00:01'::interval))))))
+- check `auctions_reserve_check`: CHECK (((reserve_price IS NULL) OR (reserve_price >= starting_price)))
+- check `auctions_buy_now_check`: CHECK (((buy_now_price IS NULL) OR ((buy_now_price > starting_price) AND ((reserve_price IS NULL) OR (buy_now_price >= reserve_price)))))
+- check `auctions_relist_check`: CHECK (((auto_relist_remaining >= 0) AND (relist_count >= 0) AND (relist_count <= 20)))
+- check `auctions_status_check`: CHECK ((status = ANY (ARRAY['DRAFT'::text, 'SCHEDULED'::text, 'ACTIVE'::text, 'WON'::text, 'NO_BIDS'::text, 'RESERVE_NOT_MET'::text, 'CANCELLED'::text, 'PAYMENT_EXPIRED'::text])))
 - trigger `consistency_auctions` → `guard_consistency()`
 - trigger `new_auction_action` → `guard_new_action()`
 - trigger `retain_auctions` → `deny_history_change()`
@@ -146,6 +158,32 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 - check `audit_logs_check`: CHECK ((((actor_kind = 'USER'::text) AND (actor_id IS NOT NULL)) OR ((actor_kind = 'SYSTEM'::text) AND (actor_id IS NULL))))
 - trigger `immutable_audit_logs` → `deny_history_change()`
 
+## `auth_otp_challenges`
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | * |  | PK |
+| purpose | text | * |  |  |
+| email | text | * |  |  |
+| user_id | uuid | yes |  | FK → users.id |
+| code_hash | text | * |  |  |
+| payload | text | yes |  |  |
+| attempts | integer | * | 0 |  |
+| max_attempts | integer | * |  |  |
+| resend_count | integer | * | 0 |  |
+| created_at | timestamp with time zone | * | clock_timestamp() |  |
+| last_sent_at | timestamp with time zone | * | clock_timestamp() |  |
+| expires_at | timestamp with time zone | * |  |  |
+| consumed_at | timestamp with time zone | yes |  |  |
+
+- check `auth_otp_challenges_purpose_check`: CHECK ((purpose = ANY (ARRAY['REGISTER'::text, 'LOGIN'::text, 'RESET'::text])))
+- check `auth_otp_challenges_email_check`: CHECK ((email = lower(btrim(email))))
+- check `auth_otp_challenges_code_hash_check`: CHECK ((code_hash ~ '^[0-9a-f]{64}$'::text))
+- check `auth_otp_challenges_attempts_check`: CHECK ((attempts >= 0))
+- check `auth_otp_challenges_max_attempts_check`: CHECK (((max_attempts >= 1) AND (max_attempts <= 20)))
+- check `auth_otp_challenges_resend_count_check`: CHECK ((resend_count >= 0))
+- check `auth_otp_challenges_check`: CHECK ((expires_at > created_at))
+
 ## `auth_sessions`
 
 | Column | Type | Null | Default | Key |
@@ -158,10 +196,19 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 | expires_at | timestamp with time zone | * |  |  |
 | revoked_at | timestamp with time zone | yes |  |  |
 | version | integer | * | 1 |  |
+| access_token_hash | text | yes |  |  |
+| access_expires_at | timestamp with time zone | yes |  |  |
+| previous_refresh_hash | text | yes |  |  |
+| rotated_at | timestamp with time zone | yes |  |  |
+| refresh_count | integer | * | 0 |  |
 
+- partial unique index `auth_sessions_access_token_uq` (access_token_hash) WHERE (access_token_hash IS NOT NULL)
 - check `auth_sessions_version_check`: CHECK ((version > 0))
 - check `auth_sessions_check`: CHECK (((expires_at > issued_at) AND ((revoked_at IS NULL) OR (revoked_at >= issued_at))))
 - check `auth_sessions_refresh_token_hash_check`: CHECK ((refresh_token_hash ~ '^[0-9a-f]{64}$'::text))
+- check `auth_sessions_access_hash_format`: CHECK (((access_token_hash IS NULL) OR (access_token_hash ~ '^[0-9a-f]{64}$'::text)))
+- check `auth_sessions_previous_hash_format`: CHECK (((previous_refresh_hash IS NULL) OR (previous_refresh_hash ~ '^[0-9a-f]{64}$'::text)))
+- check `auth_sessions_access_pair`: CHECK (((access_token_hash IS NULL) = (access_expires_at IS NULL)))
 - trigger `freeze_auth_sessions` → `freeze_auth_sessions()`
 
 ## `auth_throttle`
@@ -305,9 +352,11 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 | status | text | * |  |  |
 | version | integer | * | 1 |  |
 | created_at | timestamp with time zone | * | clock_timestamp() |  |
+| attribute_schema | jsonb | * | '[]'::jsonb |  |
 
 - check `categories_status_check`: CHECK ((status = ANY (ARRAY['ACTIVE'::text, 'INACTIVE'::text])))
 - check `categories_version_check`: CHECK ((version > 0))
+- check `categories_schema_array`: CHECK ((jsonb_typeof(attribute_schema) = 'array'::text))
 - trigger `retain_categories` → `deny_history_change()`
 
 ## `delivery_addresses`
@@ -493,6 +542,23 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 - trigger `retain_order_cases` → `deny_history_change()`
 - trigger `state_order_cases` → `guard_case_state()`
 
+## `order_evidence`
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | * | gen_random_uuid() | PK |
+| order_id | uuid | * |  | FK → orders.id |
+| kind | text | * |  |  |
+| uploader_id | uuid | * |  | FK → users.id |
+| media_ref | text | * |  |  |
+| note | text | yes |  |  |
+| created_at | timestamp with time zone | * | clock_timestamp() |  |
+
+- check `order_evidence_kind`: CHECK ((kind = ANY (ARRAY['PACKING'::text, 'UNBOXING'::text])))
+- check `order_evidence_ref`: CHECK ((media_ref ~ '^(/api/v1/media/|/assets/|https://)'::text))
+- check `order_evidence_note`: CHECK (((note IS NULL) OR (char_length(note) <= 300)))
+- trigger `immutable_order_evidence` → `deny_history_change()`
+
 ## `order_items`
 
 | Column | Type | Null | Default | Key |
@@ -569,6 +635,7 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 | handoff_due_at | timestamp with time zone | yes |  |  |
 | refunded_at | timestamp with time zone | yes |  |  |
 | platform_fee_bps | integer | * | 0 |  |
+| platform_fee_min | integer | * | 0 |  |
 
 - composite constraint orders_uq2: (buyer_id, checkout_key)
 - check `orders_source_check`: CHECK ((source = ANY (ARRAY['FIXED_PRICE'::text, 'AUCTION'::text])))
@@ -589,6 +656,7 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 - check `orders_delivered_check`: CHECK (((status <> 'DELIVERED'::text) OR ((delivered_at IS NOT NULL) AND (receipt_due_at IS NOT NULL))))
 - check `orders_refunded_check`: CHECK (((status = 'REFUNDED'::text) = (refunded_at IS NOT NULL)))
 - check `orders_platform_fee_bps_check`: CHECK (((platform_fee_bps >= 0) AND (platform_fee_bps <= 3000)))
+- check `orders_platform_fee_min_check`: CHECK (((platform_fee_min >= 0) AND (platform_fee_min <= 1000000)))
 - trigger `consistency_orders` → `guard_consistency()`
 - trigger `freeze_orders` → `freeze_orders()`
 - trigger `invoice_after_completion` → `invoice_after_completion()`
@@ -609,6 +677,27 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 
 - check `password_reset_tokens_token_hash_check`: CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text))
 - check `password_reset_tokens_check`: CHECK ((expires_at > created_at))
+
+## `payable_holds`
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | * | gen_random_uuid() | PK |
+| order_id | uuid | * |  | FK → orders.id |
+| kind | text | * |  |  |
+| reason | text | * |  |  |
+| placed_by | uuid | yes |  | FK → users.id |
+| placed_at | timestamp with time zone | * | clock_timestamp() |  |
+| released_at | timestamp with time zone | yes |  |  |
+| released_by | uuid | yes |  | FK → users.id |
+| release_note | text | yes |  |  |
+
+- partial unique index `payable_holds_one_open_per_kind` (order_id, kind) WHERE (released_at IS NULL)
+- check `payable_holds_kind`: CHECK ((kind = ANY (ARRAY['VIOLATION'::text, 'HIGH_VALUE_REVIEW'::text, 'DAILY_LIMIT_REVIEW'::text])))
+- check `payable_holds_reason`: CHECK (((char_length(reason) >= 5) AND (char_length(reason) <= 500)))
+- check `payable_holds_release`: CHECK ((((released_at IS NULL) AND (released_by IS NULL) AND (release_note IS NULL)) OR ((released_at IS NOT NULL) AND (released_by IS NOT NULL) AND (char_length(COALESCE(release_note, ''::text)) <= 500))))
+- trigger `payable_hold_only_releases` → `guard_payable_hold()`
+- trigger `retain_payable_holds` → `deny_history_change()`
 
 ## `payment_events`
 
@@ -741,6 +830,9 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 | moderated_at | timestamp with time zone | yes |  |  |
 | creation_key | text | yes |  |  |
 | creation_hash | text | yes |  |  |
+| estimated_value | bigint | yes |  |  |
+| estimate_basis | text | yes |  |  |
+| attributes | jsonb | * | '{}'::jsonb |  |
 
 - composite constraint products_uq1: (seller_id, sku_code)
 - partial unique index `products_creation_key` (seller_id, creation_key) WHERE (creation_key IS NOT NULL)
@@ -755,6 +847,9 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 - check `products_moderation_status_check`: CHECK ((moderation_status = ANY (ARRAY['DRAFT'::text, 'PENDING'::text, 'APPROVED'::text, 'REJECTED'::text])))
 - check `products_moderation_shape`: CHECK (((moderation_status = 'DRAFT'::text) OR ((moderation_status = 'PENDING'::text) AND (submitted_at IS NOT NULL)) OR ((moderation_status = 'REJECTED'::text) AND (moderation_reason IS NOT NULL) AND (moderated_at IS NOT NULL)) OR ((moderation_status = 'APPROVED'::text) AND (moderated_at IS NOT NULL))))
 - check `products_creation_pair`: CHECK (((creation_key IS NULL) = (creation_hash IS NULL)))
+- check `products_estimate_range`: CHECK (((estimated_value IS NULL) OR ((estimated_value >= 1000) AND (estimated_value <= 100000000))))
+- check `products_estimate_basis_len`: CHECK (((estimate_basis IS NULL) OR (char_length(estimate_basis) <= 500)))
+- check `products_attributes_object`: CHECK ((jsonb_typeof(attributes) = 'object'::text))
 - trigger `consistency_products` → `guard_consistency()`
 - trigger `freeze_products` → `freeze_products()`
 - trigger `new_product_action` → `guard_new_action()`
@@ -944,9 +1039,9 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 
 - partial unique index `seller_fund_ledger_one_release_per_order` (order_id) WHERE (entry_type = 'ORDER_RELEASE'::text)
 - check `seller_fund_ledger_amount`: CHECK ((amount > 0))
-- check `seller_fund_ledger_type`: CHECK ((entry_type = ANY (ARRAY['ORDER_RELEASE'::text, 'WITHDRAW_HOLD'::text, 'WITHDRAW_SETTLE'::text, 'WITHDRAW_RELEASE'::text])))
 - check `seller_fund_ledger_balances`: CHECK (((available_after >= 0) AND (withdrawing_after >= 0) AND (withdrawn_after >= 0)))
-- check `seller_fund_ledger_subject`: CHECK ((((entry_type = 'ORDER_RELEASE'::text) AND (order_id IS NOT NULL) AND (withdrawal_id IS NULL)) OR ((entry_type <> 'ORDER_RELEASE'::text) AND (withdrawal_id IS NOT NULL))))
+- check `seller_fund_ledger_type`: CHECK ((entry_type = ANY (ARRAY['ORDER_RELEASE'::text, 'WITHDRAW_HOLD'::text, 'WITHDRAW_SETTLE'::text, 'WITHDRAW_RELEASE'::text, 'PACKAGE_PURCHASE'::text])))
+- check `seller_fund_ledger_subject`: CHECK ((((entry_type = 'ORDER_RELEASE'::text) AND (order_id IS NOT NULL) AND (withdrawal_id IS NULL)) OR ((entry_type = ANY (ARRAY['WITHDRAW_HOLD'::text, 'WITHDRAW_SETTLE'::text, 'WITHDRAW_RELEASE'::text])) AND (withdrawal_id IS NOT NULL)) OR ((entry_type = 'PACKAGE_PURCHASE'::text) AND (order_id IS NULL) AND (withdrawal_id IS NULL))))
 - trigger `consistency_seller_fund_ledger` → `guard_seller_funds_consistency()`
 - trigger `immutable_seller_fund_ledger` → `deny_history_change()`
 - trigger `seller_release_guard` → `guard_seller_release()`
@@ -965,6 +1060,24 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 
 - check `seller_funds_nonnegative`: CHECK (((available >= 0) AND (withdrawing >= 0) AND (withdrawn >= 0)))
 - trigger `consistency_seller_funds` → `guard_seller_funds_consistency()`
+
+## `seller_packages`
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | * | gen_random_uuid() | PK |
+| seller_id | uuid | * |  | FK → users.id |
+| package_code | text | * |  |  |
+| started_at | timestamp with time zone | * | clock_timestamp() |  |
+| expires_at | timestamp with time zone | * |  |  |
+| price_amount | bigint | * |  |  |
+| purchase_reference | text | * |  | UNIQUE |
+| created_at | timestamp with time zone | * | clock_timestamp() |  |
+
+- check `seller_packages_code`: CHECK ((package_code = ANY (ARRAY['VIP'::text, 'PRO'::text])))
+- check `seller_packages_price`: CHECK ((price_amount > 0))
+- check `seller_packages_window`: CHECK ((expires_at > started_at))
+- trigger `immutable_seller_packages` → `deny_history_change()`
 
 ## `seller_payables`
 
@@ -1001,6 +1114,26 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 - check `seller_payables_release_check`: CHECK ((((released_at IS NULL) = (released_amount IS NULL)) AND ((released_amount IS NULL) OR (released_amount = GREATEST((net_amount - refund_amount), (0)::bigint)))))
 - trigger `retain_seller_payables` → `deny_history_change()`
 - trigger `state_seller_payables` → `guard_payable()`
+
+## `seller_profiles`
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| seller_id | uuid | * |  | PK, FK → users.id |
+| verification_status | text | * | 'NONE'::text |  |
+| verification_note | text | yes |  |  |
+| requested_at | timestamp with time zone | yes |  |  |
+| verified_at | timestamp with time zone | yes |  |  |
+| verified_by | uuid | yes |  | FK → users.id |
+| enhanced | boolean | * | false |  |
+| level_override | integer | yes |  |  |
+| version | integer | * | 1 |  |
+| created_at | timestamp with time zone | * | clock_timestamp() |  |
+| updated_at | timestamp with time zone | * | clock_timestamp() |  |
+
+- check `seller_profiles_verified`: CHECK (((verification_status = 'VERIFIED'::text) = (verified_at IS NOT NULL)))
+- check `seller_profiles_status`: CHECK ((verification_status = ANY (ARRAY['NONE'::text, 'PENDING'::text, 'VERIFIED'::text, 'REJECTED'::text])))
+- check `seller_profiles_override`: CHECK (((level_override IS NULL) OR ((level_override >= 0) AND (level_override <= 3))))
 
 ## `seller_withdrawals`
 
@@ -1049,6 +1182,7 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 | version | integer | * | 1 |  |
 | created_at | timestamp with time zone | * | clock_timestamp() |  |
 | updated_at | timestamp with time zone | * | clock_timestamp() |  |
+| carrier_status | text | yes |  |  |
 
 - composite constraint shipments_uq2: (provider_mode, carrier_code, request_reference)
 - composite constraint shipments_uq3: (provider_mode, carrier_code, tracking_code)
@@ -1080,13 +1214,32 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 | is_active | boolean | * | true |  |
 | created_at | timestamp with time zone | * | clock_timestamp() |  |
 | updated_at | timestamp with time zone | * | clock_timestamp() |  |
+| province_code | text | yes |  | FK → admin_wards.province_code |
+| ward_code | text | yes |  | FK → admin_wards.code |
+| street_line | text | yes |  |  |
 
 - composite constraint user_addresses_uq1: (id, user_id)
 - partial unique index `user_addresses_one_default` (user_id) WHERE (is_default AND is_active)
 - check `user_addresses_check`: CHECK (((NOT is_default) OR is_active))
 - check `user_addresses_check1`: CHECK (((length(btrim((label)::text)) > 0) AND (length(btrim((contact_name)::text)) > 0) AND (length(btrim((contact_phone)::text)) > 0) AND (length(btrim(address_line)) > 0)))
+- check `user_addresses_geo_complete`: CHECK ((((province_code IS NULL) AND (ward_code IS NULL) AND (street_line IS NULL)) OR ((province_code IS NOT NULL) AND (ward_code IS NOT NULL) AND (length(btrim(street_line)) > 0))))
 - trigger `freeze_address_owner` → `freeze_address_owner()`
 - trigger `retain_user_addresses` → `deny_history_change()`
+
+## `user_identities`
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| provider | text | * |  | PK |
+| subject | text | * |  | PK |
+| user_id | uuid | * |  | FK → users.id |
+| email | text | * |  |  |
+| created_at | timestamp with time zone | * | clock_timestamp() |  |
+
+- composite constraint user_identities_one_per_provider: (provider, user_id)
+- check `user_identities_provider_check`: CHECK ((provider = 'GOOGLE'::text))
+- check `user_identities_subject_check`: CHECK (((length(subject) >= 1) AND (length(subject) <= 255)))
+- check `user_identities_email_check`: CHECK ((email = lower(btrim(email))))
 
 ## `users`
 
@@ -1104,6 +1257,8 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 | updated_at | timestamp with time zone | * | clock_timestamp() |  |
 | role_id | uuid | * |  | FK → roles.id |
 | seller_approved_at | timestamp with time zone | yes |  |  |
+| email_verified_at | timestamp with time zone | yes |  |  |
+| otp_exempt | boolean | * | false |  |
 
 - check `users_status_check`: CHECK ((status = ANY (ARRAY['ACTIVE'::text, 'DISABLED'::text, 'DELETED'::text])))
 - check `users_version_check`: CHECK ((version > 0))
@@ -1111,6 +1266,41 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 - trigger `admin_after_users` → `guard_last_admin()`
 - trigger `consistency_users` → `guard_consistency()`
 - trigger `retain_users` → `deny_history_change()`
+
+## `vnpay_refund_requests`
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| refund_id | uuid | * |  | PK, FK → refunds.id |
+| request_id | text | * |  | UNIQUE |
+| transaction_type | text | * |  |  |
+| txn_ref | text | * |  |  |
+| amount | bigint | * |  |  |
+| original_transaction_no | text | * |  |  |
+| original_transaction_date | text | * |  |  |
+| created_by | text | * |  |  |
+| create_date | text | * |  |  |
+| order_info | text | * |  |  |
+| stage | text | * |  |  |
+| sent_at | timestamp with time zone | yes |  |  |
+| answered_at | timestamp with time zone | yes |  |  |
+| response_id | text | yes |  |  |
+| response_code | text | yes |  |  |
+| response_message | text | yes |  |  |
+| response_transaction_status | text | yes |  |  |
+| response_transaction_type | text | yes |  |  |
+| response_transaction_no | text | yes |  |  |
+| response_order_info | text | yes |  |  |
+| response_pay_date | text | yes |  |  |
+| created_at | timestamp with time zone | * | clock_timestamp() |  |
+
+- check `vnpay_refund_requests_type`: CHECK ((transaction_type = ANY (ARRAY['02'::text, '03'::text])))
+- check `vnpay_refund_requests_amount`: CHECK ((amount > 0))
+- check `vnpay_refund_requests_stage`: CHECK ((stage = ANY (ARRAY['PREPARED'::text, 'SENT'::text, 'ANSWERED'::text, 'UNREADABLE'::text])))
+- check `vnpay_refund_requests_sent`: CHECK (((stage = 'PREPARED'::text) OR (sent_at IS NOT NULL)))
+- check `vnpay_refund_requests_answered`: CHECK (((stage = 'ANSWERED'::text) = ((answered_at IS NOT NULL) AND (response_code IS NOT NULL))))
+- trigger `retain_vnpay_refund_requests` → `deny_history_change()`
+- trigger `vnpay_refund_request_guard` → `guard_vnpay_refund_request()`
 
 ## `wallet_ledger`
 
@@ -1200,4 +1390,4 @@ Generated from the live database by `BE/scripts/gen-schema-docs.py`. Types are P
 
 ## Functions defined by the application schema
 
-`apply_inventory_movement`, `apply_shipment_event`, `assert_auction`, `assert_order`, `assert_product`, `assert_reputation`, `assert_seller_funds`, `assert_wallet`, `deny_history_change`, `freeze_address_owner`, `freeze_auth_sessions`, `freeze_catalog_code`, `freeze_delivery_address_owner`, `freeze_inventory_reservations`, `freeze_orders`, `freeze_payments`, `freeze_products`, `freeze_shipments`, `guard_case_state`, `guard_consistency`, `guard_invoice`, `guard_last_admin`, `guard_new_action`, `guard_notification`, `guard_payable`, `guard_refund_state`, `guard_refund_total`, `guard_reputation_consistency`, `guard_reputation_entry`, `guard_seller_application`, `guard_seller_funds_consistency`, `guard_seller_release`, `guard_slot_release`, `guard_state_change`, `guard_suspension_change`, `guard_wallet_consistency`, `guard_wallet_identity`, `guard_wallet_topup`, `guard_withdrawal_change`, `guard_withdrawal_ledger`, `invoice_after_completion`, `issue_invoice`, `place_bid`, `user_has_permission`
+`apply_inventory_movement`, `apply_shipment_event`, `assert_auction`, `assert_order`, `assert_product`, `assert_reputation`, `assert_seller_funds`, `assert_wallet`, `deny_history_change`, `freeze_address_owner`, `freeze_auth_sessions`, `freeze_catalog_code`, `freeze_delivery_address_owner`, `freeze_inventory_reservations`, `freeze_orders`, `freeze_payments`, `freeze_products`, `freeze_shipments`, `guard_case_state`, `guard_consistency`, `guard_invoice`, `guard_last_admin`, `guard_new_action`, `guard_notification`, `guard_payable`, `guard_payable_hold`, `guard_refund_state`, `guard_refund_total`, `guard_reputation_consistency`, `guard_reputation_entry`, `guard_seller_application`, `guard_seller_funds_consistency`, `guard_seller_release`, `guard_slot_release`, `guard_state_change`, `guard_suspension_change`, `guard_vnpay_refund_request`, `guard_wallet_consistency`, `guard_wallet_identity`, `guard_wallet_topup`, `guard_withdrawal_change`, `guard_withdrawal_ledger`, `invoice_after_completion`, `issue_invoice`, `place_bid`, `user_has_permission`

@@ -1,6 +1,6 @@
 # Danh sách endpoint (`/api/v1`)
 
-Sinh từ OpenAPI của backend đang chạy (131 thao tác) bằng `scripts/gen-api-docs.mjs`; tài liệu tương tác ở `/swagger-ui.html`, JSON ở `/v3/api-docs` (bản chụp: `../docs/api/openapi.json`).
+Sinh từ OpenAPI của backend đang chạy (154 thao tác) bằng `scripts/gen-api-docs.mjs`; tài liệu tương tác ở `/swagger-ui.html`, JSON ở `/v3/api-docs` (bản chụp: `../docs/api/openapi.json`).
 Một tài khoản có đúng một vai trò; quyền cụ thể do service kiểm tra từ RBAC trong DB ở mọi request. Lỗi trả `application/problem+json` với `code` và `requestId`. Tiền là số nguyên VND dạng chuỗi.
 
 ### Báo cáo bán hàng của người bán
@@ -18,11 +18,22 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 | GET | `/api/v1/operations/orders/{id}/events` |  |
 | GET | `/api/v1/orders/{id}/shipment` |  |
 | POST | `/api/v1/demo/shipments/{id}/events` | có |
+| POST | `/api/v1/integrations/carrier/GHN/webhook` |  |
 | POST | `/api/v1/integrations/carrier/{carrier}/events` |  |
 | POST | `/api/v1/operations/orders/{id}/shipment` | có |
 | POST | `/api/v1/operations/shipments/{id}/reconcile` | có |
 | POST | `/api/v1/seller/orders/{id}/prepare` |  |
 | POST | `/api/v1/seller/orders/{id}/shipment` | có |
+
+### Chương trình người bán: cấp tin cậy, gói VIP/Pro, xác minh
+
+| Method | Path | Idempotency-Key |
+| --- | --- | --- |
+| GET | `/api/v1/operations/sellers/{id}/program` |  |
+| GET | `/api/v1/operations/sellers` |  |
+| GET | `/api/v1/seller/program` |  |
+| POST | `/api/v1/operations/sellers/{id}/verification` |  |
+| POST | `/api/v1/seller/program/packages` | có |
 
 ### Danh mục và sản phẩm
 
@@ -52,6 +63,7 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 | GET | `/api/v1/seller/auctions` |  |
 | PATCH | `/api/v1/seller/auctions/{id}` |  |
 | POST | `/api/v1/auctions/{id}/bids` | có |
+| POST | `/api/v1/auctions/{id}/buy-now` | có |
 | POST | `/api/v1/operations/auctions/{id}/suspend` |  |
 | POST | `/api/v1/seller/auctions/{id}/cancel` |  |
 | POST | `/api/v1/seller/auctions/{id}/schedule` |  |
@@ -107,6 +119,18 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 | GET | `/api/v1/admin/payables` |  |
 | GET | `/api/v1/seller/payables` |  |
 
+### Kiểm soát dòng tiền: giữ tiền, duyệt giải ngân, bằng chứng
+
+| Method | Path | Idempotency-Key |
+| --- | --- | --- |
+| GET | `/api/v1/operations/payout-holds` |  |
+| GET | `/api/v1/orders/{id}/evidence` |  |
+| GET | `/api/v1/seller/payout-holds` |  |
+| POST | `/api/v1/operations/orders/{id}/payout-hold` |  |
+| POST | `/api/v1/operations/payout-holds/{id}/release` |  |
+| POST | `/api/v1/orders/{id}/evidence/photos` |  |
+| POST | `/api/v1/orders/{id}/evidence` |  |
+
 ### Phiên đấu giá chung
 
 | Method | Path | Idempotency-Key |
@@ -158,13 +182,20 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 
 | Method | Path | Idempotency-Key |
 | --- | --- | --- |
+| GET | `/api/v1/auth/providers` |  |
 | GET | `/api/v1/auth/sessions` |  |
 | GET | `/api/v1/me` |  |
 | PATCH | `/api/v1/me` |  |
 | POST | `/api/v1/auth/change-password` |  |
+| POST | `/api/v1/auth/forgot-password/verify` |  |
 | POST | `/api/v1/auth/forgot-password` |  |
+| POST | `/api/v1/auth/google` |  |
+| POST | `/api/v1/auth/login/verify` |  |
 | POST | `/api/v1/auth/login` |  |
 | POST | `/api/v1/auth/logout` |  |
+| POST | `/api/v1/auth/otp/resend` |  |
+| POST | `/api/v1/auth/refresh` |  |
+| POST | `/api/v1/auth/register/verify` |  |
 | POST | `/api/v1/auth/register` |  |
 | POST | `/api/v1/auth/reset-password` |  |
 | POST | `/api/v1/auth/sessions/{id}/revoke` |  |
@@ -190,9 +221,9 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 | POST | `/api/v1/operations/orders/{id}/payment-review/resolve` |  |
 | POST | `/api/v1/operations/refunds/{id}/approve` |  |
 | POST | `/api/v1/operations/refunds/{id}/query` |  |
-| POST | `/api/v1/payments/{id}/resume` |  |
 | POST | `/api/v1/operations/refunds/{id}/reconcile` |  |
 | POST | `/api/v1/orders/{id}/payments` | có |
+| POST | `/api/v1/payments/{id}/resume` |  |
 
 ### Thông báo
 

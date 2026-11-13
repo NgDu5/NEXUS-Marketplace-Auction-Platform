@@ -15,6 +15,7 @@ erDiagram
   bids |o--o| auctions : "highest_bid_id,id"
   bids |o--o| auctions : "winning_bid_id,id"
   user_addresses ||--o{ auctions : "pickup_address_id"
+  auctions |o--o{ auctions : "relist_of"
   users |o--o{ audit_logs : "actor_id"
   products |o--o{ audit_logs : "product_id"
   orders |o--o{ audit_logs : "order_id"
@@ -22,6 +23,7 @@ erDiagram
   auctions |o--o{ audit_logs : "auction_id"
   inventory_reservations |o--o{ audit_logs : "reservation_id"
   shipments |o--o{ audit_logs : "shipment_id"
+  users |o--o{ auth_otp_challenges : "user_id"
   users ||--o{ auth_sessions : "user_id"
   reputation_ledger ||--o{ bid_suspension_violations : "penalty_entry_id"
   buyer_bid_suspensions ||--o{ bid_suspension_violations : "suspension_id"
@@ -53,6 +55,8 @@ erDiagram
   users |o--o{ order_cases : "opened_by"
   users |o--o{ order_cases : "assigned_to"
   users |o--o{ order_cases : "decided_by"
+  orders ||--o{ order_evidence : "order_id"
+  users ||--o{ order_evidence : "uploader_id"
   orders ||--o{ order_items : "order_id"
   products ||--o{ order_items : "product_id"
   delivery_addresses |o--o{ orders : "delivery_address_id"
@@ -62,6 +66,9 @@ erDiagram
   user_addresses ||--o{ orders : "pickup_address_id,seller_id"
   users |o--o{ orders : "payment_review_resolved_by"
   users ||--o{ password_reset_tokens : "user_id"
+  orders ||--o{ payable_holds : "order_id"
+  users |o--o{ payable_holds : "placed_by"
+  users |o--o{ payable_holds : "released_by"
   payments ||--o{ payment_events : "payment_id"
   orders ||--o{ payment_events : "order_id"
   orders ||--o{ payment_review_actions : "order_id"
@@ -90,13 +97,19 @@ erDiagram
   users ||--o{ seller_fund_ledger : "seller_id"
   seller_withdrawals |o--o{ seller_fund_ledger : "withdrawal_id"
   users ||--o| seller_funds : "seller_id"
+  users ||--o{ seller_packages : "seller_id"
   orders ||--o| seller_payables : "order_id"
   users ||--o{ seller_payables : "seller_id"
   users |o--o{ seller_payables : "paid_out_by"
+  users |o--o{ seller_profiles : "verified_by"
+  users ||--o| seller_profiles : "seller_id"
   users ||--o{ seller_withdrawals : "seller_id"
   orders ||--o| shipments : "order_id"
   users ||--o{ user_addresses : "user_id"
+  admin_wards |o--o{ user_addresses : "ward_code,province_code"
+  users ||--o{ user_identities : "user_id"
   roles ||--o{ users : "role_id"
+  refunds ||--o| vnpay_refund_requests : "refund_id"
   users |o--o{ wallet_ledger : "actor_id"
   payments |o--o{ wallet_ledger : "payment_id"
   refunds |o--o{ wallet_ledger : "refund_id"
@@ -121,6 +134,7 @@ erDiagram
     text code PK
     text province_code FK
     text name
+    boolean listed
   }
   auction_events {
     uuid id PK
@@ -173,6 +187,13 @@ erDiagram
     timestamp_with_time_zone published_at
     timestamp_with_time_zone result_ready_at
     integer payment_window_seconds
+    bigint reserve_price
+    bigint buy_now_price
+    bigint estimated_value
+    boolean bought_now
+    integer auto_relist_remaining
+    uuid relist_of FK
+    integer relist_count
   }
   audit_logs {
     uuid id PK
@@ -193,6 +214,21 @@ erDiagram
     text details
     timestamp_with_time_zone occurred_at
   }
+  auth_otp_challenges {
+    uuid id PK
+    text purpose
+    text email
+    uuid user_id FK
+    text code_hash
+    text payload
+    integer attempts
+    integer max_attempts
+    integer resend_count
+    timestamp_with_time_zone created_at
+    timestamp_with_time_zone last_sent_at
+    timestamp_with_time_zone expires_at
+    timestamp_with_time_zone consumed_at
+  }
   auth_sessions {
     uuid id PK
     uuid user_id FK
@@ -202,6 +238,11 @@ erDiagram
     timestamp_with_time_zone expires_at
     timestamp_with_time_zone revoked_at
     integer version
+    text access_token_hash
+    timestamp_with_time_zone access_expires_at
+    text previous_refresh_hash
+    timestamp_with_time_zone rotated_at
+    integer refresh_count
   }
   auth_throttle {
     text scope PK
@@ -279,6 +320,7 @@ erDiagram
     text status
     integer version
     timestamp_with_time_zone created_at
+    jsonb attribute_schema
   }
   delivery_addresses {
     uuid id PK
@@ -382,6 +424,15 @@ erDiagram
     timestamp_with_time_zone decided_at
     integer version
   }
+  order_evidence {
+    uuid id PK
+    uuid order_id FK
+    text kind
+    uuid uploader_id FK
+    text media_ref
+    text note
+    timestamp_with_time_zone created_at
+  }
   order_items {
     uuid id PK
     uuid order_id FK
@@ -442,6 +493,7 @@ erDiagram
     timestamp_with_time_zone handoff_due_at
     timestamp_with_time_zone refunded_at
     integer platform_fee_bps
+    integer platform_fee_min
   }
   password_reset_tokens {
     uuid id PK
@@ -450,6 +502,17 @@ erDiagram
     timestamp_with_time_zone created_at
     timestamp_with_time_zone expires_at
     timestamp_with_time_zone used_at
+  }
+  payable_holds {
+    uuid id PK
+    uuid order_id FK
+    text kind
+    text reason
+    uuid placed_by FK
+    timestamp_with_time_zone placed_at
+    timestamp_with_time_zone released_at
+    uuid released_by FK
+    text release_note
   }
   payment_events {
     uuid id PK
@@ -532,6 +595,9 @@ erDiagram
     timestamp_with_time_zone moderated_at
     text creation_key
     text creation_hash
+    bigint estimated_value
+    text estimate_basis
+    jsonb attributes
   }
   provider_references {
     text reference PK
@@ -645,6 +711,16 @@ erDiagram
     integer version
     timestamp_with_time_zone updated_at
   }
+  seller_packages {
+    uuid id PK
+    uuid seller_id FK
+    text package_code
+    timestamp_with_time_zone started_at
+    timestamp_with_time_zone expires_at
+    bigint price_amount
+    text purchase_reference
+    timestamp_with_time_zone created_at
+  }
   seller_payables {
     uuid id PK
     uuid order_id FK
@@ -663,6 +739,19 @@ erDiagram
     bigint refund_amount
     bigint released_amount
     timestamp_with_time_zone released_at
+  }
+  seller_profiles {
+    uuid seller_id PK
+    text verification_status
+    text verification_note
+    timestamp_with_time_zone requested_at
+    timestamp_with_time_zone verified_at
+    uuid verified_by FK
+    boolean enhanced
+    integer level_override
+    integer version
+    timestamp_with_time_zone created_at
+    timestamp_with_time_zone updated_at
   }
   seller_withdrawals {
     uuid id PK
@@ -697,6 +786,7 @@ erDiagram
     integer version
     timestamp_with_time_zone created_at
     timestamp_with_time_zone updated_at
+    text carrier_status
   }
   user_addresses {
     uuid id PK
@@ -709,6 +799,16 @@ erDiagram
     boolean is_active
     timestamp_with_time_zone created_at
     timestamp_with_time_zone updated_at
+    text province_code FK
+    text ward_code FK
+    text street_line
+  }
+  user_identities {
+    text provider PK
+    text subject PK
+    uuid user_id FK
+    text email
+    timestamp_with_time_zone created_at
   }
   users {
     uuid id PK
@@ -723,6 +823,32 @@ erDiagram
     timestamp_with_time_zone updated_at
     uuid role_id FK
     timestamp_with_time_zone seller_approved_at
+    timestamp_with_time_zone email_verified_at
+    boolean otp_exempt
+  }
+  vnpay_refund_requests {
+    uuid refund_id PK
+    text request_id
+    text transaction_type
+    text txn_ref
+    bigint amount
+    text original_transaction_no
+    text original_transaction_date
+    text created_by
+    text create_date
+    text order_info
+    text stage
+    timestamp_with_time_zone sent_at
+    timestamp_with_time_zone answered_at
+    text response_id
+    text response_code
+    text response_message
+    text response_transaction_status
+    text response_transaction_type
+    text response_transaction_no
+    text response_order_info
+    text response_pay_date
+    timestamp_with_time_zone created_at
   }
   wallet_ledger {
     uuid id PK
@@ -787,6 +913,7 @@ erDiagram
 | `auctions` | highest_bid_id, id (nullable) | `bids` | bids 0..1 — 0..1 auctions | RESTRICT | yes |
 | `auctions` | winning_bid_id, id (nullable) | `bids` | bids 0..1 — 0..1 auctions | RESTRICT | yes |
 | `auctions` | pickup_address_id | `user_addresses` | user_addresses 1 — 0..* auctions | RESTRICT | yes |
+| `auctions` | relist_of (nullable) | `auctions` | auctions 0..1 — 0..* auctions | RESTRICT | yes |
 | `audit_logs` | actor_id (nullable) | `users` | users 0..1 — 0..* audit_logs | RESTRICT | yes |
 | `audit_logs` | product_id (nullable) | `products` | products 0..1 — 0..* audit_logs | RESTRICT | yes |
 | `audit_logs` | order_id (nullable) | `orders` | orders 0..1 — 0..* audit_logs | RESTRICT | yes |
@@ -794,6 +921,7 @@ erDiagram
 | `audit_logs` | auction_id (nullable) | `auctions` | auctions 0..1 — 0..* audit_logs | RESTRICT | yes |
 | `audit_logs` | reservation_id (nullable) | `inventory_reservations` | inventory_reservations 0..1 — 0..* audit_logs | RESTRICT | yes |
 | `audit_logs` | shipment_id (nullable) | `shipments` | shipments 0..1 — 0..* audit_logs | RESTRICT | yes |
+| `auth_otp_challenges` | user_id (nullable) | `users` | users 0..1 — 0..* auth_otp_challenges | RESTRICT | yes |
 | `auth_sessions` | user_id | `users` | users 1 — 0..* auth_sessions | RESTRICT | yes |
 | `bid_suspension_violations` | penalty_entry_id | `reputation_ledger` | reputation_ledger 1 — 0..* bid_suspension_violations | RESTRICT | no |
 | `bid_suspension_violations` | suspension_id | `buyer_bid_suspensions` | buyer_bid_suspensions 1 — 0..* bid_suspension_violations | RESTRICT | no |
@@ -825,6 +953,8 @@ erDiagram
 | `order_cases` | opened_by (nullable) | `users` | users 0..1 — 0..* order_cases | RESTRICT | yes |
 | `order_cases` | assigned_to (nullable) | `users` | users 0..1 — 0..* order_cases | RESTRICT | yes |
 | `order_cases` | decided_by (nullable) | `users` | users 0..1 — 0..* order_cases | RESTRICT | yes |
+| `order_evidence` | order_id | `orders` | orders 1 — 0..* order_evidence | RESTRICT | yes |
+| `order_evidence` | uploader_id | `users` | users 1 — 0..* order_evidence | RESTRICT | yes |
 | `order_items` | order_id | `orders` | orders 1 — 0..* order_items | RESTRICT | yes |
 | `order_items` | product_id | `products` | products 1 — 0..* order_items | RESTRICT | yes |
 | `orders` | delivery_address_id (nullable) | `delivery_addresses` | delivery_addresses 0..1 — 0..* orders | RESTRICT | yes |
@@ -834,6 +964,9 @@ erDiagram
 | `orders` | pickup_address_id, seller_id | `user_addresses` | user_addresses 1 — 0..* orders | RESTRICT | yes |
 | `orders` | payment_review_resolved_by (nullable) | `users` | users 0..1 — 0..* orders | RESTRICT | yes |
 | `password_reset_tokens` | user_id | `users` | users 1 — 0..* password_reset_tokens | RESTRICT | yes |
+| `payable_holds` | order_id | `orders` | orders 1 — 0..* payable_holds | RESTRICT | yes |
+| `payable_holds` | placed_by (nullable) | `users` | users 0..1 — 0..* payable_holds | RESTRICT | yes |
+| `payable_holds` | released_by (nullable) | `users` | users 0..1 — 0..* payable_holds | RESTRICT | yes |
 | `payment_events` | payment_id | `payments` | payments 1 — 0..* payment_events | RESTRICT | yes |
 | `payment_events` | order_id | `orders` | orders 1 — 0..* payment_events | RESTRICT | yes |
 | `payment_review_actions` | order_id | `orders` | orders 1 — 0..* payment_review_actions | RESTRICT | yes |
@@ -862,13 +995,19 @@ erDiagram
 | `seller_fund_ledger` | seller_id | `users` | users 1 — 0..* seller_fund_ledger | RESTRICT | yes |
 | `seller_fund_ledger` | withdrawal_id (nullable) | `seller_withdrawals` | seller_withdrawals 0..1 — 0..* seller_fund_ledger | RESTRICT | yes |
 | `seller_funds` | seller_id | `users` | users 1 — 0..1 seller_funds | RESTRICT | yes |
+| `seller_packages` | seller_id | `users` | users 1 — 0..* seller_packages | RESTRICT | yes |
 | `seller_payables` | order_id | `orders` | orders 1 — 0..1 seller_payables | RESTRICT | yes |
 | `seller_payables` | seller_id | `users` | users 1 — 0..* seller_payables | RESTRICT | yes |
 | `seller_payables` | paid_out_by (nullable) | `users` | users 0..1 — 0..* seller_payables | RESTRICT | yes |
+| `seller_profiles` | verified_by (nullable) | `users` | users 0..1 — 0..* seller_profiles | RESTRICT | yes |
+| `seller_profiles` | seller_id | `users` | users 1 — 0..1 seller_profiles | RESTRICT | yes |
 | `seller_withdrawals` | seller_id | `users` | users 1 — 0..* seller_withdrawals | RESTRICT | yes |
 | `shipments` | order_id | `orders` | orders 1 — 0..1 shipments | RESTRICT | yes |
 | `user_addresses` | user_id | `users` | users 1 — 0..* user_addresses | RESTRICT | yes |
+| `user_addresses` | ward_code, province_code (nullable) | `admin_wards` | admin_wards 0..1 — 0..* user_addresses | NO ACTION | no |
+| `user_identities` | user_id | `users` | users 1 — 0..* user_identities | RESTRICT | yes |
 | `users` | role_id | `roles` | roles 1 — 0..* users | RESTRICT | yes |
+| `vnpay_refund_requests` | refund_id | `refunds` | refunds 1 — 0..1 vnpay_refund_requests | RESTRICT | yes |
 | `wallet_ledger` | actor_id (nullable) | `users` | users 0..1 — 0..* wallet_ledger | RESTRICT | yes |
 | `wallet_ledger` | payment_id (nullable) | `payments` | payments 0..1 — 0..* wallet_ledger | RESTRICT | yes |
 | `wallet_ledger` | refund_id (nullable) | `refunds` | refunds 0..1 — 0..* wallet_ledger | RESTRICT | yes |

@@ -25,10 +25,12 @@ Read from `role_permissions` of the running database. One account = one role. `S
 | `INVOICE.VIEW` | x | S | x | x |
 | `MEDIA.UPLOAD` |  | S |  | x |
 | `ORDER.CANCEL` | x |  | x | x |
+| `ORDER.EVIDENCE` | x | x |  |  |
 | `ORDER.LIST` | x | S | x | x |
 | `ORDER.PREPARE` |  | S |  | x |
 | `ORDER.VIEW` | x | S | x | x |
 | `ORDER.VIEW_ALL` |  |  |  | x |
+| `PAYABLE.HOLD` |  |  | x | x |
 | `PAYABLE.VIEW` |  | S |  |  |
 | `PAYMENT.REVIEW` |  |  | x | x |
 | `PAYMENT.START` | x |  |  |  |
@@ -50,6 +52,10 @@ Read from `role_permissions` of the running database. One account = one role. `S
 | `ROLE.LIST` |  |  | x | x |
 | `ROLE.UPDATE` |  |  |  | x |
 | `ROLE.VIEW` |  |  | x | x |
+| `SELLER.PACKAGE.BUY` |  | x |  |  |
+| `SELLER.PROGRAM.VIEW` |  | x |  |  |
+| `SELLER.VERIFY` |  |  | x | x |
+| `SELLER.VERIFY.REQUEST` |  | x |  |  |
 | `SELLER_APPLICATION.REVIEW` |  |  | x | x |
 | `SELLER_APPLICATION.SUBMIT` |  | x |  |  |
 | `SHIPPING.CREATE_SHIPMENT` |  | S | x | x |
