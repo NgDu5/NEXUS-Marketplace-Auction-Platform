@@ -16,8 +16,11 @@ export function nextCarrierEvents(ship: Pick<Shipment, 'request_status' | 'deliv
   return [];
 }
 
+/** Oldest payment first inside each stage, so a card keeps its place and only moves between the two sections when its stage changes. */
+const byPaidAt = (a: OrderSummary, b: OrderSummary) => (a.paid_at ?? a.created_at).localeCompare(b.paid_at ?? b.created_at) || a.id.localeCompare(b.id);
+
 export function fulfillmentQueues(orders: readonly OrderSummary[]) {
-  const paid = orders.filter((o) => o.status === 'PAID'), preparing = orders.filter((o) => o.status === 'PREPARING'), shipping = orders.filter((o) => o.status === 'IN_DELIVERY');
+  const paid = orders.filter((o) => o.status === 'PAID').sort(byPaidAt), preparing = orders.filter((o) => o.status === 'PREPARING').sort(byPaidAt), shipping = orders.filter((o) => o.status === 'IN_DELIVERY');
   return { paid, preparing, shipping, queue: [...paid, ...preparing], blocked: orders.filter((o) => o.payment_review_status === 'REQUIRED') };
 }
 

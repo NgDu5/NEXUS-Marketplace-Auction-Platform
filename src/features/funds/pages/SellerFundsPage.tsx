@@ -14,7 +14,7 @@ export function SellerFundsPage() {
   const q = useQuery(fundsQuery(can('PAYABLE.VIEW')));
   const o = q.data;
   return <>
-    <SellerHeader crumb="Tiền của người bán" title="Số dư & rút tiền" lead="Tiền hàng sau phí sàn chuyển thành khả dụng khi đơn hoàn tất. Việc rút tiền là mô phỏng." actions={<Link to="seller/reports" className="nx-btn-secondary h-10">Báo cáo bán hàng</Link>} />
+    <SellerHeader crumb="Tiền của người bán" title="Số dư & rút tiền" lead="Tiền hàng sau phí sàn chuyển thành khả dụng khi đơn hoàn tất." actions={<Link to="seller/reports" className="nx-btn-secondary h-10">Báo cáo bán hàng</Link>} />
     <QueryState pending={q.isPending} error={q.error}>{o && <div className="flex flex-col gap-6">
       <BalancesGrid funds={o.funds} />
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">

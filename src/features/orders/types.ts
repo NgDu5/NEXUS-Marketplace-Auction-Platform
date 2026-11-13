@@ -27,7 +27,7 @@ export interface PaymentAttempt {
 export interface Shipment {
   id: string; order_id: string; carrier_code: string; provider_mode: string; request_reference: string; request_hash: string; tracking_code: string | null;
   request_status: ShipmentRequestStatus; delivery_status: DeliveryStatus; carrier_event_at: string | null; last_synced_at: string | null; handed_over_at: string | null; delivered_at: string | null;
-  version: number; created_at: string; updated_at: string;
+  version: number; created_at: string; updated_at: string; carrier_status?: string | null;
 }
 
 export interface Invoice {

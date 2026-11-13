@@ -28,10 +28,19 @@ const mount = () => render(<QueryClientProvider client={new QueryClient()}><With
 const type = (value: string) => fireEvent.change(screen.getByLabelText(/Số tiền rút/), { target: { value } });
 
 describe('seller funds', () => {
-  it('shows the five balances', () => {
+  it('hides the five balances like a banking app until the eye is pressed, and remembers the choice', () => {
+    window.localStorage.removeItem('nexus.balance_hidden');
     render(<BalancesGrid funds={funds} />);
+    for (const k of ['available', 'pending', 'held', 'withdrawing', 'withdrawn']) expect(screen.getByTestId('balance-' + k)).toHaveTextContent('••••••');
+    fireEvent.click(screen.getByTestId('balance-toggle'));
     for (const [k, v] of Object.entries({ available: '500.000', pending: '114.000', held: '228.000', withdrawing: '20.000', withdrawn: '70.000' })) expect(screen.getByTestId('balance-' + k)).toHaveTextContent(v);
+    expect(window.localStorage.getItem('nexus.balance_hidden')).toBe('false');
+    fireEvent.click(screen.getByTestId('balance-toggle'));
+    expect(window.localStorage.getItem('nexus.balance_hidden')).toBe('true');
+    expect(screen.getByTestId('balance-available')).toHaveTextContent('••••••');
   });
+
+
 
   it('refuses amounts below the minimum, above the maximum and above the available balance', () => {
     expect(amountProblem('', '500000')).toBeNull();
@@ -55,11 +64,11 @@ describe('seller funds', () => {
     type('100000');
     const submit = screen.getByRole('button', { name: /Gửi yêu cầu rút/ });
     expect(submit).toBeDisabled();
-    fireEvent.click(screen.getByLabelText(/Tôi hiểu đây là mô phỏng/));
+    fireEvent.click(screen.getByLabelText(/Tôi xác nhận gửi yêu cầu rút/));
     expect(submit).toBeEnabled();
     fireEvent.click(submit);
     fireEvent.click(submit);
-    await waitFor(() => expect(screen.getByTestId('withdraw-result')).toHaveTextContent('đã xác nhận'));
+    await waitFor(() => expect(screen.getByTestId('withdraw-result')).toHaveTextContent('đã hoàn tất'));
     const posts = calls.filter((c) => c.init.method === 'POST');
     expect(posts).toHaveLength(1);
     expect(posts[0].url).toContain('/seller/withdrawals');
@@ -71,7 +80,7 @@ describe('seller funds', () => {
     mount();
     answer = () => Promise.reject(new TypeError('network'));
     type('100000');
-    fireEvent.click(screen.getByLabelText(/Tôi hiểu đây là mô phỏng/));
+    fireEvent.click(screen.getByLabelText(/Tôi xác nhận gửi yêu cầu rút/));
     fireEvent.click(screen.getByRole('button', { name: /Gửi yêu cầu rút/ }));
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
     answer = () => json(withdrawal('SUCCEEDED'));
@@ -86,7 +95,7 @@ describe('seller funds', () => {
     answer = () => json(withdrawal('UNKNOWN'));
     mount();
     type('100000');
-    fireEvent.click(screen.getByLabelText(/Tôi hiểu đây là mô phỏng/));
+    fireEvent.click(screen.getByLabelText(/Tôi xác nhận gửi yêu cầu rút/));
     fireEvent.click(screen.getByRole('button', { name: /Gửi yêu cầu rút/ }));
     await waitFor(() => expect(screen.getByTestId('withdraw-result')).toHaveTextContent('tiền đang được giữ'));
     expect(['PROCESSING', 'UNKNOWN', 'SUCCEEDED', 'FAILED'].map((s) => isOpenWithdrawal({ status: s as Withdrawal['status'] }))).toEqual([true, true, false, false]);
