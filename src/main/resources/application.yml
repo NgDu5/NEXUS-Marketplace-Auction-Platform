@@ -39,6 +39,8 @@ nexus:
       from: ${NEXUS_SMTP_FROM:}
       security: ${NEXUS_SMTP_SECURITY:starttls}
   auth:
+    # Access token life in minutes; the refresh token is single use and is replaced at every refresh (it lives as long as the 8 hour session).
+    access-token-minutes: ${NEXUS_AUTH_ACCESS_TOKEN_MINUTES:15}
     otp:
       # false = sign-up and sign-in with the password alone (automated tests, throw-away demos); password recovery always uses an e-mailed code.
       enabled: ${NEXUS_AUTH_OTP_ENABLED:true}

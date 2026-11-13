@@ -17,4 +17,6 @@ public final class OtpRequests {
     public record GoogleCredential(@Required String credential) {
         public GoogleCredential { credential = strip(credential); }
     }
+
+    public record Refresh(String refreshToken) {}
 }

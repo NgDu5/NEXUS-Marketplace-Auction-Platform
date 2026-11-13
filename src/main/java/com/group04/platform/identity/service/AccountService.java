@@ -72,7 +72,9 @@ public class AccountService {
         return new Registered(null, "Chúng tôi đã gửi mã xác minh 6 số tới " + challenge.maskedEmail() + ". Nhập mã để hoàn tất đăng ký.", challenge);
     }
 
-    @Transactional
+    /** Swaps a single-use refresh token for a new access and refresh pair; a replayed token revokes the session. Not transactional here: {@link SessionIssuer#refresh} owns the transaction so the revocation survives the error. */
+    public LoggedIn refresh(String refreshToken) { return issuer.refresh(refreshToken); }
+
     public LoggedIn verifyRegistration(OtpRequests.Verify req) {
         validator.check(req);
         var verified = otp.verify(req.challengeId(), OtpPurpose.REGISTER, req.code());
