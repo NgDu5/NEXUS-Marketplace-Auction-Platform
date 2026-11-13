@@ -5,7 +5,7 @@ import { backTo, goodsAmount, latestPayment, unresolvedPayments } from '../model
 
 export function useOrderView(id: string) {
   const { me, can, workspace } = useSession();
-  const order = useQuery(orderQuery(id, 2500));
+  const order = useQuery(orderQuery(id, 10000));
   const o = order.data;
   const buyer = !!o && me?.id === o.buyer_id;
   const seller = !!o && me?.id === o.seller_id;
