@@ -45,8 +45,16 @@ public class UserRepository {
         if (rows.isEmpty()) throw Failure.missing();
         return rows.getFirst();
     }
+    /** Approving the seller application is the one staff check: the seller's programme profile is verified at the same moment (no second request). */
     public int approveSeller(UUID user) {
-        return jdbc.update("update users set seller_approved_at=coalesce(seller_approved_at,clock_timestamp()),version=version+1 where id=? and role_id=(select id from roles where code='SELLER')", user);
+        int changed = jdbc.update("update users set seller_approved_at=coalesce(seller_approved_at,clock_timestamp()),version=version+1 where id=? and role_id=(select id from roles where code='SELLER')", user);
+        if (changed > 0) {
+            jdbc.update("""
+                insert into seller_profiles(seller_id,verification_status,verified_at) values(?,'VERIFIED',clock_timestamp())
+                on conflict (seller_id) do update set verification_status='VERIFIED',verified_at=coalesce(seller_profiles.verified_at,clock_timestamp()),verification_note=null,
+                  version=seller_profiles.version+1,updated_at=clock_timestamp() where seller_profiles.verification_status<>'VERIFIED'""", user);
+        }
+        return changed;
     }
 
     public boolean sellerApproved(UUID user) { return Boolean.TRUE.equals(jdbc.queryForObject("select seller_approved_at is not null from users where id=?", Boolean.class, user)); }
