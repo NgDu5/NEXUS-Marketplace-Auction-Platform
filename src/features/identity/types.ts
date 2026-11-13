@@ -16,7 +16,7 @@ export interface OtpChallenge {
 }
 
 /** Either a session, or (when the e-mail code step is on) only the challenge to answer. */
-export interface LoginResult { token?: string; sessionId?: string; expiresAt?: string; credentialMode?: string; challenge?: OtpChallenge }
+export interface LoginResult { token?: string; refreshToken?: string; accessExpiresAt?: string; sessionId?: string; expiresAt?: string; credentialMode?: string; challenge?: OtpChallenge }
 
 export interface RegisterResult { id?: string; message: string; challenge?: OtpChallenge }
 export interface ForgotResult { message: string; challenge: OtpChallenge }
