@@ -2,6 +2,7 @@ package com.group04.platform.catalog.dto;
 
 import static com.group04.platform.platform.validation.Text.strip;
 
+import com.group04.platform.platform.validation.Attributes;
 import com.group04.platform.platform.validation.Messages;
 import com.group04.platform.platform.validation.Required;
 import com.group04.platform.platform.validation.VndAmount;
@@ -20,12 +21,14 @@ public record UpdateProductRequest(
     @NotNull(message = Messages.WHOLE_NUMBER) Integer version,
     @Pattern(regexp = "FIXED_PRICE|AUCTION", message = "Hình thức bán chỉ là FIXED_PRICE hoặc AUCTION.") String saleMode,
     @VndAmount String estimatedValue,
-    @Size(max = 500, message = "Căn cứ giá trị ước tính tối đa 500 ký tự.") String estimateBasis) {
+    @Size(max = 500, message = "Căn cứ giá trị ước tính tối đa 500 ký tự.") String estimateBasis,
+    @Size(max = 20, message = "Tối đa 20 thuộc tính sản phẩm.") java.util.Map<String, String> attributes) {
 
     public UpdateProductRequest {
         condition = condition == null || condition.isBlank() ? null : strip(condition); status = strip(status); image = strip(image); categoryId = strip(categoryId);
         title = strip(title); description = strip(description); price = price == null || price.isBlank() ? null : strip(price);
         estimatedValue = estimatedValue == null || estimatedValue.isBlank() ? null : strip(estimatedValue); estimateBasis = estimateBasis == null || estimateBasis.isBlank() ? null : strip(estimateBasis);
         saleMode = saleMode == null || saleMode.isBlank() ? null : saleMode.strip();
+        attributes = Attributes.clean(attributes);
     }
 }

@@ -2,6 +2,7 @@ package com.group04.platform.catalog.dto;
 
 import static com.group04.platform.platform.validation.Text.strip;
 
+import com.group04.platform.platform.validation.Attributes;
 import com.group04.platform.platform.validation.Messages;
 import com.group04.platform.platform.validation.Required;
 import com.group04.platform.platform.validation.VndAmount;
@@ -21,13 +22,15 @@ public record CreateProductRequest(
     @Pattern(regexp = "FIXED_PRICE|AUCTION", message = "Hình thức bán chỉ là FIXED_PRICE hoặc AUCTION.") String saleMode,
     @Min(value = 0, message = "Số lượng nhập ban đầu từ 0 đến 100.000.") @Max(value = 100000, message = "Số lượng nhập ban đầu từ 0 đến 100.000.") Integer initialQuantity,
     @VndAmount String estimatedValue,
-    @Size(max = 500, message = "Căn cứ giá trị ước tính tối đa 500 ký tự.") String estimateBasis) {
+    @Size(max = 500, message = "Căn cứ giá trị ước tính tối đa 500 ký tự.") String estimateBasis,
+    @Size(max = 20, message = "Tối đa 20 thuộc tính sản phẩm.") java.util.Map<String, String> attributes) {
 
     public CreateProductRequest {
         condition = condition == null || condition.isBlank() ? "NEW" : strip(condition); status = strip(status); image = strip(image); categoryId = strip(categoryId);
         title = strip(title); description = strip(description); price = price == null || price.isBlank() ? null : strip(price);
         estimatedValue = estimatedValue == null || estimatedValue.isBlank() ? null : strip(estimatedValue); estimateBasis = estimateBasis == null || estimateBasis.isBlank() ? null : strip(estimateBasis);
         saleMode = saleMode == null || saleMode.isBlank() ? "FIXED_PRICE" : saleMode.strip();
+        attributes = Attributes.clean(attributes);
         initialQuantity = initialQuantity == null ? 0 : initialQuantity;
     }
 }
