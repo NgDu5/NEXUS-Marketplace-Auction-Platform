@@ -22,7 +22,7 @@ export function GoogleSignInButton({ onCredential, disabled }: Props) {
     loadGoogleIdentity().then((id) => {
       if (cancelled) return;
       id.initialize({ client_id: googleClientId, ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true, callback: (r) => { if (r.credential) latest.current(r.credential); } });
-      id.renderButton(parent, { type: 'standard', theme: 'filled_black', size: 'large', text: 'continue_with', shape: 'rectangular', logo_alignment: 'left', locale: 'vi', width: Math.min(400, parent.clientWidth || 320) });
+      id.renderButton(parent, { type: 'standard', theme: 'filled_black', size: 'medium', text: 'continue_with', shape: 'rectangular', logo_alignment: 'left', locale: 'vi', width: Math.min(360, parent.clientWidth || 320) });
     }).catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
   }, [googleClientId]);
