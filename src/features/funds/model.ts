@@ -8,7 +8,7 @@ export const BALANCE_HELP = {
   held: 'Bị giữ vì có khiếu nại, hoàn tiền hoặc đối soát thanh toán đang mở.',
   available: 'Có thể rút ngay.',
   withdrawing: 'Đã đặt giữ cho yêu cầu rút chưa có kết quả cuối.',
-  withdrawn: 'Đã rút thành công qua PayoutSimulator.',
+  withdrawn: 'Đã rút thành công.',
 } as const;
 
 export const LEDGER_LABEL: Record<LedgerEntryType, string> = {
@@ -16,11 +16,11 @@ export const LEDGER_LABEL: Record<LedgerEntryType, string> = {
 };
 
 export const WITHDRAWAL_LABEL: Record<WithdrawalStatus, string> = {
-  PROCESSING: 'Đang xử lý', SUCCEEDED: 'Thành công (mô phỏng)', FAILED: 'Thất bại — đã hoàn lại số dư', UNKNOWN: 'Chưa rõ kết quả — tiền vẫn đang giữ',
+  PROCESSING: 'Đang xử lý', SUCCEEDED: 'Thành công', FAILED: 'Thất bại — đã hoàn lại số dư', UNKNOWN: 'Chưa rõ kết quả — tiền vẫn đang giữ',
 };
 export const WITHDRAWAL_HINT: Partial<Record<WithdrawalStatus, string>> = {
-  PROCESSING: 'Yêu cầu đang được gửi tới PayoutSimulator.',
-  UNKNOWN: 'Chưa có xác nhận từ PayoutSimulator. Số tiền vẫn được giữ và yêu cầu sẽ không bị gửi lại; không cần tạo yêu cầu mới.',
+  PROCESSING: 'Yêu cầu đang được xử lý.',
+  UNKNOWN: 'Chưa có xác nhận từ đối tác chi trả. Số tiền vẫn được giữ và yêu cầu sẽ không bị gửi lại; không cần tạo yêu cầu mới.',
   FAILED: 'Số tiền đã được hoàn lại vào số dư khả dụng một lần duy nhất.',
 };
 /** Keeps processing and unknown withdrawals open until the payout outcome is final. */
