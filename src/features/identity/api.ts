@@ -14,10 +14,10 @@ export const identityKeys = {
 const isProfile = (v: unknown): v is Profile => isRecord(v) && typeof v.id === 'string' && ROLE_CODES.includes(v.role as Role_) && isStringArray(v.permissions);
 
 export const meQuery = (enabled: boolean) => queryOptions({
-  queryKey: identityKeys.me, queryFn: async () => expectShape(await api<unknown>('/me'), isProfile, 'hồ sơ tài khoản'), enabled, refetchInterval: 15000, retry: false,
+  queryKey: identityKeys.me, queryFn: async () => expectShape(await api<unknown>('/me'), isProfile, 'hồ sơ tài khoản'), enabled, refetchInterval: 30000, retry: false,
 });
 
-export const sessionsQuery = () => queryOptions({ queryKey: identityKeys.sessions, queryFn: () => api<AuthSession[]>('/auth/sessions'), refetchInterval: 15000 });
+export const sessionsQuery = () => queryOptions({ queryKey: identityKeys.sessions, queryFn: () => api<AuthSession[]>('/auth/sessions'), refetchInterval: 30000 });
 
 export const login = (email: string, password: string) => command<LoginResult>('/auth/login', { email, password });
 
