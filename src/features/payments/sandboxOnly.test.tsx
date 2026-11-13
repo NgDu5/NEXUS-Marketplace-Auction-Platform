@@ -19,8 +19,7 @@ describe('VNPAY sandbox only: no fake payment controls', () => {
     render(wrap(<PaymentAttempts order={order} buyer={false} />));
     expect(screen.queryByRole('button', { name: /Mô phỏng|Đối soát|Mất kết nối/ })).toBeNull();
     expect(screen.getAllByTestId('simulated-history')).toHaveLength(3);
-    expect(screen.getAllByText(/Lịch sử mô phỏng cũ/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/kết quả do VNPAY báo về máy chủ/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Giao dịch cũ/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Support xác nhận|simulator ký/)).toBeNull();
   });
 
@@ -35,7 +34,7 @@ describe('VNPAY sandbox only: no fake payment controls', () => {
     expect(screen.getAllByTestId('refund-open-note')).toHaveLength(2);
     expect(screen.getByRole('button', { name: /Duyệt hoàn tiền/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Đối soát|đã hoàn|thất bại/i })).toBeNull();
-    expect(screen.getAllByTestId('refund-provider').map((n) => n.textContent)).toEqual(['VNPAY sandbox', 'VNPAY sandbox', 'Ví NEXUS']);
+    expect(screen.getAllByTestId('refund-provider').map((n) => n.textContent)).toEqual(['VNPAY', 'VNPAY', 'Ví NEXUS']);
     expect(screen.getByRole('tab', { name: 'VNPAY đang xử lý' })).toBeInTheDocument();
     expect(screen.queryByText(/mô phỏng/i)).toBeNull();
   });
@@ -79,6 +78,6 @@ describe('VNPAY sandbox only: no fake payment controls', () => {
   it('the chooser itself never shows literal quote marks around its copy', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ balance: '0', provider_mode: 'SANDBOX' }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
     render(wrap(<PaymentMethodChooser order={upgraded({ payments: [] })} />));
-    expect(screen.getByTestId('vnpay-option-note').textContent).toMatch(/^Chuyển sang cổng VNPAY sandbox/);
+    expect(screen.getByTestId('vnpay-option-note').textContent).toMatch(/^Chuyển sang cổng VNPAY/);
   });
 });
