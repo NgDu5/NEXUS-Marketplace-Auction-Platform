@@ -15,6 +15,7 @@ Nạp ví, thanh toán và hoàn tiền khoản thu chạy qua VNPAY sandbox; v�
 | [docs/auction-rules.md](docs/auction-rules.md) | Event đấu giá, anti-sniping, hạn thanh toán, uy tín Buyer, tiền Seller |
 | [docs/money-flow-and-payments.md](docs/money-flow-and-payments.md) | Ví Buyer, nạp ví, thanh toán đơn, hoàn tiền, cấu hình VNPAY |
 | [docs/accounts-and-roles.md](docs/accounts-and-roles.md) | Mô hình một tài khoản một vai trò, đăng ký, tài khoản mẫu |
+| [docs/auth-otp-google.md](docs/auth-otp-google.md) | Mã OTP qua email, kiểm tra nhập liệu, đăng nhập Google; cấu hình SMTP và `GOOGLE_CLIENT_ID` |
 | [docs/database](docs/database) | Lược đồ: `schema.sql`, `nexus.dbml`, `ERD.md`, `data-dictionary.md`, `permission-matrix.md`, `account-role-mapping.md` |
 | [docs/vnpay-sandbox.md](docs/vnpay-sandbox.md) | Cấu hình VNPAY sandbox và tunnel IPN |
 | [docs/production.md](docs/production.md), [docs/known-limitations.md](docs/known-limitations.md) | Phạm vi triển khai và giới hạn đã biết |
