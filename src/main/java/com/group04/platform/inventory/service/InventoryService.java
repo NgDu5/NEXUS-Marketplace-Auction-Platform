@@ -72,7 +72,23 @@ public class InventoryService {
     public PickupAddress addAddress(AddressRequest req) {
         var actor = access.writing("PRODUCT.CREATE");
         validator.check(req);
-        return addresses.insert(actor.id(), req.label(), req.contactName(), req.contactPhone(), req.address(), addresses.hasNoActive(actor.id()));
+        var geo = geo(req);
+        return addresses.insert(actor.id(), req.label(), req.contactName(), req.contactPhone(), geo.text(), addresses.hasNoActive(actor.id()), geo.province(), geo.ward(), geo.street());
+    }
+
+    /** A pickup point's address: province, ward and street from the same pickers as the buyer's address book (the full text is built here), or the old free text. */
+    private record Geo(String text, String province, String ward, String street) {}
+
+    private Geo geo(AddressRequest req) {
+        if (req.structured()) {
+            String street = req.streetLine();
+            if (street == null || street.length() < 5 || !street.matches(".*[A-Za-zÀ-ỹ].*")) throw Failure.invalid("Số nhà, tên đường cần ít nhất 5 ký tự và có chữ cái.");
+            String[] names = addresses.geoNames(req.provinceCode(), req.wardCode());
+            if (names == null) throw Failure.invalid("Tỉnh/thành và phường/xã không khớp danh mục hành chính.");
+            return new Geo(street + ", " + names[1] + ", " + names[0], req.provinceCode(), req.wardCode(), street);
+        }
+        if (req.address() == null || req.address().isBlank()) throw Failure.invalid("Chọn tỉnh/thành, phường/xã và nhập số nhà, tên đường.");
+        return new Geo(req.address(), null, null, null);
     }
 
     @Transactional
@@ -82,7 +98,8 @@ public class InventoryService {
         boolean active = req.activeFlag();
         if (!active && old.isDefault()) throw Failure.conflict("DEFAULT_ADDRESS", "Hãy chuyển địa chỉ mặc định trước khi ngừng dùng.");
         validator.check(req);
-        addresses.update(id, req.label(), req.contactName(), req.contactPhone(), req.address(), active);
+        var geo = geo(req);
+        addresses.update(id, req.label(), req.contactName(), req.contactPhone(), geo.text(), active, geo.province(), geo.ward(), geo.street());
         return addresses.find(id);
     }
 
@@ -98,7 +115,7 @@ public class InventoryService {
     public void provisionFirstPickup(UUID seller, String shopName, String contactName, String contactPhone, String address) {
         if (!addresses.hasNoActive(seller)) return;
         String label = ("Kho " + shopName);
-        addresses.insert(seller, label.length() > 100 ? label.substring(0, 100) : label, contactName, contactPhone, address, true);
+        addresses.insert(seller, label.length() > 100 ? label.substring(0, 100) : label, contactName, contactPhone, address, true, null, null, null);
     }
 
     public PickupAddress pickup(UUID seller) { return addresses.sharedDefault(seller); }
