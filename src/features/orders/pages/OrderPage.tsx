@@ -1,6 +1,7 @@
 import { useRoute } from '../../../shared/lib/router';
 import { useSession } from '../../identity/hooks/useSession';
 import { OrderCasesPanel } from '../../aftersales/components/OrderCasesPanel';
+import { OrderEvidencePanel } from '../../program/components/OrderEvidencePanel';
 import { PaymentReviewPanel } from '../../payments/components/PaymentReviewPanel';
 import { PaymentAttempts } from '../../payments/components/PaymentAttempts';
 import { ShipmentPanel } from '../../fulfillment/components/ShipmentPanel';
@@ -23,7 +24,7 @@ export function OrderPage({ id }: { id: string }) {
   const { can } = useSession();
   const { order, o, buyer, seller, ops, canTimeline, ship, pay, unresolved, mayCancel, cancelBlocked, goods, back } = view;
   return <QueryState pending={order.isPending} error={order.error}>{o && <div className="flex flex-col gap-6">
-    {query.get('recovered') === '1' && <Notice tone="ok" title="Đã khôi phục kết quả đặt đơn">Yêu cầu đặt đơn trước đó đã được máy chủ ghi nhận. Đây là đơn duy nhất được tạo từ yêu cầu đó.</Notice>}
+    {query.get('recovered') === '1' && <Notice tone="ok" title="Đã khôi phục kết quả đặt đơn">Đơn của bạn đã được ghi nhận trước đó và không bị tạo trùng.</Notice>}
     <OrderHeader o={o} id={id} back={back} buyer={buyer} mayCancel={mayCancel} />
     {o.payment_review_status === 'REQUIRED' && <Notice tone="error" title="Đã ghi nhận vấn đề thanh toán — cần đối soát">{o.payment_review_reason}. Hàng vẫn được giữ, không bàn giao và không tạo lần thu mới. Hệ thống không tự hoàn tiền; Support đối soát ngoài hệ thống.</Notice>}
     <ReceiptPanel o={o} buyer={buyer} seller={seller} mayConfirm={can('ORDER.VIEW')} />
@@ -31,18 +32,15 @@ export function OrderPage({ id }: { id: string }) {
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
       <div className="xl:col-span-7 flex flex-col gap-6">
         <OrderSnapshot o={o} />
-      </div>
-      <div className="xl:col-span-5 flex flex-col gap-6">
-        <SettlementPanel o={o} goods={goods} />
-      </div>
-      <div className="xl:col-span-7 flex flex-col gap-6">
         <AddressPanel o={o} ship={ship} />
       </div>
       <div className="xl:col-span-5 flex flex-col gap-6">
+        <SettlementPanel o={o} goods={goods} />
         <section className="rounded-xl bg-surface-container-low p-6" aria-labelledby="pay-h"><h2 id="pay-h" className="font-headline-sm text-headline-sm flex items-center gap-2 mb-3"><Icon name="credit_card" className="text-primary" />Thông tin thanh toán</h2><PaymentAttempts order={o} buyer={buyer} /></section>
       </div>
     </div>
-    {(seller || ops || ship) && <ShipmentPanel order={o} seller={seller} ops={ops} />}
+    {(ops || (ship && !seller)) && <ShipmentPanel order={o} seller={seller} ops={ops} />}
+    {(buyer || seller || ops) && o.status !== 'AWAITING_PAYMENT' && o.status !== 'CANCELLED' && <OrderEvidencePanel orderId={o.id} status={o.status} buyer={buyer} seller={seller} />}
     {ops && can('PAYMENT.REVIEW') && !buyer && !seller && o.payment_review_status === 'REQUIRED' && <PaymentReviewPanel orderId={o.id} />}
     {(buyer || seller) && <OrderCasesPanel o={o} buyer={buyer} seller={seller} />}
     {(mayCancel || (buyer && o.status === 'AWAITING_PAYMENT')) && <CancelPanel o={o} id={id} buyer={buyer} mayCancel={mayCancel} cancelBlocked={cancelBlocked} unresolved={unresolved} />}

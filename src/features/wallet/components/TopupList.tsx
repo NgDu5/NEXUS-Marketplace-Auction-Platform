@@ -31,7 +31,7 @@ function TopupItem({ t }: { t: Topup }) {
   return <li className="rounded-lg bg-surface-container p-3 flex flex-col gap-1.5" data-topup-status={t.status} data-topup-mode={t.provider_mode}>
     <div className="flex flex-wrap items-center justify-between gap-2"><strong className="tabular-nums">{vnd(t.amount)}</strong><Badge value={t.status} label={topupLabel(t.status, t.provider_mode)} /></div>
     <p className="font-body-sm text-body-sm text-on-surface-variant">{topupHelp(t)}</p>
-    <p className="font-label-sm text-label-sm text-outline">{simulated ? 'Lịch sử mô phỏng cũ' : 'VNPAY sandbox'} • tham chiếu <span className="font-mono">{t.merchant_reference}</span> • {time(t.initiated_at)}{t.expires_at && t.status === 'PENDING' ? ' • cổng mở đến ' + time(t.expires_at) : ''}</p>
+    <p className="font-label-sm text-label-sm text-outline">{simulated ? 'Giao dịch cũ' : 'VNPAY'} • tham chiếu <span className="font-mono">{t.merchant_reference}</span> • {time(t.initiated_at)}{t.expires_at && t.status === 'PENDING' ? ' • cổng mở đến ' + time(t.expires_at) : ''}</p>
     {t.status === 'PENDING' && t.resumable && <button type="button" className="nx-btn h-10 self-start" disabled={busy} onClick={() => void resume()}>{busy ? 'Đang mở cổng…' : 'Tiếp tục ở cổng VNPAY'}</button>}
     <ErrorMessage error={error} />
   </li>;

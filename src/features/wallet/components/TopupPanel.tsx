@@ -31,12 +31,12 @@ export function TopupPanel({ wallet }: { wallet: Wallet }) {
     } catch (err) { setError(err as Error); } finally { setBusy(false); }
   };
   return <form onSubmit={(e) => void submit(e)} className="rounded-xl bg-surface-container-low p-6 flex flex-col gap-4" aria-labelledby="topup-h" data-testid="topup-form">
-    <h2 id="topup-h" className="font-headline-sm text-headline-sm flex items-center gap-2"><Icon name="add_card" className="text-primary" />Nạp ví qua VNPAY sandbox</h2>
+    <h2 id="topup-h" className="font-headline-sm text-headline-sm flex items-center gap-2"><Icon name="add_card" className="text-primary" />Nạp ví qua VNPAY</h2>
     <label className="nx-label">Số tiền nạp (VND)
       <input className="nx-input h-12 tabular-nums" inputMode="numeric" autoComplete="off" value={amount ? new Intl.NumberFormat('vi-VN').format(big(amount)) : ''} onChange={(e) => setAmount(digitsOf(e.target.value))} placeholder={`Từ ${new Intl.NumberFormat('vi-VN').format(min)} đến ${new Intl.NumberFormat('vi-VN').format(max)}`} aria-invalid={invalid} aria-describedby="topup-hint" />
     </label>
     <div className="flex flex-wrap gap-2" role="group" aria-label="Số tiền gợi ý">{QUICK.filter((q) => big(q) >= min && big(q) <= max).map((q) => <button key={q} type="button" onClick={() => setAmount(q)} className={amount === q ? 'nx-btn h-9 px-3' : 'nx-btn-secondary h-9 px-3'}>{vnd(q)}</button>)}</div>
-    <p id="topup-hint" className={`font-body-sm text-body-sm ${invalid ? 'text-error' : 'text-on-surface-variant'}`} role={invalid ? 'alert' : undefined}>{invalid ? `Số tiền nạp phải từ ${vnd(min)} đến ${vnd(max)}.` : 'Số dư ví là số dư thử nghiệm (thẻ thử của VNPAY sandbox, không có tiền thật). Tiền chỉ được cộng vào ví sau khi máy chủ xác minh kết quả từ VNPAY, không dựa vào trang trả về của trình duyệt.'}</p>
+    <p id="topup-hint" className={`font-body-sm text-body-sm ${invalid ? 'text-error' : 'text-on-surface-variant'}`} role={invalid ? 'alert' : undefined}>{invalid ? `Số tiền nạp phải từ ${vnd(min)} đến ${vnd(max)}.` : 'Tiền được cộng vào ví sau khi VNPAY xác nhận giao dịch.'}</p>
     <ErrorMessage error={error} />
     <button type="submit" className="nx-btn h-12" disabled={!amount || invalid || busy || redirecting}>{redirecting ? 'Đang chuyển tới cổng VNPAY…' : busy ? 'Đang tạo yêu cầu nạp…' : 'Nạp ví qua VNPAY'}</button>
     {created && <Notice tone="ok" title="Đã tạo lần nạp">Số dư chưa thay đổi. Mã lần nạp <span className="font-mono">{created.id}</span>; nếu cổng VNPAY còn mở, tiếp tục ở danh sách bên cạnh.</Notice>}

@@ -13,7 +13,10 @@ export function PaymentReturnPage() {
   const [check, setCheck] = useState<ReturnCheck | null>(null);
   const [error, setError] = useState<Error | null>(null);
   useEffect(() => {
-    const qs = window.location.hash.split('?')[1] ?? '';
+    // Read query parameters from both hash (/#/payment-return?vnp_...) and search (/?vnp_...#/payment-return)
+    const hashPart = window.location.hash.includes('?') ? window.location.hash.split('?')[1] : '';
+    const searchPart = window.location.search ? window.location.search.replace(/^\?/, '') : '';
+    const qs = hashPart || searchPart;
     checkReturn(qs).then(setCheck).catch((e: Error) => setError(e));
   }, []);
   const topup = check?.valid && check.flow === 'WALLET_TOPUP';
@@ -23,7 +26,6 @@ export function PaymentReturnPage() {
     {!check && !error && <p role="status" className="text-on-surface-variant">Đang xác minh kết quả…</p>}
     {check && !check.valid && <Notice tone="error" title="Không xác minh được kết quả">Đường dẫn trả về không hợp lệ hoặc đã bị thay đổi, nên hệ thống không dùng nó. Hãy xem lại trạng thái trong ví hoặc đơn hàng của bạn.</Notice>}
     {check?.valid && (topup ? <TopupResult check={check} /> : <OrderResult check={check} />)}
-    <p className="font-body-sm text-body-sm text-on-surface-variant">Cổng VNPAY ở chế độ sandbox: không có tiền thật được chuyển.</p>
   </div>;
 }
 
@@ -46,7 +48,7 @@ function OrderResult({ check }: { check: ReturnCheck }) {
   return <>
     {view === 'WAITING' && <Notice tone="info" title="Cổng thanh toán báo thành công">Đơn sẽ chuyển sang “Đã thanh toán” ngay khi hệ thống nhận thông báo xác nhận từ cổng (thường vài giây).</Notice>}
     {view === 'PAID' && <Notice tone="ok" title="Thanh toán thành công">Đơn đã được ghi nhận thanh toán và đang được xử lý theo vòng đời đơn (xem trạng thái ở hồ sơ đơn).</Notice>}
-    {view === 'REFUNDED' && <Notice tone="info" title="Đơn đã được hoàn tiền">Khoản thanh toán đã được ghi nhận trước đó, sau đó đơn được hoàn tiền. Khoản thu qua VNPAY sandbox được hoàn bằng API hoàn tiền của VNPAY và chỉ được ghi nhận khi VNPAY xác nhận (giao dịch thử, không phải sao kê ngân hàng).</Notice>}
+    {view === 'REFUNDED' && <Notice tone="info" title="Đơn đã được hoàn tiền">Khoản thanh toán đã được ghi nhận trước đó, sau đó đơn được hoàn tiền. Khoản thu qua VNPAY được hoàn qua cổng VNPAY và chỉ được ghi nhận khi VNPAY xác nhận.</Notice>}
     {view === 'CANCELLED_PAID' && <Notice tone="warn" title="Đơn đã hủy sau khi đã thu tiền">Khoản thanh toán đã được ghi nhận nhưng đơn đã bị hủy; khoản hoàn lại được xử lý theo hồ sơ đơn (xem “Đối soát tài chính”).</Notice>}
     {view === 'CANCELLED_UNPAID' && <Notice tone="info" title="Đơn đã hủy, chưa thu tiền">Đơn đã hủy và hệ thống không ghi nhận khoản thanh toán thành công nào cho đơn này.</Notice>}
     {view === 'GATEWAY_CANCELLED' && <Notice tone="warn" title="Bạn đã hủy thanh toán">Giao dịch bị hủy ở cổng. Đơn vẫn được giữ hàng đến hết hạn thanh toán — bạn có thể thanh toán lại.</Notice>}

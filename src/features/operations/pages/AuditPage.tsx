@@ -10,7 +10,7 @@ import { QueryState } from '../../../shared/ui/Feedback';
 import { OpsHeader, Stat } from '../../../shared/ui/OpsHeader';
 
 export function AuditPage() {
-  const audit = useQuery(auditQuery({ refetchInterval: 8000 }));
+  const audit = useQuery(auditQuery({ refetchInterval: 20000 }));
   const [q, setQ] = useState('');
   const [actor, setActor] = useState<ActorFilter>('ALL');
   const [range, setRange] = useState<RangeFilter>('ALL');
@@ -25,7 +25,7 @@ export function AuditPage() {
   const copy = async () => { try { await navigator.clipboard.writeText(selected.id); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard may be blocked; nothing else to do */ } };
   const onRange = (r: RangeFilter) => { setNow(Date.now()); setRange(r); };
   return <>
-    <OpsHeader cols={4} title="Nhật ký kiểm toán bất biến" stats={<><Stat label="Bản ghi" value={all.length} sub="Gần nhất" /><Stat label="Có mô tả" value={withReason} sub="Lý do / chi tiết" /><Stat label="Hệ thống" value={all.filter((a) => a.actor_kind === 'SYSTEM').length} sub="Worker/carrier" /><Stat label="Người dùng" value={all.filter((a) => a.actor_kind === 'USER').length} sub="Thao tác có tác nhân" /></>} />
+    <OpsHeader cols={4} title="Nhật ký kiểm toán" stats={<><Stat label="Bản ghi" value={all.length} sub="Gần nhất" /><Stat label="Có mô tả" value={withReason} sub="Lý do / chi tiết" /><Stat label="Hệ thống" value={all.filter((a) => a.actor_kind === 'SYSTEM').length} sub="Worker/carrier" /><Stat label="Người dùng" value={all.filter((a) => a.actor_kind === 'USER').length} sub="Thao tác có tác nhân" /></>} />
     <AuditFilters q={q} setQ={setQ} actor={actor} setActor={setActor} range={range} onRange={onRange} active={active} />
     <QueryState pending={audit.isPending} error={audit.error} empty={!list.length}>
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">

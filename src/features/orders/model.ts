@@ -16,16 +16,37 @@ export const goodsAmount = (o: Pick<OrderDetail | OrderSummary, 'total_amount' |
 
 export const viewFor = (w: Workspace | null): OrderListView => (w === 'seller' ? 'sell' : w === 'operations' || w === 'admin' ? 'operations' : 'buy');
 
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  AWAITING_PAYMENT: 'Chờ thanh toán',
+  PAID: 'Đang chuẩn bị',
+  PREPARING: 'Đang chuẩn bị',
+  IN_DELIVERY: 'Đang giao',
+  DELIVERED: 'Đã giao',
+  COMPLETED: 'Hoàn tất',
+  CANCELLED: 'Đã hủy',
+  REFUNDED: 'Đã hoàn tiền',
+};
+
+export const orderStatusLabel = (status: OrderStatus): string =>
+  ORDER_STATUS_LABELS[status] ?? status;
+
 export const ORDER_FILTERS: readonly [string, string, readonly OrderStatus[]][] = [
-  ['all', 'Tất cả đơn hàng', []], ['AWAITING_PAYMENT', 'Chờ thanh toán', ['AWAITING_PAYMENT']], ['PROCESSING', 'Đang xử lý / chuẩn bị', ['PAID', 'PREPARING']],
-  ['IN_DELIVERY', 'Đang vận chuyển', ['IN_DELIVERY']], ['DELIVERED', 'Đã giao — chờ xác nhận', ['DELIVERED']], ['COMPLETED', 'Hoàn tất', ['COMPLETED']], ['CANCELLED', 'Đã hủy', ['CANCELLED']], ['REFUNDED', 'Đã hoàn tiền', ['REFUNDED']], ['REVIEW', 'Cần đối soát', []],
+  ['all', 'Tất cả đơn hàng', []],
+  ['AWAITING_PAYMENT', 'Chờ thanh toán', ['AWAITING_PAYMENT']],
+  ['PROCESSING', 'Đang chuẩn bị', ['PAID', 'PREPARING']],
+  ['IN_DELIVERY', 'Đang giao', ['IN_DELIVERY']],
+  ['DELIVERED', 'Đã giao', ['DELIVERED']],
+  ['COMPLETED', 'Hoàn tất', ['COMPLETED']],
+  ['CANCELLED', 'Đã hủy', ['CANCELLED']],
+  ['REFUNDED', 'Đã hoàn tiền', ['REFUNDED']],
+  ['REVIEW', 'Cần đối soát', []],
 ];
 
 export function filterOrders(all: readonly OrderSummary[], filter: string, text: string): OrderSummary[] {
   const statuses = ORDER_FILTERS.find((f) => f[0] === filter)?.[2] ?? [];
-  const needle = text.toLowerCase();
+  const needle = text.trim().toLowerCase();
   return all.filter((o) => (filter === 'REVIEW' ? o.payment_review_status === 'REQUIRED' : !statuses.length || statuses.includes(o.status))
-    && (!text || ((o.order_number ?? '') + ' ' + (o.first_title ?? '') + ' ' + (o.first_sku ?? '')).toLowerCase().includes(needle)));
+    && (!needle || ((o.order_number ?? '') + ' ' + (o.first_title ?? '') + ' ' + (o.first_sku ?? '')).toLowerCase().includes(needle)));
 }
 
 export function orderTotals(all: readonly OrderSummary[]) {
