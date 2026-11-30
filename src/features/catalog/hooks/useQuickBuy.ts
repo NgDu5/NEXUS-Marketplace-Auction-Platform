@@ -10,11 +10,13 @@ export function useQuickBuy() {
   const client = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<Error | null>(null);
-  const run = async (product: Product, toCart: boolean) => {
-    if (!me) { go('login?next=' + encodeURIComponent('products/' + product.id)); return; }
-    setBusy(product.id + (toCart ? ':buy' : ':cart')); setError(null);
-    try { await addToCart(client, product.id, 1); await client.invalidateQueries({ queryKey: checkoutKeys.cart }); if (toCart) go('cart'); }
-    catch (e) { setError(e as Error); }
+  /** {@code toCheckout} buys one unit now, without touching the cart; otherwise saves one unit in the cart. Resolves true when that happened. */
+  const run = async (product: Product, toCart: boolean): Promise<boolean> => {
+    if (!me) { go('login?next=' + encodeURIComponent('products/' + product.id)); return false; }
+    if (toCart) { go(`checkout?product=${product.id}&qty=1`); return true; }
+    setBusy(product.id + ':cart'); setError(null);
+    try { await addToCart(client, product.id, 1); await client.invalidateQueries({ queryKey: checkoutKeys.cart }); return true; }
+    catch (e) { setError(e as Error); return false; }
     finally { setBusy(null); }
   };
   const allowed = (product: Product) => !me || (can('CART.MANAGE') && me.id !== product.seller_id);
