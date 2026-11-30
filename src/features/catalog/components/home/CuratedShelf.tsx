@@ -1,7 +1,9 @@
+import type { CSSProperties } from 'react';
 import type { QuickBuy } from '../../hooks/useQuickBuy';
 import type { Category, Product } from '../../types';
 import { ProductCard, QuickBuyError } from '../ProductCard';
 import { ProductGrid } from '../ProductGrid';
+import { useScrollReveal } from '../../../../shared/hooks/useScrollReveal';
 import { Icon } from '../../../../shared/ui/Icon';
 import { Link } from '../../../../shared/ui/Link';
 
@@ -24,23 +26,43 @@ export function CuratedShelf({
   error: Error | null;
   quick: QuickBuy;
 }) {
+  const { ref, shown } = useScrollReveal<HTMLElement>();
+
   return (
-    <section className="w-full py-20 px-4 sm:px-6 relative z-10" id="curated-shelf">
+    <section
+      ref={ref}
+      data-shown={shown}
+      className="nx-reveal w-full pb-20 pt-14 sm:pt-16 px-4 sm:px-6 relative z-10"
+      style={{ '--reveal-delay': '120ms' } as CSSProperties}
+      id="curated-shelf"
+    >
       <div className="max-w-[1240px] mx-auto">
-        {/* Header & Category Filter Tabs */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 pb-6 border-b border-white/10">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-medium tracking-[0.2em] text-[#c3a47b] uppercase mb-3">
-              Curated Gallery • Mua Ngay
+        <div className="mb-10 rounded-[24px] border border-white/10 bg-white/[0.03] p-5 sm:p-8">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <p className="flex items-center gap-3 text-xs font-semibold text-[#c3a47b]">
+                <span className="h-px w-8 bg-[#c3a47b]/60" aria-hidden="true" />
+                Mua ngay với giá niêm yết
+              </p>
+              <h2 className="mt-2 font-serif text-3xl sm:text-4xl lg:text-5xl font-bold italic text-[#D4B483] tracking-[-0.015em] leading-[1.14]">
+                Bộ sưu tập
+              </h2>
+              <p className="mt-2 max-w-xl text-sm font-light leading-relaxed text-white/60">
+                Chọn một danh mục để xem hiện vật các cửa hàng đang rao bán.
+              </p>
             </div>
-            <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal text-[#f4f5f1] tracking-[-0.015em]">
-              Sản Phẩm Độc Bản Tuyển Chọn
-            </h2>
+            <Link
+              to="catalog"
+              className="inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-full border border-[#c3a47b]/35 px-5 text-xs font-medium text-[#dbc39c] transition-colors hover:bg-[#c3a47b]/10 sm:self-auto"
+            >
+              Xem tất cả
+              <Icon name="arrow_forward" className="text-[16px]" />
+            </Link>
           </div>
 
           {/* Category Tabs */}
           <div
-            className="flex items-center gap-2 overflow-x-auto pb-2 max-w-full no-scrollbar"
+            className="mt-6 flex w-full flex-wrap items-center gap-2.5 border-t border-white/10 pt-6"
             role="tablist"
             aria-label="Danh mục sản phẩm"
           >
@@ -54,10 +76,10 @@ export function CuratedShelf({
                     role="tab"
                     aria-selected={isSelected}
                     onClick={() => onCategory(c.id)}
-                    className={`px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
+                    className={`shrink-0 px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
                       isSelected
                         ? 'bg-[#c3a47b] text-[#1c2019] shadow-md font-semibold'
-                        : 'bg-white/5 hover:bg-white/15 text-white/70 hover:text-white border border-white/10'
+                        : 'bg-white/5 hover:bg-white/15 text-white/75 hover:text-white border border-white/10'
                     }`}
                   >
                     {c.name}
@@ -88,7 +110,7 @@ export function CuratedShelf({
               Bộ sưu tập đang chuẩn bị mở đợt mới
             </h3>
             <p className="text-white/60 text-sm max-w-md mx-auto mb-6">
-              Các chuyên gia giám định của NEXUS đang xử lý hồ sơ pháp lý và kiểm định sản phẩm trước khi trưng bày.
+              Chưa có sản phẩm đang bán trong danh mục này. Hãy chọn danh mục khác.
             </p>
             <Link
               to="catalog"

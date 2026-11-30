@@ -1,63 +1,81 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { auctionsQuery } from '../../auctions/api';
-import { leadingAmount, nextMinimum, spotlightAuction } from '../../auctions/model';
+import { auctionEventsQuery, auctionsQuery } from '../../auctions/api';
+import { auctionKeys } from '../../auctions/keys';
+import { joinableEvents, spotlightAuction, topLiveAuctions } from '../../auctions/model';
+import type { Auction } from '../../auctions/types';
 import { categoriesQuery, homeProductsQuery } from '../api';
+import { liveAware, useLiveInvalidate } from '../../../shared/live/live';
 import { CuratedShelf } from '../components/home/CuratedShelf';
+import { EndingSoon } from '../components/home/EndingSoon';
 import { HomeHero } from '../components/home/HomeHero';
-import { LiveAuctionBar } from '../components/home/LiveAuctionBar';
-import { SpotlightLot } from '../components/home/SpotlightLot';
+import { TrustStrip } from '../components/home/TrustStrip';
+import { UpcomingAuction } from '../components/home/UpcomingAuction';
 import { useQuickBuy } from '../hooks/useQuickBuy';
 
+/** The lots closest to closing, excluding the lead lot already showcased first in the hero. */
+const endingSoon = (all: readonly Auction[], leadId: string | undefined): Auction[] =>
+  all
+    .filter((a) => a.status === 'ACTIVE' && a.id !== leadId)
+    .sort((a, b) => a.ends_at.localeCompare(b.ends_at))
+    .slice(0, 3);
+
 export function HomePage() {
-  const auctions = useQuery(auctionsQuery(5000));
+  const auctions = useQuery(auctionsQuery(liveAware(30000, 5000)));
+  const events = useQuery(auctionEventsQuery(liveAware(30000, 5000)));
   const categories = useQuery(categoriesQuery());
   const [category, setCategory] = useState('');
   const products = useQuery(homeProductsQuery(category));
   const quick = useQuickBuy();
-  const spotlight = useMemo(() => spotlightAuction(auctions.data ?? []), [auctions.data]);
-  const lead = spotlight ? leadingAmount(spotlight) : null;
-  const next = spotlight ? nextMinimum(spotlight) : 0n;
 
-  useEffect(() => {
-    let lastWheelTime = 0;
-    const onWindowWheel = (e: WheelEvent) => {
-      const now = Date.now();
-      if (now - lastWheelTime < 800) return;
+  // The live channel tells us a lot changed; the hero and the panels then read the authorised API again.
+  useLiveInvalidate(['auctions'], [auctionKeys.list, auctionKeys.events]);
 
-      const heroEl = document.getElementById('hero-stage');
-      const heroHeight = heroEl ? heroEl.offsetHeight : window.innerHeight;
-      const currentScroll = window.scrollY;
+  const all = useMemo(() => auctions.data ?? [], [auctions.data]);
+  const heroLots = useMemo(() => {
+    const liveTop = topLiveAuctions(all);
+    if (liveTop.length > 0) return liveTop;
+    const fallback = spotlightAuction(all);
+    return fallback ? [fallback] : [];
+  }, [all]);
+  const soon = useMemo(() => endingSoon(all, heroLots[0]?.id), [all, heroLots]);
 
-      // When user is near the hero (at top) and rolls wheel DOWN:
-      if (e.deltaY > 15 && currentScroll < 80) {
-        lastWheelTime = now;
-        window.scrollTo({ top: heroHeight, behavior: 'smooth' });
-      }
-      // When user is near top of spotlight section and rolls wheel UP:
-      else if (e.deltaY < -15 && currentScroll >= heroHeight - 80 && currentScroll <= heroHeight + 160) {
-        lastWheelTime = now;
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    };
+  const nextEvent = useMemo(() => {
+    const list = events.data ?? [];
+    // Only a session the server still reports as upcoming belongs in "the next session".
+    return joinableEvents(list)
+      .filter((e) => e.phase === 'UPCOMING')
+      .sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];
+  }, [events.data]);
 
-    window.addEventListener('wheel', onWindowWheel, { passive: true });
-    return () => window.removeEventListener('wheel', onWindowWheel);
-  }, []);
+  // A lot to hang the reminder on: one of the next session's own lots. Never the featured lot of a
+  // different, already-running session.
+  const reminderLot = useMemo(() => {
+    if (!nextEvent) return undefined;
+    return all.find((a) => a.event_id === nextEvent.id && (a.status === 'SCHEDULED' || a.status === 'ACTIVE'));
+  }, [all, nextEvent]);
 
   return (
-    <div className="flex flex-col w-full">
-      <HomeHero />
-      <div id="spotlight-lot" className="w-full flex flex-col min-h-screen pt-28 sm:pt-32 pb-16">
-        {spotlight && <LiveAuctionBar spotlight={spotlight} lead={lead} />}
-        <SpotlightLot
-          spotlight={spotlight}
-          lead={lead}
-          next={next}
-          pending={auctions.isPending}
-          error={auctions.error}
-        />
+    <div className="flex w-full flex-col">
+      <HomeHero lots={heroLots} />
+
+      {/* Seamless gradient transition from Hero's #0b0f0d bottom edge into the moss-gold ambient backdrop */}
+      <div
+        id="auction-floor"
+        className="relative w-full bg-[linear-gradient(to_bottom,#0b0f0d_0%,rgba(11,15,13,0.45)_96px,transparent_190px)]"
+      >
+        <div className="relative mx-auto w-full max-w-[1440px] px-5 pb-10 pt-24 sm:px-8 sm:pt-28 lg:px-10">
+          <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1.42fr)_minmax(0,1fr)] lg:gap-7 xl:gap-9">
+            <EndingSoon lots={soon} />
+            <UpcomingAuction event={nextEvent} lotId={reminderLot?.id} />
+          </div>
+
+          <div className="mt-8 sm:mt-9">
+            <TrustStrip />
+          </div>
+        </div>
       </div>
+
       <CuratedShelf
         categories={categories.data ?? []}
         category={category}
