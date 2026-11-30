@@ -15,9 +15,11 @@ describe('one account = one role', () => {
     expect(workspaceOfRole('SELLER')).toBe('seller');
     expect(workspaceOfRole('SUPPORT')).toBe('operations');
     expect(workspaceOfRole('ADMIN')).toBe('admin');
+    expect(homeFor('BUYER', null)).toBe('dashboard');
     expect(homeFor('SELLER', false)).toBe('seller-application');
-    expect(homeFor('SELLER', true)).toBe('seller/products');
-    expect(homeFor('ADMIN', null)).toBe('admin/users');
+    expect(homeFor('SELLER', true)).toBe('seller/dashboard');
+    expect(homeFor('SUPPORT', null)).toBe('operations/dashboard');
+    expect(homeFor('ADMIN', null)).toBe('admin/dashboard');
   });
   it('gives every workspace one fixed menu: no buyer entry for staff or sellers, wallet only for buyers', () => {
     const items = (w: keyof typeof NAV) => NAV[w].groups.flatMap((g) => g.items.map((i) => i.to));
