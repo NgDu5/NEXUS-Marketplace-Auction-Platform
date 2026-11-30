@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.group04.platform.platform.integration.carrier.CarrierFees;
+import com.group04.platform.platform.validation.VietnamAddress;
 
 @Service
 @org.springframework.modulith.NamedInterface("api")
@@ -25,9 +27,21 @@ public class AddressBookService {
     private final UserRepository users;
     private final Access access;
     private final RequestValidator validator;
+    private final boolean ghnCarrier;
+    private final CarrierFees carrier;
 
-    AddressBookService(DeliveryAddressRepository addresses, UserRepository users, Access access, RequestValidator validator) {
-        this.addresses = addresses; this.users = users; this.access = access; this.validator = validator;
+    AddressBookService(DeliveryAddressRepository addresses, UserRepository users, Access access, RequestValidator validator, CarrierFees carrier,
+                       @org.springframework.beans.factory.annotation.Value("${nexus.carrier.provider:simulator}") String carrierProvider) {
+        this.addresses = addresses; this.users = users; this.access = access; this.validator = validator; this.carrier = carrier; this.ghnCarrier = carrierProvider.equalsIgnoreCase("ghn");
+    }
+
+    /** Asked before the saving transaction starts, so the call to the carrier never holds a database connection. */
+    public void requireCarrierAccepts(DeliveryAddressRequest req) {
+        access.require("ADDRESS.MANAGE");
+        validator.check(req);
+        requireDeliverable(req);
+        String[] names = addresses.geoNames(req.provinceCode(), req.wardCode());
+        if (names != null) carrier.requireDeliverableTo(names[0], names[1], req.streetLine());
     }
 
     public List<Province> provinces() { return addresses.provinces(); }
@@ -87,7 +101,24 @@ public class AddressBookService {
 
     public DeliveryTarget target(UUID buyer, UUID id) { return addresses.sharedActive(id, buyer); }
 
+    public void requireCurrentCarrierWard(DeliveryTarget target) {
+        if (!addresses.currentWard(target.wardCode(), target.provinceCode()))
+            throw Failure.conflict("ADDRESS_OUTDATED", "Địa chỉ nhận hàng đang dùng phường/xã cũ. Hãy cập nhật phường/xã trong sổ địa chỉ rồi tính lại phí vận chuyển.");
+    }
+
     public boolean hasDefault(UUID buyer) { return addresses.hasDefault(buyer); }
+
+    /**
+     * An auction order is created by the platform and uses the winner's default address as it is, so the address is checked before the bid:
+     * with the GHN carrier a default address in a ward that no longer exists would make every won order impossible to ship.
+     */
+    public void requireDeliverableDefault(UUID buyer, String missingMessage) {
+        if (!addresses.hasDefault(buyer)) throw Failure.conflict("ADDRESS_REQUIRED", missingMessage);
+        if (!ghnCarrier) return;
+        var target = addresses.defaultOrLatest(buyer);
+        if (!addresses.currentWard(target.wardCode(), target.provinceCode()))
+            throw Failure.conflict("ADDRESS_OUTDATED", "Địa chỉ nhận mặc định của bạn đang dùng phường/xã cũ. Hãy cập nhật trong sổ địa chỉ rồi thử lại.");
+    }
 
     public DeliveryTarget settlementTarget(UUID buyer) {
         var target = addresses.defaultOrLatest(buyer);
@@ -98,6 +129,10 @@ public class AddressBookService {
     }
 
     private void requireDeliverable(DeliveryAddressRequest req) {
+        String problem = VietnamAddress.nameProblem(req.recipientName());
+        if (problem == null) problem = VietnamAddress.phoneProblem(req.recipientPhone());
+        if (problem == null) problem = VietnamAddress.streetProblem(req.streetLine());
+        if (problem != null) throw Failure.invalid(problem);
         if (!addresses.supportedProvince(req.provinceCode())) throw Failure.invalid("Chưa hỗ trợ giao hàng tới tỉnh/thành này.");
         if (!addresses.wardInProvince(req.wardCode(), req.provinceCode())) throw Failure.invalid("Phường/xã không thuộc tỉnh/thành đã chọn.");
     }
