@@ -74,7 +74,7 @@ public class SellerProgramRepository {
 
     /** Value of this seller's auction orders created today (Asia/Ho_Chi_Minh), used to flag a day that exceeds the level's daily limit. */
     public long soldToday(UUID seller) {
-        return jdbc.queryForObject("select coalesce(sum(o.total_amount-o.shipping_fee),0) from orders o where o.seller_id=? and o.status<>'CANCELLED' and o.created_at>=date_trunc('day', now() at time zone 'Asia/Ho_Chi_Minh') at time zone 'Asia/Ho_Chi_Minh'", Long.class, seller);
+        return jdbc.queryForObject("select coalesce(sum(o.sale_amount),0) from orders o where o.seller_id=? and o.status<>'CANCELLED' and o.created_at>=date_trunc('day', now() at time zone 'Asia/Ho_Chi_Minh') at time zone 'Asia/Ho_Chi_Minh'", Long.class, seller);
     }
 
     /** Amount already withdrawn or being withdrawn today by this seller. */
