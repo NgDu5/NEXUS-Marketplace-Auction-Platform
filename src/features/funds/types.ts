@@ -14,9 +14,10 @@ export interface Withdrawal {
 export type MoneyState = 'PENDING' | 'HELD' | 'RELEASED';
 export interface SalesItem { product_id: string; title: string; sku: string; quantity: number; unit_price: string }
 export interface SalesRow {
-  order_id: string; order_number: string; order_status: string; paid_at: string; items: SalesItem[]; item_count: number; gross: string; fee: string; refund: string; net: string; money_state: MoneyState; released_at: string | null;
+  order_id: string; order_number: string; order_status: string; paid_at: string; items: SalesItem[]; item_count: number; gross: string; fee: string; refund: string; net: string;
+  money_state: MoneyState; released_at: string | null; shipping_subsidy?: string;
 }
-export interface SalesTotals { orders: number; items_sold: number; gross: string; fees: string; refunds: string; net: string; released: string }
+export interface SalesTotals { orders: number; items_sold: number; gross: string; fees: string; refunds: string; net: string; released: string; shipping_subsidy?: string }
 export interface SalesReport {
   currency: 'VND'; timezone: string; from: string; to: string; totals: SalesTotals; balances: Funds; page: number; size: number; total_rows: number; rows: SalesRow[]; as_of: string;
 }

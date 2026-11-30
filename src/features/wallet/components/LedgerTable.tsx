@@ -5,6 +5,7 @@ import { SOURCE_FILTERS, SOURCE_LABEL } from '../model';
 import { time, vnd } from '../../../shared/lib/format';
 import { QueryState } from '../../../shared/ui/Feedback';
 import { Link } from '../../../shared/ui/Link';
+import { Pager } from '../../../shared/ui/Pager';
 
 export function LedgerTable() {
   const [source, setSource] = useState('');
@@ -20,7 +21,7 @@ export function LedgerTable() {
       <div className="overflow-x-auto"><table className="nx-table w-full min-w-[640px]" data-testid="ledger-table"><thead><tr><th>Thời gian</th><th>Loại</th><th>Đơn hàng</th><th className="text-right">Số tiền</th><th className="text-right">Số dư sau</th></tr></thead>
         <tbody>{rows.map((r) => <tr key={r.id}><td className="whitespace-nowrap">{time(r.created_at)}</td><td>{SOURCE_LABEL[r.source]}</td><td>{r.order_id ? <Link to={'orders/' + r.order_id} className="text-primary hover:underline">#{r.order_number ?? r.order_id.slice(0, 8)}</Link> : '—'}</td>
           <td className={`text-right tabular-nums ${r.entry_type === 'CREDIT' ? 'text-tertiary' : 'text-error'}`}>{r.entry_type === 'CREDIT' ? '+' : '−'}{vnd(r.amount)}</td><td className="text-right tabular-nums">{vnd(r.balance_after)}</td></tr>)}</tbody></table></div>
-      <div className="flex items-center justify-between"><button type="button" className="nx-btn-secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Trang trước</button><span className="font-label-sm text-label-sm text-outline">Trang {page + 1}</span><button type="button" className="nx-btn-secondary" disabled={rows.length < LEDGER_PAGE} onClick={() => setPage(page + 1)}>Trang sau</button></div>
+      <Pager page={page} hasNext={rows.length >= LEDGER_PAGE} onPage={setPage} />
     </QueryState>
   </section>;
 }
