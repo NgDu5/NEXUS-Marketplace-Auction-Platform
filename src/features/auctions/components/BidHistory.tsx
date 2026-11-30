@@ -10,10 +10,6 @@ export function BidHistory({ a, bids }: { a: AuctionDetail; bids: readonly BidLi
           <Icon name="format_list_bulleted" className="text-primary" />
           Nhật ký trả giá trực tiếp
         </h2>
-        <span className="font-label-sm text-label-sm text-tertiary flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-tertiary" />
-          Polling 1,5 giây
-        </span>
       </div>
       <div className="overflow-x-auto">
         <table className="nx-table w-full sm:min-w-[480px]">
@@ -33,7 +29,7 @@ export function BidHistory({ a, bids }: { a: AuctionDetail; bids: readonly BidLi
                   key={b.sequence_number}
                   className={
                     isTop1
-                      ? 'bg-gradient-to-r from-primary/15 via-primary/5 to-transparent border-l-4 border-l-primary font-medium'
+                      ? 'bg-primary/10 font-medium'
                       : 'hover:bg-surface-container/40'
                   }
                 >
