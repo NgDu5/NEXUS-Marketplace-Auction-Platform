@@ -17,6 +17,7 @@ import com.group04.platform.auctions.model.AuctionRecord;
 import com.group04.platform.auctions.repository.AuctionRepository;
 import com.group04.platform.catalog.model.ProductSnapshot;
 import com.group04.platform.catalog.service.CatalogService;
+import com.group04.platform.identity.service.ConsentService;
 import com.group04.platform.identity.service.AddressBookService;
 import com.group04.platform.inventory.service.InventoryService;
 import com.group04.platform.notifications.service.Notifier;
@@ -62,6 +63,7 @@ public class AuctionService {
     private final RequestValidator validator;
     private final AuctionEventService events;
     private final BuyerReputationService reputation;
+    private final ConsentService consents;
     private final int paymentWindowSeconds;
     private final int dayEventWindowSeconds;
     private final SellerProgramService program;
@@ -71,8 +73,8 @@ public class AuctionService {
     AuctionService(AuctionRepository auctions, CatalogService catalog, InventoryService inventory, OrderService orders, CheckoutService checkout, AddressBookService addresses, Notifier notifier, Access access,
                    AuditLog audit, RequestValidator validator, AuctionEventService events, BuyerReputationService reputation, SellerProgramService program, AuctionRules rules, ApplicationEventPublisher live,
                    @Value("${nexus.auction.payment-window-minutes:1440}") int paymentWindowMinutes, @Value("${nexus.auction.payment-window-seconds:0}") int paymentWindowSeconds,
-                   @Value("${nexus.auction.day-event-payment-window-minutes:1440}") int dayEventWindowMinutes) {
-        this.auctions = auctions; this.catalog = catalog; this.inventory = inventory; this.orders = orders; this.checkout = checkout; this.addresses = addresses; this.notifier = notifier;
+                   @Value("${nexus.auction.day-event-payment-window-minutes:1440}") int dayEventWindowMinutes, ConsentService consents) {
+        this.consents = consents; this.auctions = auctions; this.catalog = catalog; this.inventory = inventory; this.orders = orders; this.checkout = checkout; this.addresses = addresses; this.notifier = notifier;
         this.access = access; this.audit = audit; this.validator = validator; this.events = events; this.reputation = reputation; this.program = program; this.rules = rules; this.live = live;
         this.paymentWindowSeconds = paymentWindowSeconds > 0 ? paymentWindowSeconds : paymentWindowMinutes * 60;
         this.dayEventWindowSeconds = dayEventWindowMinutes * 60;
@@ -244,8 +246,9 @@ public class AuctionService {
     public BidAccepted bid(UUID id, String idempotencyKey, Payload body) {
         live.publishEvent(new AuctionChanged(id));
         var actor = access.writing("AUCTION.BID");
+        consents.requireAuctionConsent(actor.id());
         reputation.requireCanBid(actor.id());
-        if (!addresses.hasDefault(actor.id())) throw Failure.conflict("ADDRESS_REQUIRED", "Cần một địa chỉ nhận hàng mặc định trong sổ địa chỉ trước khi đặt giá.");
+        addresses.requireDeliverableDefault(actor.id(), "Cần một địa chỉ nhận hàng mặc định trong sổ địa chỉ trước khi đặt giá.");
         Bid req = body.as(Bid.class);
         validator.check(req);
         long amount = Vnd.parse(req.amount());
@@ -253,7 +256,7 @@ public class AuctionService {
         UUID lotSeller = auctions.sellerOfAuction(id);
         if (lotSeller.equals(actor.id())) throw Failure.conflict("SELF_TRANSACTION_FORBIDDEN", "Seller không được bid hàng của mình.");
         long cap = program.limitsOf(lotSeller).lotCap();
-        if (amount > cap) throw Failure.conflict("LOT_CAP_EXCEEDED", "Giá đặt vượt hạn mức giá trị của lot này (" + AuctionRules.vnd(cap) + ").");
+        if (amount > cap) throw Failure.conflict("LOT_CAP_EXCEEDED", "Giá đặt vượt hạn mức giá trị của phiên này (" + AuctionRules.vnd(cap) + ").");
         UUID bid = auctions.placeBid(id, actor.id(), amount, IdempotencyKey.require(idempotencyKey), Hashing.sha256(id + ":" + Canonical.json(body.raw())));
         return auctions.bid(bid);
     }
@@ -321,8 +324,9 @@ public class AuctionService {
     public WithOrder buyNow(UUID id, String idempotencyKey) {
         live.publishEvent(new AuctionChanged(id));
         var actor = access.writing("AUCTION.BID");
+        consents.requireAuctionConsent(actor.id());
         reputation.requireCanBid(actor.id());
-        if (!addresses.hasDefault(actor.id())) throw Failure.conflict("ADDRESS_REQUIRED", "Cần một địa chỉ nhận hàng mặc định trong sổ địa chỉ trước khi mua.");
+        addresses.requireDeliverableDefault(actor.id(), "Cần một địa chỉ nhận hàng mặc định trong sổ địa chỉ trước khi mua.");
         String key = IdempotencyKey.require(idempotencyKey);
         var auction = lock(id);
         if (auction.boughtNow() && auction.winningBidId() != null && auctions.bidderOf(auction.winningBidId()).bidderId().equals(actor.id())) return hideReserve(auctions.find(id));
@@ -334,7 +338,7 @@ public class AuctionService {
         boolean offered = buyNow != null && (top == null || (auction.reservePrice() != null && top < auction.reservePrice() && buyNow >= top + auction.bidIncrement()));
         if (!open || !offered) throw Failure.conflict("BUY_NOW_UNAVAILABLE", "Giá mua ngay không còn khả dụng: phiên đã kết thúc, chưa mở, hoặc đã có người đặt giá.");
         long cap = program.limitsOf(auctions.sellerOfAuction(id)).lotCap();
-        if (buyNow > cap) throw Failure.conflict("LOT_CAP_EXCEEDED", "Giá mua ngay vượt hạn mức giá trị của lot này (" + AuctionRules.vnd(cap) + ").");
+        if (buyNow > cap) throw Failure.conflict("LOT_CAP_EXCEEDED", "Giá mua ngay vượt hạn mức giá trị của phiên này (" + AuctionRules.vnd(cap) + ").");
         auctions.placeBid(id, actor.id(), buyNow, key, Hashing.sha256(id + ":buy-now:" + buyNow));
         auctions.markBoughtNow(id);
         UUID order = settleAndOrder(id, auction.status());
@@ -365,7 +369,7 @@ public class AuctionService {
             try { rules.check(new AuctionRules.Prices(old.startingPrice(), old.bidIncrement(), old.reservePrice(), old.buyNowPrice()), limits, product.estimatedValue()); }
             catch (Failure f) { why = f.getMessage(); }
         }
-        if (why == null && !auctions.takeSlot(next.id(), seller, limits.slots())) why = "Phiên kế tiếp đã đủ số lot của bạn.";
+        if (why == null && !auctions.takeSlot(next.id(), seller, limits.slots())) why = "Phiên kế tiếp đã đủ số sản phẩm của bạn.";
         if (why != null) {
             audit.record("auction-relist-stopped:" + oldId, null, "AUCTION.RELIST_STOPPED", why);
             notifier.notify(seller, "AUCTION_RELIST_STOPPED", "AUCTION", oldId, "Không thể tự đăng lại sản phẩm", why, "auction-relist:" + oldId);
@@ -379,7 +383,7 @@ public class AuctionService {
         inventory.reserve(old.productId(), 1, null, id, "auction:" + id, hash, seller);
         auctions.publish(id);
         audit.record("auction-relist:" + oldId, null, "AUCTION.RELISTED", "Relisted as " + id + " in event " + next.slotKey(), new AuditRef(old.productId(), null, null, id, null, old.status(), "SCHEDULED", "Tự đăng lại vào phiên chung kế tiếp"));
-        notifier.notify(seller, "AUCTION_RELISTED", "AUCTION", id, "Sản phẩm đã được tự đăng lại", "Lot chưa bán được nên đã được đăng lại vào phiên chung " + next.slotKey() + ".", "auction-relist:" + oldId);
+        notifier.notify(seller, "AUCTION_RELISTED", "AUCTION", id, "Sản phẩm đã được tự đăng lại", "Sản phẩm chưa bán được nên đã được đăng lại vào phiên chung " + next.slotKey() + ".", "auction-relist:" + oldId);
     }
 
     @Transactional

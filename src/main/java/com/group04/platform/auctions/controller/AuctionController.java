@@ -1,6 +1,7 @@
 package com.group04.platform.auctions.controller;
 
 import com.group04.platform.auctions.service.AuctionService;
+import com.group04.platform.catalog.service.DossierService;
 import com.group04.platform.auctions.dto.AuctionRequests.Edit;
 import com.group04.platform.auctions.dto.AuctionResponses.BidAccepted;
 import com.group04.platform.auctions.dto.AuctionResponses.Created;
@@ -27,8 +28,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1")
 class AuctionController {
     private final AuctionService auctions;
+    private final DossierService dossiers;
 
-    AuctionController(AuctionService auctions) { this.auctions = auctions; }
+    AuctionController(AuctionService auctions, DossierService dossiers) {
+        this.auctions = auctions;
+        this.dossiers = dossiers;
+    }
 
     @GetMapping("/auctions")
     List<Summary> list(@RequestParam(required = false) String status, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "100") int size) { return auctions.list(status, page, size); }
@@ -38,6 +43,9 @@ class AuctionController {
     @GetMapping("/seller/auction-candidates") List<com.group04.platform.auctions.dto.AuctionResponses.Candidate> candidates() { return auctions.candidates(); }
 
     @GetMapping("/auctions/{id}") Object detail(@PathVariable UUID id) { return auctions.detail(id); }
+
+    @GetMapping("/auctions/{id}/dossier")
+    tools.jackson.databind.JsonNode dossier(@PathVariable UUID id) { return dossiers.auctionSnapshot(id); }
 
     @PostMapping("/seller/auctions")
     Created create(@RequestHeader("Idempotency-Key") String key, @RequestBody Map<String, Object> body) { return auctions.create(key, new Payload(body)); }
