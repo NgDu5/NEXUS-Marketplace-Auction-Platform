@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { allPayablesQuery, myPayablesQuery, type Payable } from '../payables';
-import { time, vnd } from '../../../shared/lib/format';
+import { big, time, vnd } from '../../../shared/lib/format';
 import { Badge } from '../../../shared/ui/Badge';
 import { QueryState } from '../../../shared/ui/Feedback';
 import { Link } from '../../../shared/ui/Link';
@@ -13,7 +13,11 @@ const STATUS: Record<string, string> = { PENDING: 'Đã ghi nhận (xem số dư
 function PayableList({ rows, admin }: { rows: readonly Payable[]; admin: boolean }) {
   return <ul className="flex flex-col gap-3" data-testid="payable-list">{rows.map((p) => <li key={p.id} className="rounded-xl bg-surface-container-low p-4 flex flex-col gap-1.5" data-payable-order={p.order_number}>
     <div className="flex flex-wrap items-center gap-2"><strong className="font-headline-sm text-headline-sm tabular-nums">{vnd(p.net_amount)}</strong><Badge value={p.status} label={STATUS[p.status]} /><Link to={(admin ? 'operations/orders/' : 'seller/orders/') + p.order_id} className="text-primary hover:underline">Đơn #{p.order_number}</Link>{admin && <span className="nx-chip">{p.seller_name}</span>}</div>
-    <p className="font-body-sm text-body-sm text-on-surface-variant">Tiền hàng {vnd(p.goods_amount)} − phí sàn {(p.fee_bps / 100).toFixed(2)}% ({vnd(p.platform_fee)}) • phí vận chuyển {vnd(p.shipping_fee)} không tính phí sàn</p>
+    <dl className="flex flex-wrap gap-x-5 gap-y-1 font-body-sm text-body-sm text-on-surface-variant">
+      <div className="flex gap-1.5"><dt>Tiền hàng</dt><dd className="tabular-nums">{vnd(p.goods_amount)}</dd></div>
+      <div className="flex gap-1.5"><dt>Phí sàn</dt><dd className="tabular-nums">− {vnd(p.platform_fee)}</dd></div>
+      {big(p.seller_shipping_discount ?? 0) > 0n && <div className="flex gap-1.5"><dt>Cửa hàng hỗ trợ vận chuyển</dt><dd className="tabular-nums">− {vnd(p.seller_shipping_discount)}</dd></div>}
+    </dl>
     <p className="font-label-sm text-label-sm text-outline">Đủ điều kiện từ {time(p.eligible_at)}{p.paid_out_at ? ' • Chi trả ' + time(p.paid_out_at) + ' • Mã ' + p.payout_reference : ''}</p>
   </li>)}</ul>;
 }
@@ -23,7 +27,7 @@ export function SellerPayablesPage() {
   const rows = q.data ?? [];
   return <>
     <SellerHeader crumb="Công nợ & đối soát" title="Khoản thanh toán cho người bán" />
-    <p className="font-body-sm text-body-sm text-on-surface-variant mb-4">Khoản phải trả chỉ phát sinh khi đơn hoàn tất; đơn hoàn tiền không tạo khoản phải trả. Tiền chuyển sang số dư khả dụng khi đơn hoàn tất; bạn tự rút ở trang <Link to="seller/funds" className="text-primary hover:underline">Số dư & rút tiền</Link>.</p>
+    <p className="font-body-sm text-body-sm text-on-surface-variant mb-4">Khoản phải trả phát sinh khi đơn hoàn tất. Khi hết thời gian giữ tiền và đơn đã được xử lý đối soát hoặc khiếu nại nếu có, bạn có thể rút tiền ở trang <Link to="seller/funds" className="text-primary hover:underline">Số dư & rút tiền</Link>.</p>
     <QueryState pending={q.isPending} error={q.error} empty={!rows.length} emptyText="Chưa có khoản nào — cần có đơn hoàn tất."><PayableList rows={rows} admin={false} /></QueryState>
   </>;
 }
