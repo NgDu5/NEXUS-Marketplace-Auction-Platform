@@ -62,7 +62,7 @@ class AuctionRulesTest {
         assertThat(codeOf(() -> rules.check(new AuctionRules.Prices(99_999, 10_000, null, null), level2, estimate))).as("under 10 % of the estimate").isEqualTo("ESTIMATE_RANGE");
         assertThat(codeOf(() -> rules.check(new AuctionRules.Prices(100_000, 10_000, null, null), level2, estimate))).isNull();
         assertThat(codeOf(() -> rules.check(new AuctionRules.Prices(1_000_001, 200_000, null, null), level2, estimate))).as("start above the estimate (laundering style)").isEqualTo("ESTIMATE_RANGE");
-        assertThat(codeOf(() -> rules.check(new AuctionRules.Prices(500_000, 50_000, null, 1_500_001L), level2, estimate))).isEqualTo("ESTIMATE_RANGE");
+        assertThat(codeOf(() -> rules.check(new AuctionRules.Prices(500_000, 50_000, null, 1_500_001L), level2, estimate))).as("buy-it-now has no ceiling against the estimate").isNull();
         assertThat(codeOf(() -> rules.check(new AuctionRules.Prices(500_000, 50_000, null, 1_500_000L), level2, estimate))).isNull();
         assertThat(codeOf(() -> rules.check(new AuctionRules.Prices(500_000, 50_000, 1_600_000L, null), level2, estimate))).isEqualTo("ESTIMATE_RANGE");
     }

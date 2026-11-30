@@ -19,14 +19,14 @@ class AuctionRules {
     record Prices(long start, long increment, Long reserve, Long buyNow) {}
 
     private final long minStart;
-    private final int estimateMinPercent, estimateMaxPercent, buyNowMinPercent, buyNowMaxPercent;
+    private final int estimateMinPercent, estimateMaxPercent, buyNowMinPercent, reserveMaxPercent;
     private final long exposureSeconds;
 
     AuctionRules(@Value("${nexus.marketplace.min-start-price:50000}") long minStart, @Value("${nexus.marketplace.start-min-percent-of-estimate:10}") int estimateMinPercent,
                  @Value("${nexus.marketplace.start-max-percent-of-estimate:100}") int estimateMaxPercent, @Value("${nexus.marketplace.buy-now-min-percent-of-start:130}") int buyNowMinPercent,
-                 @Value("${nexus.marketplace.buy-now-max-percent-of-estimate:150}") int buyNowMaxPercent, @Value("${nexus.marketplace.day-event-min-exposure-minutes:360}") long exposureMinutes) {
+                 @Value("${nexus.marketplace.buy-now-max-percent-of-estimate:150}") int reserveMaxPercent, @Value("${nexus.marketplace.day-event-min-exposure-minutes:360}") long exposureMinutes) {
         this.minStart = minStart; this.estimateMinPercent = estimateMinPercent; this.estimateMaxPercent = estimateMaxPercent; this.buyNowMinPercent = buyNowMinPercent;
-        this.buyNowMaxPercent = buyNowMaxPercent; this.exposureSeconds = exposureMinutes * 60;
+        this.reserveMaxPercent = reserveMaxPercent; this.exposureSeconds = exposureMinutes * 60;
     }
 
     static String vnd(long v) { return String.format(Locale.GERMANY, "%,d", v) + " ₫"; }
@@ -55,12 +55,12 @@ class AuctionRules {
         }
         long highest = Math.max(p.start(), Math.max(p.reserve() == null ? 0 : p.reserve(), p.buyNow() == null ? 0 : p.buyNow()));
         if (highest > limits.lotCap())
-            throw Failure.conflict("LOT_CAP_EXCEEDED", "Giá vượt hạn mức giá trị mỗi lot của cấp " + limits.level() + " (" + limits.levelName() + "): tối đa " + vnd(limits.lotCap()) + ". Hạn mức tăng khi cấp tin cậy tăng.");
+            throw Failure.conflict("LOT_CAP_EXCEEDED", "Giá vượt hạn mức giá trị mỗi phiên của cấp " + limits.level() + " (" + limits.levelName() + "): tối đa " + vnd(limits.lotCap()) + ". Hạn mức tăng khi cấp tin cậy tăng.");
         if (estimate != null) {
             if (p.start() * 100 < estimate * estimateMinPercent || p.start() * 100 > estimate * estimateMaxPercent)
                 throw Failure.conflict("ESTIMATE_RANGE", "Giá khởi điểm phải trong khoảng " + estimateMinPercent + "% đến " + estimateMaxPercent + "% giá trị ước tính (" + vnd(estimate) + ").");
-            if (p.buyNow() != null && p.buyNow() * 100 > estimate * buyNowMaxPercent) throw Failure.conflict("ESTIMATE_RANGE", "Giá mua ngay không được vượt " + buyNowMaxPercent + "% giá trị ước tính (" + vnd(estimate) + ").");
-            if (p.reserve() != null && p.reserve() * 100 > estimate * buyNowMaxPercent) throw Failure.conflict("ESTIMATE_RANGE", "Giá sàn không được vượt " + buyNowMaxPercent + "% giá trị ước tính (" + vnd(estimate) + ").");
+            // buy-it-now has no ceiling against the estimate by decision of the product owner: the trust level's value cap above still bounds it
+            if (p.reserve() != null && p.reserve() * 100 > estimate * reserveMaxPercent) throw Failure.conflict("ESTIMATE_RANGE", "Giá sàn không được vượt " + reserveMaxPercent + "% giá trị ước tính (" + vnd(estimate) + ").");
         }
     }
 
@@ -69,6 +69,6 @@ class AuctionRules {
         if (event == null || exposureSeconds <= 0 || !(event.kind().equals("WEDNESDAY") || event.kind().equals("FRIDAY"))) return;
         Instant from = event.startsAt().isAfter(now) ? event.startsAt() : now;
         if (Duration.between(from, event.baseEndsAt()).getSeconds() < exposureSeconds)
-            throw Failure.conflict("LISTING_TOO_LATE", "Phiên chung chỉ còn " + Math.max(0, Duration.between(from, event.baseEndsAt()).toMinutes()) + " phút. Lot cần được đăng ít nhất " + (exposureSeconds / 3600) + " giờ trước khi phiên kết thúc để người mua kịp xem.");
+            throw Failure.conflict("LISTING_TOO_LATE", "Phiên chung chỉ còn " + Math.max(0, Duration.between(from, event.baseEndsAt()).toMinutes()) + " phút. Sản phẩm cần được đăng ít nhất " + (exposureSeconds / 3600) + " giờ trước khi phiên kết thúc để người mua kịp xem.");
     }
 }
