@@ -8,4 +8,4 @@ import tools.jackson.databind.annotation.JsonNaming;
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record ShipmentView(UUID id, UUID orderId, String carrierCode, String providerMode, String requestReference, String requestHash, String trackingCode,
                            String requestStatus, String deliveryStatus, Instant carrierEventAt, Instant lastSyncedAt, Instant handedOverAt, Instant deliveredAt,
-                           Integer version, Instant createdAt, Instant updatedAt, String carrierStatus) {}
+                           Integer version, Instant createdAt, Instant updatedAt, String carrierStatus, String failureReason) {}
