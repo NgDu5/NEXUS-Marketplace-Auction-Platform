@@ -22,6 +22,10 @@ public final class PayoutControlDtos {
         public ReleaseRequest { note = note == null || note.isBlank() ? null : strip(note); }
     }
 
+    /** The order a member of staff is about to hold, looked up by the code everyone sees. Only what is needed to be sure it is the right one. */
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record HoldTarget(UUID id, String orderNumber, String sellerName, String totalAmount, String status, boolean released, boolean held) {}
+
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record HoldRow(UUID id, UUID orderId, String orderNumber, UUID sellerId, String sellerName, String kind, String reason, String goodsAmount, Instant placedAt, Instant releasedAt,
                           String releaseNote, int packingPhotos, int unboxingPhotos, boolean openCase) {}
