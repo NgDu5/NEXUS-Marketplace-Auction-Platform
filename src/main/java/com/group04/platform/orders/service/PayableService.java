@@ -23,7 +23,9 @@ public class PayableService {
     }
 
     /** Called when an order completes: the seller's trust level decides how many extra days the money waits before it can be released. */
-    void recordFor(UUID order, UUID seller) { payables.recordFor(order, program.extraHoldDays(seller) * holdDaySeconds); }
+    boolean recordFor(UUID order, UUID seller) { return payables.recordFor(order, program.extraHoldDays(seller) * holdDaySeconds); }
+
+    List<UUID> missingPayables() { return payables.missingPayables(); }
 
     public List<Payable> mine() { return payables.ofSeller(access.require("PAYABLE.VIEW").id()); }
 
