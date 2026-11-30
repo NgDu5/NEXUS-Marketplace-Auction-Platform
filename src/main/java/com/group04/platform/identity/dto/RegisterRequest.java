@@ -15,7 +15,8 @@ public record RegisterRequest(
     @Required @Pattern(regexp = "0[0-9]{9}", message = RegisterRequest.FORMAT) String phone,
     String deliveryAddress,
     @Pattern(regexp = "BUYER|SELLER", message = "Loại tài khoản chỉ là BUYER hoặc SELLER.") String accountType,
-    SellerApplicationRequest application) {
+    SellerApplicationRequest application,
+    Boolean acceptTerms) {
 
     static final String FORMAT = "Email, số điện thoại hoặc mật khẩu (12–64 ký tự, tối đa 72 byte UTF-8) chưa hợp lệ.";
 
