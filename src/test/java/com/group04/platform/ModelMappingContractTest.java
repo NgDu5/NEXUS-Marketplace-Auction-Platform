@@ -54,7 +54,15 @@ class ModelMappingContractTest extends NexusScenario {
         check("M02 the payment events carry payment_event=true", events.valueStream().anyMatch((e) -> e.path("payment_event").asBoolean()));
 
         JsonNode audit = get("/operations/audit?size=5&page=0", admin());
-        check("M02 the audit page has 5 entries of exactly eight keys", audit.size() == 5 && audit.valueStream().allMatch((e) -> keys(e).equals(List.of("action", "actor_id", "actor_kind", "details", "id", "new_state", "occurred_at", "old_state"))));
+        List<String> auditKeys = List.of("action", "actor_id", "actor_kind", "actor_name", "auction_id", "details", "id", "new_state",
+            "occurred_at", "old_state", "order_id", "order_number", "payment_id", "product_id", "reason", "shipment_id");
+        check("M02 the audit page has 5 entries with the audit response fields", audit.size() == 5 && audit.valueStream().allMatch(e -> keys(e).equals(auditKeys)));
+        JsonNode orderAudit = get("/operations/audit?action=PAYMENT.EXTRA_CAPTURE&q=" + order.id(), admin());
+        check("M02 the extra capture audit links its order and payment and exposes its reason", orderAudit.size() == 1
+            && orderAudit.get(0).path("order_id").asString().equals(order.id())
+            && orderAudit.get(0).path("payment_id").asString().equals(attempt.path("id").asString())
+            && orderAudit.get(0).path("order_number").asString().equals(order.order().path("order_number").asString())
+            && !orderAudit.get(0).path("reason").asString().isBlank());
         JsonNode filtered = get("/operations/audit?action=PAYMENT.&size=20", admin());
         check("M02 the action prefix filter and ordering (newest first) are unchanged", filtered.size() > 0 && filtered.valueStream().allMatch((e) -> e.path("action").asString().startsWith("PAYMENT."))
             && java.util.stream.IntStream.range(1, filtered.size()).allMatch((i) -> Instant.parse(filtered.get(i - 1).path("occurred_at").asString()).compareTo(Instant.parse(filtered.get(i).path("occurred_at").asString())) >= 0));
