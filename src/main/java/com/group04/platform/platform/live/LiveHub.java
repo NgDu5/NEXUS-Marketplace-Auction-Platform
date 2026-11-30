@@ -28,7 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class LiveHub extends TextWebSocketHandler {
     private static final Logger LOG = LoggerFactory.getLogger(LiveHub.class);
     private static final JsonMapper JSON = JsonMapper.builder().build();
-    private static final Pattern TOPIC = Pattern.compile("^(auctions|auction:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$");
+    private static final Pattern TOPIC = Pattern.compile("^(auctions|(?:auction|conversation):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$");
     private static final int MAX_TOPICS = 20;
 
     private final Map<String, Set<WebSocketSession>> topics = new ConcurrentHashMap<>();
@@ -86,6 +86,10 @@ public class LiveHub extends TextWebSocketHandler {
         publish("auctions");
         if (event.auctionId() != null) publish("auction:" + event.auctionId());
     }
+
+    /** The topic is the unguessable id of the conversation; the hint tells a browser to read it again through the authorised API. */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void conversationChanged(ConversationChanged event) { publish("conversation:" + event.conversationId()); }
 
     private void publish(String topic) {
         var set = topics.get(topic);
