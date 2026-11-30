@@ -12,7 +12,8 @@ import { PasswordInput, PasswordStrength } from '../components/PasswordInput';
 import { SellerApplicationFields } from '../components/SellerApplicationFields';
 import { AuthVisualPanel } from '../components/AuthVisualPanel';
 import { useAuthForm } from '../hooks/useAuthForm';
-import { readApplication, useApplicantType } from '../applicationForm';
+import { photoProblem, readApplication, useApplicantType } from '../applicationForm';
+import type { ApplicationDocument } from '../sellerApplications';
 import type { LoginResult, OtpChallenge } from '../types';
 import {
   NAME_MAX,
@@ -29,6 +30,12 @@ import { ErrorMessage, Notice } from '../../../shared/ui/Feedback';
 import { Icon } from '../../../shared/ui/Icon';
 import { Link } from '../../../shared/ui/Link';
 
+const REGISTER_GALLERY = [
+  '/assets/living-vault/auth-register-1.jpg',
+  '/assets/living-vault/auth-register-2.jpg',
+  '/assets/living-vault/auth-register-3.jpg',
+] as const;
+
 export function RegisterPage() {
   const { query } = useRoute();
   const seller = query.get('type') === 'seller';
@@ -36,9 +43,11 @@ export function RegisterPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [done, setDone] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
   const [show, setShow] = useState(false);
   const [type, setType] = useApplicantType();
+  const [documents, setDocuments] = useState<ApplicationDocument[]>([]);
   const form = useAuthForm(
     { fullName: '', email: '', phone: '', password: '', confirm: '' },
     {
@@ -59,14 +68,18 @@ export function RegisterPage() {
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!form.submit()) return;
+    if (!agreed) { setError(new Error('Bạn cần đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư để đăng ký.')); return; }
     const element = formRef.current;
     if (seller && element && !element.checkValidity()) {
       element.reportValidity();
       return;
     }
+    const missing = seller ? photoProblem(documents, type) : null;
+    if (missing) { setError(new Error(missing)); return; }
     setBusy(true);
     setError(null);
     const account = {
+      acceptTerms: true,
       fullName: normalizeName(form.values.fullName),
       email: normalizeEmail(form.values.email),
       phone: normalizePhone(form.values.phone),
@@ -78,7 +91,7 @@ export function RegisterPage() {
           ? await registerSeller({
               ...account,
               accountType: 'SELLER',
-              application: readApplication(element, type),
+              application: readApplication(element, type, documents),
             })
           : await register(account);
       if (r.challenge) setChallenge(r.challenge);
@@ -146,7 +159,7 @@ export function RegisterPage() {
                 <p className="text-white/60 text-xs sm:text-sm font-light leading-relaxed max-w-xl">
                   {seller
                     ? 'Tạo tài khoản Người bán kèm hồ sơ thẩm định. Sau khi được duyệt, quý đối tác có thể mở phiên đấu và niêm yết sản phẩm độc bản.'
-                    : 'Tài khoản Người mua cho phép tham gia trực tiếp các phiên đấu giá VIP, mua ngay cổ vật và thanh toán bảo chứng.'}
+                    : 'Tài khoản Người mua cho phép tham gia trực tiếp các phiên đấu giá, mua ngay cổ vật và thanh toán bảo chứng.'}
                 </p>
               </div>
             </div>
@@ -195,6 +208,15 @@ export function RegisterPage() {
                 )}
 
                 <form ref={formRef} className="flex flex-col gap-4" noValidate onSubmit={(e) => void submit(e)}>
+                  {seller && (
+                    <>
+                      <h2 className="font-serif text-base text-[#dbc39c]">Hồ sơ đăng ký bán hàng</h2>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <SellerApplicationFields type={type} setType={setType} documents={documents} setDocuments={setDocuments} />
+                      </div>
+                      <h2 className="font-serif text-base text-[#dbc39c] mt-2">Thông tin cá nhân & đăng nhập</h2>
+                    </>
+                  )}
                   <AuthField
                     id={form.id('fullName')}
                     label="Họ và tên đầy đủ"
@@ -280,19 +302,14 @@ export function RegisterPage() {
                     onBlur={form.input('confirm').onBlur}
                   />
 
-                  {seller && (
-                    <fieldset className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-2xl bg-black/30 border border-white/10 p-4 mt-2">
-                      <legend className="px-3 py-0.5 rounded-full bg-white/5 border border-white/10 font-serif text-xs text-[#dbc39c]">
-                        Hồ sơ đăng ký bán hàng
-                      </legend>
-                      <SellerApplicationFields
-                        type={type}
-                        setType={setType}
-                        defaultName={form.values.fullName}
-                        defaultPhone={normalizePhone(form.values.phone)}
-                      />
-                    </fieldset>
-                  )}
+                  <label className="flex cursor-pointer items-start gap-2.5 text-[12.5px] leading-relaxed text-white/75">
+                    <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-[#c3a47b]" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); setError(null); }} data-testid="accept-terms" />
+                    <span>
+                      Tôi đã đọc và đồng ý <a href="#/policies/terms" target="_blank" rel="noreferrer" className="text-[#dbc39c] underline">Điều khoản sử dụng</a>
+                      {seller ? <>, <a href="#/policies/seller" target="_blank" rel="noreferrer" className="text-[#dbc39c] underline">Điều khoản người bán</a></> : null}
+                      {' '}và <a href="#/policies/privacy" target="_blank" rel="noreferrer" className="text-[#dbc39c] underline">Chính sách quyền riêng tư</a>.
+                    </span>
+                  </label>
 
                   <ErrorMessage error={error} />
 
@@ -313,13 +330,12 @@ export function RegisterPage() {
           </p>
         </div>
 
-        {/* Right Visual Art Panel (Reference Image 3) */}
+        {/* Right Visual Art Panel */}
         <div className="hidden lg:block lg:col-span-5 p-4 sm:p-5">
           <AuthVisualPanel
-            badge="Di Sản Tuyển Chọn"
             title="Đồng hành cùng giới mộ điệu cổ vật tinh hoa."
             quote="Nền tảng quy tụ các nhà sưu tập danh giá, cung cấp trải nghiệm đấu giá trực tuyến bảo chứng và giao dịch độc bản."
-            image="/landing-pages/inner-green-assets/card-collection.webp"
+            images={REGISTER_GALLERY}
           />
         </div>
       </div>

@@ -1,72 +1,132 @@
-import { Link } from '../../../shared/ui/Link';
+import { useEffect, useState } from 'react';
+
+const SLIDE_INTERVAL_MS = 5000;
+const FADE_DURATION_MS = 750;
 
 export function AuthVisualPanel({
-  badge = 'Bảo Chứng Độc Bản VIP',
   title = 'Những tuyệt tác di sản, chờ đón một chủ nhân.',
-  quote = 'Nơi lưu giữ, giám định và đấu giá các bảo vật vô giá với công nghệ xác thực nguồn gốc minh bạch.',
-  image = '/landing-pages/inner-green-assets/card-auction.webp',
+  quote = 'Khám phá đồ sưu tập, xem thông tin hiện vật và theo dõi những phiên đấu giá bạn quan tâm.',
+  images = [
+    '/assets/living-vault/auth-login-1.jpg',
+    '/assets/living-vault/auth-login-2.jpg',
+    '/assets/living-vault/auth-login-3.jpg',
+  ],
+  image,
 }: {
-  badge?: string;
   title?: string;
   quote?: string;
+  images?: readonly string[];
   image?: string;
 }) {
+  const slides = images.length > 0 ? images : image ? [image] : ['/assets/living-vault/auth-login-1.jpg'];
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [prevIdx, setPrevIdx] = useState(-1);
+  const [manualTick, setManualTick] = useState(0);
+
+  const currentIdx = activeIdx % slides.length;
+
+  useEffect(() => {
+    if (slides.length <= 1) return;
+    const timer = window.setTimeout(() => {
+      setPrevIdx(currentIdx);
+      setActiveIdx((currentIdx + 1) % slides.length);
+    }, SLIDE_INTERVAL_MS);
+    return () => window.clearTimeout(timer);
+  }, [currentIdx, manualTick, slides.length]);
+
+  useEffect(() => {
+    if (prevIdx < 0) return;
+    const clearTimer = window.setTimeout(() => setPrevIdx(-1), FADE_DURATION_MS);
+    return () => window.clearTimeout(clearTimer);
+  }, [prevIdx]);
+
+  const selectSlide = (idx: number) => {
+    if (idx === currentIdx) {
+      setManualTick((t) => t + 1);
+      return;
+    }
+    setPrevIdx(currentIdx);
+    setActiveIdx(idx);
+    setManualTick((t) => t + 1);
+  };
+
   return (
-    <div className="relative w-full h-full min-h-[520px] rounded-[28px] overflow-hidden flex flex-col justify-between p-8 sm:p-10 border border-white/10 shadow-2xl">
-      {/* Background artwork */}
-      <img
-        src={image}
-        alt="NEXUS Living Vault Showcase"
-        className="absolute inset-0 w-full h-full object-cover object-center scale-105 transition-transform duration-1000 hover:scale-110"
-      />
-
-      {/* Ambient gradients matching Image 3 twilight sunset glow */}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#151912]/95 via-[#1b2118]/55 to-[#1c2219]/40 pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_20%,rgba(219,195,156,0.3)_0%,transparent_60%)] pointer-events-none" />
-
-      {/* Top Emblem & Brand */}
-      <div className="relative z-10 flex items-center justify-between">
-        <Link
-          to=""
-          ariaLabel="Trang chủ Nexus"
-          className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/15 shadow-sm hover:border-[#c3a47b]/40 hover:bg-black/60 transition-all cursor-pointer group"
-        >
-          <span className="w-6 h-6 rounded-full bg-[#c3a47b]/20 text-[#dbc39c] font-serif text-xs font-bold flex items-center justify-center border border-[#c3a47b]/40 group-hover:bg-[#c3a47b]/30">
-            N
-          </span>
-          <span className="font-serif tracking-widest text-[11px] uppercase text-[#f2f3ef] font-medium group-hover:text-[#dbc39c] transition-colors">
-            NEXUS VAULT
-          </span>
-        </Link>
-
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/10 text-[10px] text-[#dbc39c] uppercase tracking-wider font-semibold">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#c3a47b] animate-ping" />
-          {badge}
-        </span>
+    <div
+      data-testid="auth-visual-panel"
+      className="relative flex h-full min-h-[520px] w-full flex-col justify-end overflow-hidden rounded-[28px] border border-white/10 p-8 shadow-2xl sm:p-10"
+    >
+      {/* Layered Cross-fade + gentle Ken Burns Slideshow */}
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        {slides.map((src, idx) => {
+          const isCurrent = idx === currentIdx;
+          const isLeaving = idx === prevIdx;
+          return (
+            <div
+              key={src}
+              data-testid={`auth-slide-${idx}`}
+              data-active={isCurrent ? 'true' : 'false'}
+              className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
+                isCurrent ? 'z-[1] opacity-100' : 'z-0 opacity-0'
+              }`}
+            >
+              <img
+                src={src}
+                alt=""
+                loading={idx === 0 ? 'eager' : 'lazy'}
+                className={`h-full w-full object-cover object-center ${
+                  isCurrent || isLeaving ? 'nx-ken-burns' : 'scale-100'
+                }`}
+              />
+            </div>
+          );
+        })}
       </div>
 
-      {/* Bottom Editorial Quote & Dots */}
+      {/* Bottom contrast veil keeping top artwork bright and lower typography crisp */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[2]"
+        style={{
+          background:
+            'linear-gradient(to top, rgba(11, 15, 13, 0.92) 0%, rgba(11, 15, 13, 0.3) 50%, transparent 100%)',
+        }}
+      />
+
+      {/* Bottom Editorial Quote & Interactive Indicator Dots */}
       <div className="relative z-10 space-y-4">
-        <h3 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-normal text-[#f4f5f1] leading-snug tracking-tight">
+        <h3 className="font-serif text-2xl font-normal leading-snug tracking-tight text-[#f4f5f1] sm:text-3xl lg:text-4xl">
           {title}
         </h3>
-        <p className="text-white/70 text-xs sm:text-sm font-light leading-relaxed max-w-md">
+        <p className="max-w-md text-xs font-light leading-relaxed text-white/75 sm:text-sm">
           {quote}
         </p>
 
-        {/* Carousel indicators & subtle quote badge */}
-        <div className="flex items-center justify-between pt-2 border-t border-white/10">
-          <div className="flex items-center gap-2" aria-hidden="true">
-            <span className="w-6 h-1.5 rounded-full bg-[#c3a47b]" />
-            <span className="w-2 h-1.5 rounded-full bg-white/30" />
-            <span className="w-2 h-1.5 rounded-full bg-white/30" />
+        <div className="flex items-center justify-between border-t border-white/12 pt-3">
+          <div className="flex items-center gap-2" role="tablist" aria-label="Chọn ảnh minh họa">
+            {slides.map((_, idx) => {
+              const selected = idx === currentIdx;
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-label={`Xem ảnh minh họa ${idx + 1} trên ${slides.length}`}
+                  onClick={() => selectSlide(idx)}
+                  className={`h-1.5 cursor-pointer rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4B483]/70 ${
+                    selected
+                      ? 'w-7 bg-[#D4B483] shadow-[0_0_10px_rgba(212,180,131,0.5)]'
+                      : 'w-2.5 bg-white/30 hover:bg-white/60'
+                  }`}
+                />
+              );
+            })}
           </div>
-          <span className="text-[11px] text-white/50 font-serif italic">
-            Living World 3D • Curated Antiques
+          <span className="font-serif text-[11px] italic text-white/50">
+            NEXUS · Đồ cổ và đồ sưu tập
           </span>
         </div>
       </div>
     </div>
   );
 }
-
