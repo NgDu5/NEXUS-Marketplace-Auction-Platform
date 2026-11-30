@@ -53,6 +53,7 @@ class OrderController {
                             @RequestParam(defaultValue = "100") int size) { return orders.list(view, q, status, page, size); }
 
     @GetMapping("/orders/{id}") OrderDetail detail(@PathVariable UUID id) { return orders.detail(id); }
+    @GetMapping("/orders/{id}/dossiers") List<tools.jackson.databind.JsonNode> dossiers(@PathVariable UUID id) { return orders.dossierSnapshots(id); }
 
     @GetMapping("/orders/{id}/invoice") InvoiceDetail invoice(@PathVariable UUID id) { return orders.invoice(id); }
 

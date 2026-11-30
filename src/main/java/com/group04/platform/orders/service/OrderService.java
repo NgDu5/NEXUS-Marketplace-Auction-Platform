@@ -2,6 +2,7 @@ package com.group04.platform.orders.service;
 
 
 import com.group04.platform.inventory.service.InventoryService;
+import com.group04.platform.catalog.service.DossierService;
 import com.group04.platform.notifications.service.Notifier;
 import com.group04.platform.orders.dto.OrderResponses.InvoiceDetail;
 import com.group04.platform.orders.dto.OrderResponses.OrderDetail;
@@ -36,8 +37,10 @@ public class OrderService {
     private final PayableService payables;
     private final PayoutControlService payoutControl;
     private final PaymentMode mode;
+    private final DossierService dossiers;
 
-    OrderService(OrderRepository orders, InventoryService inventory, Access access, AuditLog audit, Notifier notifier, PayableService payables, PaymentMode mode, @org.springframework.context.annotation.Lazy PayoutControlService payoutControl) {
+    OrderService(OrderRepository orders, InventoryService inventory, Access access, AuditLog audit, Notifier notifier, PayableService payables, PaymentMode mode, @org.springframework.context.annotation.Lazy PayoutControlService payoutControl, DossierService dossiers) {
+        this.dossiers = dossiers;
         this.payoutControl = payoutControl;
         this.mode = mode; this.orders = orders; this.inventory = inventory; this.access = access; this.audit = audit; this.notifier = notifier; this.payables = payables;
     }
@@ -72,6 +75,18 @@ public class OrderService {
         var invoice = orders.invoice(id);
         if (invoice == null) throw Failure.missing();
         return new InvoiceDetail(invoice, orders.invoiceOrder(id), orders.invoiceLines(id));
+    }
+
+    public List<tools.jackson.databind.JsonNode> dossierSnapshots(UUID id) {
+        var actor = access.require("ORDER.VIEW");
+        var row = orders.row(id);
+        boolean seller = actor.id().equals(row.sellerId());
+        boolean party = seller || actor.id().equals(row.buyerId());
+        if (!party && !access.permitted(actor.id(), "ORDER.VIEW_ALL")
+            && !orders.hasAssignedCase(id, actor.id()) && !isOperations(actor.id())) throw Failure.missing();
+        boolean evidenceAccess = seller || access.permitted(actor.id(), "PRODUCT.MODERATE");
+        boolean fullSerialAccess = evidenceAccess || (actor.id().equals(row.buyerId()) && row.paidAt() != null);
+        return dossiers.orderSnapshots(id, evidenceAccess, fullSerialAccess);
     }
 
     public ShipmentView shipment(UUID id) {
@@ -132,6 +147,17 @@ public class OrderService {
     }
 
     public List<UUID> dueForAutoComplete() { return orders.autoCompleteIds(); }
+
+    public List<UUID> dueForPayableRecovery() { return payables.missingPayables(); }
+
+    @Transactional
+    public void recoverPayable(UUID id) {
+        var order = lock(id);
+        if (!"COMPLETED".equals(order.status()) || !payables.recordFor(id, order.sellerId())) return;
+        payoutControl.screenCompleted(id, order.sellerId());
+        audit.record("payable-recovered:" + id, null, "SELLER_FUNDS.PAYABLE_RECOVERED", "Khôi phục khoản phải trả còn thiếu cho đơn đã hoàn tất",
+            AuditRef.order(id, null, "PENDING").because("Đã đối chiếu khoản thanh toán của đơn"));
+    }
 
     private void completeLocked(LockedOrder order, UUID actor, String why) {
         if (orders.markCompleted(order.id()) == 0) return;
