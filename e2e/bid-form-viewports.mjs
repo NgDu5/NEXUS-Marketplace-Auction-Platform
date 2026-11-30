@@ -39,8 +39,9 @@ try {
       await submit.click();
       const placed = await (async () => { for (let i = 0; i < 20; i++) { if ((await bidsOf(auction.id)).length > before) return true; await sleep(500); } return false; })();
       R.ok(`@${width}px ${who}: a real bid placed through the form is accepted by the server`, placed);
-      await p.getByText('Bạn đang dẫn đầu phiên.').waitFor({ timeout: 15000 }).catch(() => {});
-      R.ok(`@${width}px ${who}: the room shows the buyer as leading`, (await p.getByText('Bạn đang dẫn đầu phiên.').count()) > 0);
+      const leading = p.getByText(/Bạn đang dẫn đầu phiên/).first();
+      await leading.waitFor({ timeout: 15000 }).catch(() => {});
+      R.ok(`@${width}px ${who}: the room shows the buyer as leading`, await leading.isVisible());
     }
     R.ok(`@${width}px ${who}: no page errors`, p.errors.length === 0, p.errors.join(' | '));
     await ctx.close();

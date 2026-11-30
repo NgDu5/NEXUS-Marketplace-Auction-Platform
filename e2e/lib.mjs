@@ -1,4 +1,4 @@
-import { chromium } from '@playwright/test';
+import { chromium, firefox, webkit, devices } from '@playwright/test';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { rootFromModuleUrl, outDir } from './paths.mjs';
@@ -34,17 +34,26 @@ export async function apiCall(path, { method = 'GET', body, token, key } = {}) {
 export const login = async (who) => (await apiCall('/auth/login', { method: 'POST', body: { email: `${who}@nexus-demo.invalid`, password: PASSWORD } }));
 
 export async function browser() {
-  const channel = process.env.NEXUS_BROWSER_CHANNEL; const executablePath = process.env.NEXUS_CHROME;
-  try { return await chromium.launch({ ...(channel ? { channel } : {}), ...(executablePath ? { executablePath } : {}) }); }
+  const name = process.env.NEXUS_BROWSER_ENGINE ?? 'chromium';
+  const engines = { chromium, firefox, webkit };
+  const engine = engines[name];
+  if (!engine) throw new Error('NEXUS_BROWSER_ENGINE phải là chromium, firefox hoặc webkit.');
+  const channel = name === 'chromium' ? process.env.NEXUS_BROWSER_CHANNEL : undefined;
+  const executablePath = name === 'chromium' ? process.env.NEXUS_CHROME : undefined;
+  try { return await engine.launch({ ...(channel ? { channel } : {}), ...(executablePath ? { executablePath } : {}) }); }
   catch (e) {
-    throw new Error(`Không mở được trình duyệt cho E2E (${e.message.split('\n')[0]}).\n` +
-      'Cách 1: cd FE && npx playwright install chromium\nCách 2: đặt NEXUS_BROWSER_CHANNEL=chrome (hoặc msedge) để dùng trình duyệt đã cài\nCách 3: đặt NEXUS_CHROME=<đường dẫn chrome.exe>');
+    throw new Error(`Không mở được trình duyệt ${name} cho E2E (${e.message.split('\n')[0]}).\n` +
+      `Cài bằng npx playwright install ${name}. Với Chromium có thể đặt NEXUS_BROWSER_CHANNEL=chrome hoặc msedge.`);
   }
 }
 export const fileExists = existsSync;
 
-export async function page(b, { width = 1440, height = 1000, session } = {}) {
-  const ctx = await b.newContext({ viewport: { width, height }, locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh' });
+export async function page(b, { width, height, session } = {}) {
+  const deviceName = process.env.NEXUS_DEVICE_PROFILE;
+  const profile = deviceName ? devices[deviceName] : undefined;
+  if (deviceName && !profile) throw new Error('Không tìm thấy thiết bị Playwright ' + deviceName);
+  const viewport = { width: width ?? profile?.viewport.width ?? 1440, height: height ?? profile?.viewport.height ?? 1000 };
+  const ctx = await b.newContext({ ...profile, viewport, locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh' });
   if (session) await ctx.addInitScript(([t, id]) => { if (!sessionStorage.getItem('nexus.session')) { sessionStorage.setItem('nexus.session', t); sessionStorage.setItem('nexus.sessionId', id); } }, [session.token, session.sessionId]);
   const p = await ctx.newPage();
   p.errors = []; p.apiFailures = [];
@@ -54,10 +63,25 @@ export async function page(b, { width = 1440, height = 1000, session } = {}) {
   return p;
 }
 export async function open(p, route) {
+  await p.bringToFront();
   await p.goto(FE + '/#/' + route, { waitUntil: 'domcontentloaded' });
   await p.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   await p.waitForTimeout(500);
   await p.evaluate(() => document.fonts.ready);
+}
+export async function loginThroughPage(p, who) {
+  await open(p, 'login');
+  const form = p.locator('form').filter({ has: p.locator('input[type=email]') });
+  await form.locator('input[type=email]').fill(`${who}@nexus-demo.invalid`);
+  await form.locator('input[type=password]').fill(PASSWORD);
+  const [response] = await Promise.all([
+    p.waitForResponse((item) => new URL(item.url()).pathname === '/api/v1/auth/login'),
+    form.getByRole('button', { name: 'Đăng nhập', exact: true }).click(),
+  ]);
+  const status = response.status();
+  if (status !== 200) throw new Error(`Đăng nhập giao diện của ${who} trả về ${status}`);
+  await p.waitForFunction(() => !!sessionStorage.getItem('nexus.session'));
+  return { token: await p.evaluate(() => sessionStorage.getItem('nexus.session')) };
 }
 export const shot = (p, name, full = true) => p.screenshot({ path: outPath(name + '.png'), fullPage: full });
 
@@ -81,6 +105,16 @@ export async function ensureAddress(session) {
 }
 export async function createApprovedProduct(seller, body) {
   const rest = { ...body }; delete rest.sku;
+  if (!rest.image?.startsWith('/api/v1/media/')) {
+    const file = readFileSync(join(ROOT, 'FE', 'public', 'assets', 'stitch', 'camera.webp'));
+    const form = new FormData();
+    form.append('file', new Blob([file], { type: 'image/webp' }), 'fixture.webp');
+    const uploaded = await fetch(FE + '/api/v1/seller/media', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + seller.token }, body: form,
+    });
+    if (!uploaded.ok) throw new Error('Không tải được ảnh sản phẩm kiểm thử: ' + uploaded.status);
+    rest.image = (await uploaded.json()).url;
+  }
   const p = await apiCall('/seller/products', { method: 'POST', token: seller.token, key: uuid(), body: { saleMode: 'FIXED_PRICE', ...rest } });
   await apiCall('/seller/products/' + p.id + '/submit', { method: 'POST', token: seller.token });
   const admin = await login('admin');
@@ -92,10 +126,12 @@ export async function ensureLiveAuction(seller, seconds = 120) {
   if (live && Date.parse(live.ends_at) - Date.now() > Math.min(seconds, 120) * 1000) return live;
   const tag = uuid().slice(0, 6).toUpperCase();
   const admin = await login('admin');
-  const cat = (await apiCall('/categories'))[0].id;
+  const categories = await apiCall('/categories');
+  const cat = categories.find((c) => c.code === 'OTHER') ?? categories.find((c) => !c.attribute_schema?.length);
+  if (!cat) throw new Error('Không có danh mục trống thuộc tính cho lô kiểm thử.');
   const event = await apiCall('/operations/auction-events/demo', { method: 'POST', token: admin.token, body: { durationMinutes: 10, startsInSeconds: 5 } });
-  const p = await createApprovedProduct(seller, { categoryId: cat, title: `Phiên trực tiếp E2E ${tag}`, description: 'Dữ liệu giả cho kiểm thử giao diện phiên đang diễn ra.', condition: 'USED', price: '15000000', image: '/assets/stitch/camera.webp', status: 'ACTIVE', saleMode: 'AUCTION', initialQuantity: 1 });
-  const a = await apiCall('/seller/auctions', { method: 'POST', token: seller.token, key: uuid(), body: { productId: p.id, eventId: event.id, startingPrice: '18000000', increment: '100000' } });
+  const p = await createApprovedProduct(seller, { categoryId: cat.id, title: `Phiên trực tiếp E2E ${tag}`, description: 'Dữ liệu giả cho kiểm thử giao diện phiên đang diễn ra.', condition: 'USED', estimatedValue: '18000000', estimateBasis: 'Giá tạo riêng cho kịch bản kiểm thử.', status: 'ACTIVE', saleMode: 'AUCTION', initialQuantity: 1 });
+  const a = await apiCall('/seller/auctions', { method: 'POST', token: seller.token, key: uuid(), body: { productId: p.id, eventId: event.id, startingPrice: '18000000', increment: '200000' } });
   await apiCall(`/seller/auctions/${a.id}/schedule`, { method: 'POST', token: seller.token });
   for (let i = 0; i < 40; i++) { const x = await apiCall('/auctions/' + a.id); if (x.status === 'ACTIVE') return x; await sleep(1000); }
   throw new Error('live auction did not become ACTIVE');

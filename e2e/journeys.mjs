@@ -215,7 +215,7 @@ try {
   await open(mobile, 'products/' + productId); await shot(mobile, 'j3-02-mobile-product', false);
   R.ok('mobile: product page has no horizontal overflow', (await overflowX(mobile)) <= 1);
   await ensureAddress(buyerAm);
-  await clickAction(mobile, /Thêm và đến giỏ/);
+  await clickAction(mobile, /^shopping_bags*Mua ngay|^Mua ngay$/);
   await mobile.waitForURL(/#\/cart/, { timeout: 10000 });
   await open(mobile, 'checkout');
   await clickAction(mobile, /Kiểm tra giá & nhận báo cước/);

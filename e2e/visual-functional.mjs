@@ -7,9 +7,11 @@ const map = readFileSync(new URL('../src/stitch/screenMap.ts', import.meta.url),
   .map(([, id, route, functional]) => ({ id, route, functional }))
   .filter((e) => !ONLY || ONLY.includes(e.id));
 const R = new Report('visual-functional');
-const who = (route) => route.startsWith('seller/') ? 'seller-b' : route.startsWith('admin/') ? 'admin' : route.startsWith('operations') ? 'support' : ['', 'catalog', 'auctions', 'login', 'register'].includes(route) ? null : 'buyer-b';
-const sessions = Object.fromEntries(await Promise.all(['seller-b', 'admin', 'support', 'buyer-b'].map(async (w) => [w, await login(w)])));
-const buyer = sessions['buyer-b'];
+// The order screens need a buyer who already has a COMPLETED order; on a clean database that is the buyer business-audit used (NEXUS_E2E_BUYER=buyer-a).
+const BUYER = process.env.NEXUS_E2E_BUYER ?? 'buyer-b';
+const who = (route) => route.startsWith('seller/') ? 'seller-b' : route.startsWith('admin/') ? 'admin' : route.startsWith('operations') ? 'support' : ['', 'catalog', 'auctions', 'login', 'register'].includes(route) ? null : BUYER;
+const sessions = Object.fromEntries(await Promise.all(['seller-b', 'admin', 'support', BUYER].map(async (w) => [w, await login(w)])));
+const buyer = sessions[BUYER];
 const orders = await apiCall('/orders', { token: buyer.token });
 const completed = orders.find((o) => o.status === 'COMPLETED');
 const active = await ensureLiveAuction(sessions['seller-b']);

@@ -26,6 +26,9 @@ for (const [who, route] of roles) {
   R.ok(`${who}: 25×Tab never focuses an off-screen/hidden drawer item`, forward.every((s) => !s.inAside && (s.tag === 'BODY' || s.onScreen)), forward.filter((s) => s.inAside || !s.onScreen).slice(0, 2).map((s) => s.label).join(' | '));
   await menu.click();
   await p.waitForTimeout(250);
+  // The drawer slides in with a CSS transition; a freshly started, busy browser can hold the first frames back for a few seconds.
+  // The trap check below is about where focus may go, so wait until the slide has actually finished (never longer than 6 s).
+  await p.waitForFunction(() => (document.getElementById('workspace-drawer')?.getBoundingClientRect().x ?? -1) >= 0, null, { timeout: 6000 }).catch(() => {});
   const opened = await state(p);
   R.ok(`${who}: open → aria-expanded=true, role=dialog, aria-modal, focus inside, scroll locked`, opened.expanded === 'true' && opened.role === 'dialog' && opened.modal === 'true' && opened.inAside && opened.overflow === 'hidden', JSON.stringify(opened));
   const trapped = [];
