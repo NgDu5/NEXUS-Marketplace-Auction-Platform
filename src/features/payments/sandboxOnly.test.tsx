@@ -39,6 +39,63 @@ describe('VNPAY sandbox only: no fake payment controls', () => {
     expect(screen.queryByText(/mô phỏng/i)).toBeNull();
   });
 
+  const refundRow = (over: Partial<RefundRow>): RefundRow => ({ id: 'u1', order_id: 'ou1', order_number: 'NX-U1', amount: '140900', reason_code: 'COMPLAINT', status: 'UNKNOWN', requested_at: '2026-11-19T10:00:00Z', processed_at: null, failure_note: null, requested_by: 'someone', approved_by: 'other', case_id: null, provider_mode: 'SANDBOX', ...over });
+  const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+  it('an UNKNOWN refund can be closed by hand only through a form that asks for written evidence, and "no refund" never offers the portal screen as proof', async () => {
+    const calls: { url: string; body: unknown }[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') { calls.push({ url, body: JSON.parse(String(init.body)) }); return json(refundRow({ status: 'SUCCEEDED' })); }
+      return json([refundRow({})]);
+    }));
+    sessionStorage.setItem('nexus.session', 't');
+    render(wrap(<RefundsPage />));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Chưa rõ kết quả' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Đóng thủ công có bằng chứng' }));
+    expect(screen.getByTestId('refund-manual-close')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Cổng merchant VNPAY/ })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Kết quả theo bằng chứng/), { target: { value: 'FAILED' } });
+    expect(screen.queryByRole('option', { name: /Cổng merchant VNPAY/ })).toBeNull();
+    expect(screen.getByRole('option', { name: /Văn bản của VNPAY/ })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Mã tham chiếu bằng chứng/), { target: { value: ' TICKET-2003 ' } });
+    fireEvent.change(screen.getByLabelText(/Ghi chú/), { target: { value: 'Đã xem email hỗ trợ của VNPAY ngày 20/11.' } });
+    fireEvent.click(screen.getByRole('button', { name: /Xác nhận đóng thủ công/ }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].url).toContain('/operations/refunds/u1/manual-close');
+    expect(calls[0].body).toEqual({ outcome: 'FAILED', evidenceKind: 'VNPAY_SUPPORT', evidenceRef: 'TICKET-2003', note: 'Đã xem email hỗ trợ của VNPAY ngày 20/11.' });
+  });
+
+  it('an order cancelled before delivery is refunded by itself: it is labelled "Tự động", while a refund after delivery has no such label and still waits for an administrator', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json([
+      refundRow({ id: 'a1', order_number: 'NX-A1', reason_code: 'ORDER_CANCELLED', status: 'SUCCEEDED', approved_by: null, provider_mode: 'WALLET' }),
+      refundRow({ id: 'a2', order_number: 'NX-A2', reason_code: 'COMPLAINT', status: 'REQUESTED', approved_by: null, provider_mode: null }),
+      refundRow({ id: 'a3', order_number: 'NX-A3', reason_code: 'SELLER_UNAVAILABLE', status: 'REQUESTED', approved_by: null, provider_mode: null, failure_note: 'Không tự hoàn được: thiếu mã giao dịch. Chờ quản trị viên duyệt.' }),
+    ])));
+    sessionStorage.setItem('nexus.session', 't');
+    render(wrap(<RefundsPage />));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Tất cả' }));
+    await screen.findAllByTestId('refund-reason');
+    expect(screen.getAllByTestId('refund-reason').map((n) => n.textContent)).toEqual(['Hủy đơn trước khi giao', 'Khiếu nại sau giao', 'Người bán không còn bán']);
+    expect(screen.getAllByTestId('refund-automatic')).toHaveLength(1);
+    expect(screen.getByText(/Quản trị viên chỉ duyệt khoản hoàn sau khi hàng đã giao/)).toBeInTheDocument();
+    // the two that wait keep their approve button; the automatic one that was refused keeps its note for the administrator
+    expect(screen.getAllByRole('button', { name: /Duyệt hoàn tiền/ })).toHaveLength(2);
+    expect(screen.getByText(/Không tự hoàn được: thiếu mã giao dịch/)).toBeInTheDocument();
+  });
+
+  it('the person who requested or approved the refund is told up front that they cannot close it, and a closed refund shows who closed it on what evidence', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json([refundRow({ id: 'u2', approved_by: 'staff' }), refundRow({ id: 'u3', status: 'SUCCEEDED', manual_closure: { outcome: 'SUCCEEDED', evidence_kind: 'VNPAY_SUPPORT', evidence_ref: 'TICKET-1001', note: 'Đã xem email hỗ trợ của VNPAY.', closed_by_name: 'Quản trị B', closed_at: '2026-11-20T03:00:00Z' } })])));
+    sessionStorage.setItem('nexus.session', 't');
+    render(wrap(<RefundsPage />));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Tất cả' }));
+    expect(await screen.findByTestId('refund-four-eyes')).toBeInTheDocument();
+    const closed = screen.getByTestId('refund-manual-closure');
+    expect(closed.textContent).toMatch(/VNPAY đã hoàn tiền/);
+    expect(closed.textContent).toMatch(/Quản trị B/);
+    expect(closed.textContent).toMatch(/TICKET-1001/);
+    expect(screen.getAllByRole('button', { name: 'Đóng thủ công có bằng chứng' })).toHaveLength(1);
+  });
+
   const upgraded = (extra: Record<string, unknown> = {}) => ({ id: 'o2', status: 'AWAITING_PAYMENT', total_amount: '150000', payment_due_at: '2099-01-01T00:00:00Z', payments: [attempt('s1', 'SIMULATED', 'PENDING'), attempt('s2', 'SIMULATED', 'UNKNOWN')], ...extra }) as unknown as OrderDetail;
 
   it('an upgraded Buyer whose only open attempts are old simulated ones can still choose a method, and no wording is wrapped in literal quote marks', () => {
@@ -73,6 +130,17 @@ describe('VNPAY sandbox only: no fake payment controls', () => {
     expect(calls[0].url).toContain('/payments/v1/resume');
     expect(calls[0].url).not.toContain('/orders/');
     expect(calls[0].method).toBe('POST');
+  });
+
+  it('a server without VNPAY does not let a Buyer start an online payment that would stay stuck', async () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ balance: '0', provider_mode: 'SIMULATED' }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetch);
+    sessionStorage.setItem('nexus.session', 't');
+    render(wrap(<PaymentMethodChooser order={upgraded({ payments: [] })} />));
+    // the wallet answer is what says there is no gateway
+    await waitFor(() => expect(screen.getByTestId('vnpay-option-note').textContent).toMatch(/chưa cài đặt VNPAY/));
+    expect(screen.queryByRole('button', { name: /Thanh toán qua VNPAY|VNPAY mới/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Chưa có phương thức thanh toán dùng được' })).toBeDisabled();
   });
 
   it('the chooser itself never shows literal quote marks around its copy', () => {
