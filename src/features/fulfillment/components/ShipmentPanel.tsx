@@ -17,7 +17,7 @@ export function ShipmentPanel({ order, seller, ops }: { order: OrderDetail; sell
     {reviewHold && <Notice tone="error" title="Bàn giao bị chặn">Đơn cần đối soát thanh toán; không chuẩn bị/tạo vận đơn/bàn giao cho đến khi xử lý ngoài hệ thống.</Notice>}
     {!ship && <LabelRequest order={order} seller={seller} ops={ops} ready={ready} reviewHold={reviewHold} updater={updater} />}
     {ship && <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <ShipmentWaybill order={order} ship={ship} updater={updater} />
+      <ShipmentWaybill order={order} ship={ship} updater={updater} retryScope={ready && (seller || ops) && can('SHIPPING.CREATE_SHIPMENT') ? (seller ? 'seller' : 'operations') : null} />
       <ShipmentJourney orderId={order.id} ship={ship} updater={updater} />
     </div>}
   </section>;

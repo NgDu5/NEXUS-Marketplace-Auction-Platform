@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ShipmentJourney } from './components/ShipmentJourney';
 import { ShipmentWaybill } from './components/ShipmentWaybill';
@@ -21,17 +21,54 @@ describe('carrier information shown to buyer and seller', () => {
     expect(carrierStatusLabel(null)).toBeNull();
   });
 
-  it('does not repeat the tracking code or the internal reference on the waybill (the code is shown with the delivery details), and never says "môi trường thử"', () => {
+  it('prints the tracking code with its barcode on the waybill, keeps the internal reference off it, and never says "môi trường thử"', () => {
     wrap(<ShipmentWaybill order={order} ship={ship()} updater={false} />);
-    expect(screen.queryByText('LY7FBK')).toBeNull();
+    expect(screen.getByText('LY7FBK')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Mã vạch của LY7FBK' })).toBeInTheDocument();
     expect(screen.queryByTestId('request-reference')).toBeNull();
     expect(document.body.textContent).not.toMatch(/môi trường thử/i);
     expect(document.body.textContent).toContain('Vận đơn Giao Hàng Nhanh');
   });
 
+  it('shows no barcode before there is a tracking code', () => {
+    wrap(<ShipmentWaybill order={order} ship={ship({ tracking_code: null, request_status: 'FAILED' })} updater={false} />);
+    expect(screen.queryByTestId('waybill-code')).toBeNull();
+  });
+
   it('keeps the internal request reference for staff only', () => {
     wrap(<ShipmentWaybill order={order} ship={ship()} updater />);
     expect(screen.getByTestId('request-reference')).toHaveTextContent('NX-S-1');
+  });
+
+  const refused = () => ship({ request_status: 'FAILED', delivery_status: 'AWAITING_HANDOFF', tracking_code: null, version: 3, failure_reason: 'Khu vực này đang quá tải' });
+  const failedOrder = { ...order, id: 'o1' } as OrderDetail;
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('says why GHN refused and lets the seller try again as a new, nameable attempt', async () => {
+    const fake = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fake);
+    wrap(<ShipmentWaybill order={failedOrder} ship={refused()} updater={false} retryScope="seller" />);
+    expect(screen.getByTestId('failure-reason')).toHaveTextContent('GHN trả lời: Khu vực này đang quá tải');
+    expect(document.body.textContent).not.toContain('Truy vấn lại cùng tham chiếu');
+    fireEvent.click(screen.getByRole('button', { name: /Tạo lại vận đơn/ }));
+    await waitFor(() => expect(fake).toHaveBeenCalled());
+    expect(String(fake.mock.calls[0][0])).toContain('/seller/orders/o1/shipment');
+    expect(new Headers(fake.mock.calls[0][1].headers).get('Idempotency-Key')).toBe('shipment:o1:v3');
+  });
+
+  it('gives the buyer the reason but no retry button, and never offers to type in GHN’s answer', () => {
+    const { unmount } = wrap(<ShipmentWaybill order={failedOrder} ship={refused()} updater={false} />);
+    expect(screen.getByTestId('failure-reason')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+    unmount();
+    wrap(<ShipmentWaybill order={failedOrder} ship={refused()} updater retryScope="operations" />);
+    expect(screen.queryByRole('button', { name: /Đối soát/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Tạo lại vận đơn/ })).toBeInTheDocument();
+  });
+
+  it('asks GHN again when its answer never came', () => {
+    wrap(<ShipmentWaybill order={failedOrder} ship={ship({ request_status: 'UNKNOWN', delivery_status: 'AWAITING_HANDOFF', tracking_code: null })} updater={false} retryScope="seller" />);
+    expect(screen.getByRole('button', { name: /Hỏi lại GHN/ })).toBeInTheDocument();
   });
 
   it('shows the GHN status next to the four steps, and no staff buttons or "no button" warning to a buyer', () => {
