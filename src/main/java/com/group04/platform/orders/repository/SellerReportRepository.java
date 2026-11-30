@@ -16,8 +16,9 @@ public class SellerReportRepository {
     private static final String BASE = """
         with sold as (
           select o.id,o.order_number,o.status,o.paid_at,
-                 (o.total_amount-o.shipping_fee) gross,
+                 o.sale_amount gross,
                  @FEE@ fee,
+                 o.seller_shipping_discount shipping_subsidy,
                  @SALE_REFUND@ refund,
                  (select coalesce(sum(i.quantity),0) from order_items i where i.order_id=o.id) item_count,
                  y.released_at,y.released_amount,
@@ -34,9 +35,10 @@ public class SellerReportRepository {
     public SellerReportRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
     public Totals totals(UUID seller, Instant from, Instant to) {
-        return jdbc.queryForObject(BASE + "select count(*) orders,coalesce(sum(item_count),0) items,coalesce(sum(gross),0) gross,coalesce(sum(fee),0) fee,coalesce(sum(refund),0) refund,coalesce(sum(greatest(gross-fee-refund,0)),0) net,"
-            + "coalesce(sum(released_amount),0) released from sold",
-            (rs, n) -> new Totals(rs.getInt("orders"), rs.getInt("items"), Long.toString(rs.getLong("gross")), Long.toString(rs.getLong("fee")), Long.toString(rs.getLong("refund")), Long.toString(rs.getLong("net")), Long.toString(rs.getLong("released"))),
+        return jdbc.queryForObject(BASE + "select count(*) orders,coalesce(sum(item_count),0) items,coalesce(sum(gross),0) gross,coalesce(sum(fee),0) fee,coalesce(sum(refund),0) refund,"
+            + "coalesce(sum(greatest(gross-fee-refund-shipping_subsidy,0)),0) net,coalesce(sum(shipping_subsidy),0) shipping_subsidy,coalesce(sum(released_amount),0) released from sold",
+            (rs, n) -> new Totals(rs.getInt("orders"), rs.getInt("items"), Sql.decimal(rs, "gross"), Sql.decimal(rs, "fee"), Sql.decimal(rs, "refund"), Sql.decimal(rs, "net"),
+                Sql.decimal(rs, "released"), Sql.decimal(rs, "shipping_subsidy")),
             seller, Timestamp.from(from), Timestamp.from(to));
     }
 
@@ -46,13 +48,14 @@ public class SellerReportRepository {
 
     public List<Row> rows(UUID seller, Instant from, Instant to, int page, int size) {
         var rows = jdbc.query(BASE + "select * from sold order by paid_at desc,id limit ? offset ?", (rs, n) -> {
-            long gross = rs.getLong("gross"), fee = rs.getLong("fee"), refund = rs.getLong("refund");
+            long gross = rs.getLong("gross"), fee = rs.getLong("fee"), refund = rs.getLong("refund"), shipping = rs.getLong("shipping_subsidy");
             Instant released = Sql.instant(rs, "released_at");
             String state = released != null ? "RELEASED" : rs.getBoolean("blocked") ? "HELD" : "PENDING";
             return new Row(Sql.uuid(rs, "id"), rs.getString("order_number"), rs.getString("status"), Sql.instant(rs, "paid_at"), List.of(), rs.getInt("item_count"), Long.toString(gross), Long.toString(fee), Long.toString(refund),
-                Long.toString(Math.max(gross - fee - refund, 0)), state, released);
+                Long.toString(Math.max(gross - fee - refund - shipping, 0)), state, released, Long.toString(shipping));
         }, seller, Timestamp.from(from), Timestamp.from(to), size, (long) page * size);
-        return rows.stream().map(r -> new Row(r.orderId(), r.orderNumber(), r.orderStatus(), r.paidAt(), items(r.orderId()), r.itemCount(), r.gross(), r.fee(), r.refund(), r.net(), r.moneyState(), r.releasedAt())).toList();
+        return rows.stream().map(r -> new Row(r.orderId(), r.orderNumber(), r.orderStatus(), r.paidAt(), items(r.orderId()), r.itemCount(), r.gross(), r.fee(), r.refund(), r.net(),
+            r.moneyState(), r.releasedAt(), r.shippingSubsidy())).toList();
     }
 
     private List<Item> items(UUID order) {

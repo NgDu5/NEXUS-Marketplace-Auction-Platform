@@ -14,10 +14,11 @@ public final class SellerReportDtos {
     public record Item(UUID productId, String title, String sku, int quantity, String unitPrice) {}
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-    public record Row(UUID orderId, String orderNumber, String orderStatus, Instant paidAt, List<Item> items, int itemCount, String gross, String fee, String refund, String net, String moneyState, Instant releasedAt) {}
+    public record Row(UUID orderId, String orderNumber, String orderStatus, Instant paidAt, List<Item> items, int itemCount, String gross, String fee, String refund,
+                      String net, String moneyState, Instant releasedAt, String shippingSubsidy) {}
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-    public record Totals(int orders, int itemsSold, String gross, String fees, String refunds, String net, String released) {}
+    public record Totals(int orders, int itemsSold, String gross, String fees, String refunds, String net, String released, String shippingSubsidy) {}
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record Report(String currency, String timezone, String from, String to, Totals totals, Funds balances, int page, int size, long totalRows, List<Row> rows, Instant asOf) {}
