@@ -5,6 +5,7 @@ import { OrderEvidencePanel } from '../../program/components/OrderEvidencePanel'
 import { PaymentReviewPanel } from '../../payments/components/PaymentReviewPanel';
 import { PaymentAttempts } from '../../payments/components/PaymentAttempts';
 import { ShipmentPanel } from '../../fulfillment/components/ShipmentPanel';
+import { OrderReviewPanel } from '../../reputation/components/OrderReviewPanel';
 import { AddressPanel } from '../components/AddressPanel';
 import { CancelPanel } from '../components/CancelPanel';
 import { DerivedTimeline, Timeline } from '../components/OrderTimeline';
@@ -17,6 +18,7 @@ import { useOrderView } from '../hooks/useOrderView';
 import { time } from '../../../shared/lib/format';
 import { Notice, QueryState } from '../../../shared/ui/Feedback';
 import { Icon } from '../../../shared/ui/Icon';
+import { OrderDossierPanel } from '../../catalog/components/DossierPanel';
 
 export function OrderPage({ id }: { id: string }) {
   const view = useOrderView(id);
@@ -32,6 +34,7 @@ export function OrderPage({ id }: { id: string }) {
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
       <div className="xl:col-span-7 flex flex-col gap-6">
         <OrderSnapshot o={o} />
+        <OrderDossierPanel id={id} />
         <AddressPanel o={o} ship={ship} />
       </div>
       <div className="xl:col-span-5 flex flex-col gap-6">
@@ -39,10 +42,12 @@ export function OrderPage({ id }: { id: string }) {
         <section className="rounded-xl bg-surface-container-low p-6" aria-labelledby="pay-h"><h2 id="pay-h" className="font-headline-sm text-headline-sm flex items-center gap-2 mb-3"><Icon name="credit_card" className="text-primary" />Thông tin thanh toán</h2><PaymentAttempts order={o} buyer={buyer} /></section>
       </div>
     </div>
-    {(ops || (ship && !seller)) && <ShipmentPanel order={o} seller={seller} ops={ops} />}
+    {/* the seller handles shipments on their own page; here the panel appears only when the label needs them (refused or unanswered) */}
+    {(ops || (ship && (!seller || ship.request_status !== 'SUCCEEDED'))) && <ShipmentPanel order={o} seller={seller} ops={ops} />}
     {(buyer || seller || ops) && o.status !== 'AWAITING_PAYMENT' && o.status !== 'CANCELLED' && <OrderEvidencePanel orderId={o.id} status={o.status} buyer={buyer} seller={seller} />}
     {ops && can('PAYMENT.REVIEW') && !buyer && !seller && o.payment_review_status === 'REQUIRED' && <PaymentReviewPanel orderId={o.id} />}
     {(buyer || seller) && <OrderCasesPanel o={o} buyer={buyer} seller={seller} />}
+    {(buyer || seller) && o.status === 'COMPLETED' && <OrderReviewPanel key={o.id} order={o} buyer={buyer} />}
     {(mayCancel || (buyer && o.status === 'AWAITING_PAYMENT')) && <CancelPanel o={o} id={id} buyer={buyer} mayCancel={mayCancel} cancelBlocked={cancelBlocked} unresolved={unresolved} />}
     {o.status === 'CANCELLED' && <Notice tone="info" title="Đơn đã hủy">{o.cancel_reason} · {time(o.cancelled_at)}. Hàng giữ đã được nhả về khả dụng.</Notice>}
     {canTimeline ? <Timeline id={id} /> : <DerivedTimeline o={o} ship={ship} />}
