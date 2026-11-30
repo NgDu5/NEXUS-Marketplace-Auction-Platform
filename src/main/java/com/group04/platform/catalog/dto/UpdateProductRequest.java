@@ -22,7 +22,9 @@ public record UpdateProductRequest(
     @Pattern(regexp = "FIXED_PRICE|AUCTION", message = "Hình thức bán chỉ là FIXED_PRICE hoặc AUCTION.") String saleMode,
     @VndAmount String estimatedValue,
     @Size(max = 500, message = "Căn cứ giá trị ước tính tối đa 500 ký tự.") String estimateBasis,
-    @Size(max = 20, message = "Tối đa 20 thuộc tính sản phẩm.") java.util.Map<String, String> attributes) {
+    @Size(max = 20, message = "Tối đa 20 thuộc tính sản phẩm.") java.util.Map<String, String> attributes,
+    @Size(max = 5, message = "Tối đa 5 ảnh giấy tờ.") java.util.List<String> documents,
+    @Size(max = 8, message = "Tối đa 8 ảnh chụp thêm.") java.util.List<String> gallery) {
 
     public UpdateProductRequest {
         condition = condition == null || condition.isBlank() ? null : strip(condition); status = strip(status); image = strip(image); categoryId = strip(categoryId);
@@ -30,5 +32,7 @@ public record UpdateProductRequest(
         estimatedValue = estimatedValue == null || estimatedValue.isBlank() ? null : strip(estimatedValue); estimateBasis = estimateBasis == null || estimateBasis.isBlank() ? null : strip(estimateBasis);
         saleMode = saleMode == null || saleMode.isBlank() ? null : saleMode.strip();
         attributes = Attributes.clean(attributes);
+        documents = Attributes.cleanList(documents, true);
+        gallery = Attributes.cleanList(gallery, true);
     }
 }
