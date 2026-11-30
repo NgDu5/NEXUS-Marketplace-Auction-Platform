@@ -19,7 +19,10 @@ Read from `role_permissions` of the running database. One account = one role. `S
 | `CASE.OPEN` | x |  |  |  |
 | `CASE.RESPOND` |  | S |  |  |
 | `CATEGORY.MANAGE` |  |  |  | x |
+| `CHAT.SUPPORT` | x | x |  |  |
 | `CHECKOUT.START` | x |  |  |  |
+| `COUPON.MANAGE` |  |  |  | x |
+| `COUPON.SHOP` |  | x |  |  |
 | `EVENT_LOG.VIEW` |  |  | x | x |
 | `INVENTORY.ADJUST` |  | S |  | x |
 | `INVOICE.VIEW` | x | S | x | x |
@@ -69,4 +72,5 @@ Read from `role_permissions` of the running database. One account = one role. `S
 | `WALLET.PAY` | x |  |  |  |
 | `WALLET.TOPUP` | x |  |  |  |
 | `WALLET.VIEW` | x |  |  |  |
+| `WALLET.WITHDRAW` | x |  |  |  |
 | `WITHDRAWAL.CREATE` |  | S |  |  |
