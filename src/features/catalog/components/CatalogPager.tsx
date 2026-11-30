@@ -1,13 +1,7 @@
-import { Icon } from '../../../shared/ui/Icon';
+import { Pager } from '../../../shared/ui/Pager';
 
-export function CatalogPager({ page, count, pageSize, onPage }: { page: number; count: number; pageSize: number; onPage: (page: number) => void }) {
-  return (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
-          <div className="flex items-center gap-2">
-            <button type="button" disabled={page === 0} onClick={() => onPage(page - 1)} className="inline-flex items-center gap-1 px-4 h-10 rounded-lg bg-surface-container-low text-on-surface-variant font-label-md text-label-md disabled:opacity-40"><Icon name="chevron_left" className="text-[16px]" />Trang trước</button>
-            <span className="w-10 h-10 rounded-lg bg-primary text-on-primary flex items-center justify-center font-label-lg text-label-lg" aria-current="page">{page + 1}</span>
-            <button type="button" disabled={count < pageSize} onClick={() => onPage(page + 1)} className="inline-flex items-center gap-1 px-4 h-10 rounded-lg bg-surface-container-low text-on-surface-variant font-label-md text-label-md disabled:opacity-40">Trang sau<Icon name="chevron_right" className="text-[16px]" /></button>
-          </div>
-        </div>
-  );
+/** Numbered pages for the product lists; `total` is the number of products matching the filters, when known. */
+export function CatalogPager({ page, count, pageSize, total, onPage }: { page: number; count: number; pageSize: number; total?: number; onPage: (page: number) => void }) {
+  const pages = total == null ? undefined : Math.max(1, Math.ceil(total / pageSize));
+  return <Pager className="pt-2" page={page} total={pages} hasNext={count >= pageSize} onPage={onPage} />;
 }
