@@ -43,7 +43,7 @@ class AuctionEventsTest extends NexusScenario {
         check("E02 running it again creates nothing (restart / second node safe)", events.ensureUpcoming(Instant.now()) == 0
             && Integer.parseInt(sql("select count(*) from auction_events where kind in ('WEDNESDAY','FRIDAY')")) == before);
         check("E02 every production event starts at local midnight on a Wednesday/Friday and lasts 24 h",
-            sql("select count(*) from auction_events where kind in ('WEDNESDAY','FRIDAY') and (extract(hour from starts_at at time zone 'Asia/Ho_Chi_Minh')<>0 or extract(isodow from starts_at at time zone 'Asia/Ho_Chi_Minh') not in (3,5) or base_ends_at-starts_at<>interval '24 hours')").equals("0"));
+            sql("select count(*) from auction_events where slot_key ~ '^(WED|FRI)-[0-9]{4}-[0-9]{2}-[0-9]{2}$' and (extract(hour from starts_at at time zone 'Asia/Ho_Chi_Minh')<>0 or extract(isodow from starts_at at time zone 'Asia/Ho_Chi_Minh') not in (3,5) or base_ends_at-starts_at<>interval '24 hours')").equals("0"));
         JsonNode list = get("/auction-events", null);
         check("E02 the event list is public and carries phase and server time", list.isArray() && list.size() > 0 && list.get(0).has("phase") && list.get(0).has("server_time") && list.get(0).has("slot_key"));
     }
