@@ -22,7 +22,7 @@ import org.springframework.test.context.TestPropertySource;
 import tools.jackson.databind.JsonNode;
 
 @TestPropertySource(properties = {"nexus.payment.provider=vnpay", "nexus.payment.vnpay.tmn-code=NEXUSTST", "nexus.payment.vnpay.hash-secret=unit-test-only-vnpay-secret-0123456789abcdef",
-    "nexus.payment.vnpay.return-url=http://localhost:5173/#/payment-return"})
+    "nexus.payment.vnpay.return-url=http://localhost:5173/#/payment-return", "nexus.refund.destination=ORIGINAL"})
 @Import(VnpayScenario.StubApi.class)
 public abstract class VnpayScenario extends NexusScenario {
     public static final String SECRET = "unit-test-only-vnpay-secret-0123456789abcdef";
