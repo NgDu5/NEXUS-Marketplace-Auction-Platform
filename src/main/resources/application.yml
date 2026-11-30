@@ -55,6 +55,14 @@ nexus:
   google:
     # OAuth 2.0 Web client id from Google Cloud Console (public value). Empty = "Continue with Google" is hidden and the endpoint answers 503.
     client-id: ${GOOGLE_CLIENT_ID:}
+  assistant:
+    gemini-enabled: ${NEXUS_ASSISTANT_GEMINI_ENABLED:false}
+    gemini-api-key: ${GEMINI_API_KEY:}
+    gemini-model: ${NEXUS_ASSISTANT_GEMINI_MODEL:gemini-3.5-flash-lite}
+    # how long the model reasons before it answers: low is much faster for look-ups; blank = the model's default
+    thinking-level: ${NEXUS_ASSISTANT_THINKING_LEVEL:low}
+    calls-per-buyer-day: ${NEXUS_ASSISTANT_CALLS_PER_BUYER_DAY:30}
+    calls-per-day: ${NEXUS_ASSISTANT_CALLS_PER_DAY:400}
   auction:
     # Time the winner has to pay, counted from the moment the result is ready. Lots of an event the Admin opened by hand (short, any length): 5 minutes here, 24 hours (1440) in production.
     payment-window-minutes: ${NEXUS_AUCTION_PAYMENT_WINDOW_MINUTES:5}
