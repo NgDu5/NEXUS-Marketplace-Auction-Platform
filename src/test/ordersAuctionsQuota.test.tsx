@@ -197,7 +197,7 @@ const createSellerAuction = (overrides: Partial<SellerAuction> = {}): SellerAuct
   seller_id: 'seller-1',
   seller_name: 'Shop Cổ Điển',
   highest_amount: null,
-  bid_count: '0',
+  bid_count: '0', bidder_count: '0',
   sku_snapshot: 'SKU-POLJOT-01',
   condition_snapshot: 'USED',
   product_description_snapshot: 'Đồng hồ nguyên bản',

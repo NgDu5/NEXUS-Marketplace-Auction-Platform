@@ -25,7 +25,7 @@ const mockSellerAuction = (overrides: Partial<SellerAuction> = {}): SellerAuctio
   seller_id: 'seller-123',
   seller_name: 'Đồng Hồ Cổ Điển',
   highest_amount: null,
-  bid_count: '0',
+  bid_count: '0', bidder_count: '0',
   sku_snapshot: 'SKU-POLJOT-01',
   condition_snapshot: 'USED',
   product_description_snapshot: 'Máy lên dây cót 23 chân kính',
@@ -55,7 +55,7 @@ describe('EndedAuctionCard Relist button on NO_BIDS status', () => {
     const lot = mockSellerAuction({
       status: 'WON',
       highest_amount: '12000000',
-      bid_count: '15',
+      bid_count: '15', bidder_count: '4',
       order_id: 'ord-winner-99',
     });
     render(<EndedAuctionCard a={lot} />);
