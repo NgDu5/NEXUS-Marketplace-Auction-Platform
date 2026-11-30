@@ -1,11 +1,19 @@
 import { queryOptions } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
-import type { AuditEntry, ExceptionRow } from './types';
+import type { AuditEntry, ReconciliationKind, ReconciliationPage } from './types';
 
 export const operationsKeys = { exceptions: ['exceptions'] as const, audit: ['audit'] as const };
 
-export const exceptionsQuery = () => queryOptions({ queryKey: operationsKeys.exceptions, queryFn: () => api<ExceptionRow[]>('/operations/exceptions'), refetchInterval: 15000 });
+export const reconciliationQuery = (kind: ReconciliationKind, q: string, page: number) => queryOptions({
+  queryKey: [...operationsKeys.exceptions, kind, q, page],
+  queryFn: ({ signal }) => api<ReconciliationPage>('/operations/reconciliation?' + new URLSearchParams({
+    kind, q, page: String(page),
+  }), { signal }),
+  refetchInterval: 15000,
+});
 
-export const auditQuery = (options: { refetchInterval?: number; enabled?: boolean } = {}) => queryOptions({
-  queryKey: operationsKeys.audit, queryFn: () => api<AuditEntry[]>('/operations/audit'), refetchInterval: options.refetchInterval, enabled: options.enabled,
+export const auditQuery = (options: { enabled?: boolean; search?: string } = {}) => queryOptions({
+  queryKey: [...operationsKeys.audit, options.search ?? ''],
+  queryFn: ({ signal }) => api<AuditEntry[]>('/operations/audit' + (options.search ? '?' + options.search : ''), { signal }),
+  enabled: options.enabled,
 });

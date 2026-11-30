@@ -2,15 +2,20 @@ import { queryOptions } from '@tanstack/react-query';
 import { api, command } from '../../shared/api/client';
 
 export type ApplicantType = 'INDIVIDUAL' | 'HOUSEHOLD' | 'BUSINESS';
+export type DocumentKind = 'PAPER' | 'SHOP';
+/** A photo sent with an application, as a data URL. */
+export interface ApplicationDocument { kind: DocumentKind; data: string }
+export const DOCUMENT_KIND: Record<DocumentKind, string> = { PAPER: 'Giấy tờ', SHOP: 'Cửa hàng / hàng hóa' };
+
 export interface SellerApplication {
   id: string; status: 'SUBMITTED' | 'APPROVED' | 'REJECTED'; applicant_type: ApplicantType; shop_name: string; legal_name: string | null; tax_code: string | null; identity_number_masked: string | null;
-  contact_name: string; contact_phone: string; pickup_address: string; payout_bank: string; payout_account_name: string; payout_account_masked: string; note: string | null;
+  contact_name: string; contact_phone: string; pickup_address: string | null; documents?: { id: string; kind: DocumentKind }[]; payout_bank: string; payout_account_name: string; payout_account_masked: string; note: string | null;
   submitted_at: string; decided_at: string | null; decision_reason: string | null;
 }
 export interface SellerApplicationRow { applicant_id: string; applicant_name: string; applicant_email: string; application: SellerApplication }
 export interface SellerApplicationBody {
-  applicantType: ApplicantType; shopName: string; legalName?: string; taxCode?: string; identityNumber?: string; contactName: string; contactPhone: string; pickupAddress: string;
-  payoutBank: string; payoutAccountName: string; payoutAccountNumber: string; note?: string;
+  applicantType: ApplicantType; shopName: string; legalName?: string; taxCode?: string; identityNumber?: string;
+  payoutBank: string; payoutAccountName: string; payoutAccountNumber: string; documents: ApplicationDocument[];
 }
 
 export const sellerKeys = { mine: ['seller-application'] as const, queue: ['seller-applications'] as const };

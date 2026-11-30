@@ -19,6 +19,12 @@ import { ErrorMessage } from '../../../shared/ui/Feedback';
 import { Icon } from '../../../shared/ui/Icon';
 import { Link } from '../../../shared/ui/Link';
 
+const LOGIN_GALLERY = [
+  '/assets/living-vault/auth-login-1.jpg',
+  '/assets/living-vault/auth-login-2.jpg',
+  '/assets/living-vault/auth-login-3.jpg',
+] as const;
+
 const wrongCredentials = (error: Error) =>
   error instanceof ApiError && (error.code === 'INVALID_CREDENTIALS' || error.status === 401);
 
@@ -111,15 +117,6 @@ export function LoginPage() {
             ) : (
               <div className="flex flex-col gap-5">
                 <GoogleSignInButton onCredential={(c) => void withGoogle(c)} disabled={busy} />
-
-                <div className="relative flex items-center justify-center my-1">
-                  <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-white/10" />
-                  </div>
-                  <span className="relative px-4 text-[11px] uppercase tracking-wider text-white/40 bg-[#1e231b]">
-                    Hoặc đăng nhập với mật khẩu
-                  </span>
-                </div>
 
                 {error && (
                   <ErrorMessage
@@ -235,13 +232,12 @@ export function LoginPage() {
           </div>
         </div>
 
-        {/* Right Visual Art Panel (Reference Image 3) */}
+        {/* Right Visual Art Panel */}
         <div className="hidden lg:block lg:col-span-5 p-4 sm:p-5">
           <AuthVisualPanel
-            badge="Bảo Chứng Độc Bản VIP"
             title="Những tuyệt tác di sản, chờ đón người chủ nhân."
-            quote="Nơi lưu giữ, giám định và đấu giá các bảo vật vô giá với công nghệ xác thực nguồn gốc minh bạch."
-            image="/landing-pages/inner-green-assets/card-auction.webp"
+            quote="Xem hồ sơ hiện vật, tham gia đấu giá và theo dõi đơn hàng của bạn."
+            images={LOGIN_GALLERY}
           />
         </div>
       </div>

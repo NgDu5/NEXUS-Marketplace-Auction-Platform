@@ -31,7 +31,7 @@ export interface Role { id: string; code: string; name: string; description: str
 export interface Permission { code: string; description: string; is_active: boolean }
 export interface UserRow { id: string; email: string; full_name: string; status: AccountStatus; role: Role_; seller_approved: boolean | null }
 
-export interface RegisterBody { email: string; password: string; fullName: string; phone: string }
+export interface RegisterBody { email: string; password: string; fullName: string; phone: string; acceptTerms?: boolean }
 export interface SellerRegisterBody extends RegisterBody { accountType: 'SELLER'; application: import('./sellerApplications').SellerApplicationBody }
 export interface ProfileBody { fullName: string; phone: string }
 

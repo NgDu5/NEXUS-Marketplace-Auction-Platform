@@ -1,21 +1,44 @@
-import { Icon } from '../../../shared/ui/Icon';
+import { useState } from 'react';
+import { AUDIT_AREAS } from '../../../shared/lib/labels';
+import { defaultAuditFilters, type AuditFiltersValue } from '../model';
 
-export type ActorFilter = 'ALL' | 'USER' | 'SYSTEM';
-export type RangeFilter = 'ALL' | '1h' | '24h';
+export function AuditFilters({ applied, onApply }: { applied: AuditFiltersValue; onApply: (value: AuditFiltersValue) => void }) {
+  const [draft, setDraft] = useState(applied);
+  const active = draft.q !== '' || draft.area !== '' || draft.actor !== 'ALL' || draft.range !== 'ALL'
+    || applied.q !== '' || applied.area !== '' || applied.actor !== 'ALL' || applied.range !== 'ALL';
+  function update<K extends keyof AuditFiltersValue>(key: K, value: AuditFiltersValue[K]) {
+    setDraft((filters) => ({ ...filters, [key]: value }));
+  }
 
-export function AuditFilters({ q, setQ, actor, setActor, range, onRange, active }: {
-  q: string; setQ: (q: string) => void; actor: ActorFilter; setActor: (a: ActorFilter) => void; range: RangeFilter; onRange: (r: RangeFilter) => void; active: string[];
-}) {
-  const clear = () => { setQ(''); setActor('ALL'); onRange('ALL'); };
-  return (
-    <section className="rounded-xl bg-surface-container-low p-4 mb-4 flex flex-col gap-3" aria-label="Bộ lọc nhật ký">
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-        <label className="relative md:col-span-5"><span className="sr-only">Lọc</span><Icon name="filter_alt" className="absolute left-3 top-1/2 -translate-y-1/2 text-outline" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Lọc theo hành động hoặc mô tả…" className="nx-input pl-10 h-11" /></label>
-        <label className="md:col-span-3 nx-label"><span className="sr-only">Khoảng thời gian</span><select value={range} onChange={(e) => onRange(e.target.value as RangeFilter)} className="nx-input h-11"><option value="ALL">Khoảng thời gian: tất cả</option><option value="1h">1 giờ gần nhất</option><option value="24h">24 giờ gần nhất</option></select></label>
-        <label className="md:col-span-3 nx-label"><span className="sr-only">Tác nhân</span><select value={actor} onChange={(e) => setActor(e.target.value as typeof actor)} className="nx-input h-11"><option value="ALL">Tác nhân: tất cả</option><option value="USER">Người dùng</option><option value="SYSTEM">Hệ thống / Worker</option></select></label>
-        <button type="button" className="nx-btn-secondary h-11 md:col-span-1" onClick={clear} disabled={!active.length}>Xóa</button>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 font-label-sm text-label-sm"><span className="text-outline uppercase">Đang áp bộ lọc</span>{active.length ? active.map((x) => <span key={x} className="nx-chip bg-surface-container-highest text-on-surface-variant">{x}</span>) : <span className="text-on-surface-variant">Không có</span>}<span className="ml-auto text-on-surface-variant flex items-center gap-1"><Icon name="lock" className="text-[14px]" />Support không xem được nhật ký thô; chỉ Admin (AUDIT_LOG.VIEW). Lọc theo tài nguyên: </span></div>
-    </section>
-  );
+  return <form aria-label="Bộ lọc nhật ký" className="rounded-xl bg-surface-container-low p-4 mb-4 space-y-4"
+    onSubmit={(event) => { event.preventDefault(); onApply({ ...draft, q: draft.q.trim() }); }}>
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
+      <label className="nx-label xl:col-span-2">Tìm trong nhật ký
+        <input type="search" value={draft.q} maxLength={200} onChange={(e) => update('q', e.target.value)}
+          placeholder="Hành động, lý do hoặc mã" className="nx-input min-h-11" />
+      </label>
+      <label className="nx-label">Nhóm nghiệp vụ
+        <select value={draft.area} onChange={(e) => update('area', e.target.value)} className="nx-input min-h-11">
+          <option value="">Tất cả nhóm</option>
+          {AUDIT_AREAS.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+          <option value="other">Khác</option>
+        </select>
+      </label>
+      <label className="nx-label">Thời gian
+        <select value={draft.range} onChange={(e) => update('range', e.target.value as AuditFiltersValue['range'])} className="nx-input min-h-11">
+          <option value="ALL">Mọi lúc</option><option value="1h">1 giờ gần nhất</option><option value="24h">24 giờ gần nhất</option>
+        </select>
+      </label>
+      <label className="nx-label">Tác nhân
+        <select value={draft.actor} onChange={(e) => update('actor', e.target.value as AuditFiltersValue['actor'])} className="nx-input min-h-11">
+          <option value="ALL">Tất cả tác nhân</option><option value="USER">Người dùng</option><option value="SYSTEM">Hệ thống</option>
+        </select>
+      </label>
+    </div>
+    <div className="flex flex-wrap justify-end gap-2">
+      <button type="button" className="nx-btn-secondary min-h-11" disabled={!active}
+        onClick={() => { setDraft(defaultAuditFilters); onApply(defaultAuditFilters); }}>Xóa bộ lọc</button>
+      <button type="submit" className="nx-btn min-h-11">Lọc nhật ký</button>
+    </div>
+  </form>;
 }

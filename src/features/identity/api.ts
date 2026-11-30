@@ -40,7 +40,8 @@ export const addressKeys = { all: ['addresses'] as const, provinces: ['geo', 'pr
 export const addressesQuery = () => queryOptions({ queryKey: addressKeys.all, queryFn: () => api<Address[]>('/me/addresses') });
 export const provincesQuery = () => queryOptions({ queryKey: addressKeys.provinces, queryFn: () => api<Province[]>('/geo/provinces'), staleTime: Infinity });
 export const wardsQuery = (code: string) => queryOptions({ queryKey: ['geo', 'wards', code], queryFn: () => api<Ward[]>('/geo/provinces/' + encodeURIComponent(code) + '/wards'), enabled: !!code, staleTime: Infinity });
-export const saveAddress = (id: string | null, body: AddressBody) => command<Address>(id ? '/me/addresses/' + id : '/me/addresses', body, id ? 'PATCH' : 'POST');
+// the server asks the carrier about the address before saving it, which can take longer than an ordinary call
+export const saveAddress = (id: string | null, body: AddressBody) => api<Address>(id ? '/me/addresses/' + id : '/me/addresses', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(60000) });
 export const makeDefaultAddress = (id: string) => command<Address>('/me/addresses/' + id + '/default', undefined, 'PUT');
 export const deactivateAddress = (id: string) => command<Address>('/me/addresses/' + id + '/deactivate');
 

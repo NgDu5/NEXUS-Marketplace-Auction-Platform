@@ -2,38 +2,46 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { auditQuery } from '../api';
 import { AuditChangePanel } from '../components/AuditChangePanel';
-import { AuditFilters, type ActorFilter, type RangeFilter } from '../components/AuditFilters';
+import { AuditFilters } from '../components/AuditFilters';
 import { AuditTimeline } from '../components/AuditTimeline';
-import { filterAudit } from '../model';
-import { labels } from '../../../shared/lib/labels';
+import { AUDIT_PAGE_SIZE, auditSearchParams, defaultAuditFilters, type AuditFiltersValue } from '../model';
 import { QueryState } from '../../../shared/ui/Feedback';
-import { OpsHeader, Stat } from '../../../shared/ui/OpsHeader';
+import { OpsHeader } from '../../../shared/ui/OpsHeader';
+import { Pager } from '../../../shared/ui/Pager';
 
 export function AuditPage() {
-  const audit = useQuery(auditQuery({ refetchInterval: 20000 }));
-  const [q, setQ] = useState('');
-  const [actor, setActor] = useState<ActorFilter>('ALL');
-  const [range, setRange] = useState<RangeFilter>('ALL');
+  const [view, setView] = useState(() => ({ filters: defaultAuditFilters, now: Date.now(), page: 0 }));
   const [pick, setPick] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
-  const all = audit.data ?? [];
-  const list = filterAudit(all, { q, actor, range, now });
-  const selected = list.find((a) => a.id === pick) ?? list[0];
-  const active = [q && `Từ khóa: ${q}`, actor !== 'ALL' && `Tác nhân: ${labels[actor] ?? actor}`, range !== 'ALL' && `Khoảng: ${range === '1h' ? '1 giờ' : '24 giờ'} gần nhất`].filter(Boolean) as string[];
-  const withReason = all.filter((a) => a.details.trim()).length;
-  const copy = async () => { try { await navigator.clipboard.writeText(selected.id); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard may be blocked; nothing else to do */ } };
-  const onRange = (r: RangeFilter) => { setNow(Date.now()); setRange(r); };
+  const search = auditSearchParams(view.filters, view.now, view.page).toString();
+  const audit = useQuery(auditQuery({ search }));
+  const list = audit.data ?? [];
+  const selected = list.find((entry) => entry.id === pick) ?? (pick === null ? list[0] : undefined);
+
+  const apply = (filters: AuditFiltersValue) => {
+    setPick(null);
+    setView({ filters, now: Date.now(), page: 0 });
+  };
+  const turnPage = (page: number) => {
+    setPick(null);
+    setView((value) => ({ ...value, page }));
+  };
+
   return <>
-    <OpsHeader cols={4} title="Nhật ký kiểm toán" stats={<><Stat label="Bản ghi" value={all.length} sub="Gần nhất" /><Stat label="Có mô tả" value={withReason} sub="Lý do / chi tiết" /><Stat label="Hệ thống" value={all.filter((a) => a.actor_kind === 'SYSTEM').length} sub="Worker/carrier" /><Stat label="Người dùng" value={all.filter((a) => a.actor_kind === 'USER').length} sub="Thao tác có tác nhân" /></>} />
-    <AuditFilters q={q} setQ={setQ} actor={actor} setActor={setActor} range={range} onRange={onRange} active={active} />
-    <QueryState pending={audit.isPending} error={audit.error} empty={!list.length}>
+    <OpsHeader title="Nhật ký kiểm toán" lead="Tra cứu thao tác, người thực hiện và thay đổi theo từng nghiệp vụ." />
+    <AuditFilters applied={view.filters} onApply={apply} />
+    <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <p className="font-body-sm text-body-sm text-on-surface-variant">Chỉ đọc · giờ Việt Nam</p>
+      <button type="button" className="nx-btn-secondary min-h-11" onClick={() => apply(view.filters)}>Làm mới nhật ký</button>
+    </div>
+    <QueryState pending={audit.isPending} error={audit.error} onRetry={() => void audit.refetch()} empty={!list.length}
+      emptyText={view.page ? 'Đã đến cuối kết quả. Quay lại trang trước để xem bản ghi.' : 'Không tìm thấy bản ghi phù hợp.'}>
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <AuditTimeline list={list} total={all.length} selected={selected} onPick={setPick} />
-        <aside className="xl:col-span-5 flex flex-col gap-6">
-          <AuditChangePanel selected={selected} copied={copied} onCopy={() => void copy()} />
+        <AuditTimeline list={list} selected={selected} onPick={(id) => setPick(id === selected?.id ? '' : id)} />
+        <aside className="hidden xl:block xl:col-span-5 min-w-0">
+          {selected && <AuditChangePanel key={selected.id} entry={selected} />}
         </aside>
       </div>
     </QueryState>
+    {(view.page > 0 || list.length === AUDIT_PAGE_SIZE) && <Pager label="Phân trang nhật ký" className="py-4" page={view.page} hasNext={list.length >= AUDIT_PAGE_SIZE} disabled={audit.isPending} onPage={turnPage} />}
   </>;
 }

@@ -1,16 +1,44 @@
-import { kindOf } from '../model';
-import type { ExceptionRow } from '../types';
-import { labels } from '../../../shared/lib/labels';
-import { Badge } from '../../../shared/ui/Badge';
+import { CASE_TYPE } from '../../aftersales/api';
+import { relativeTime, time } from '../../../shared/lib/format';
+import { withQuery } from '../../../shared/lib/router';
 import { Icon } from '../../../shared/ui/Icon';
 import { Link } from '../../../shared/ui/Link';
+import type { ReconciliationReason, ReconciliationRow } from '../types';
 
-export function ExceptionItem({ e }: { e: ExceptionRow }) {
-  const kinds = kindOf(e);
-  return (
-    <li key={e.id} className="rounded-xl bg-surface-container-low p-5 grid grid-cols-1 lg:grid-cols-12 gap-4" data-exception={e.order_number}>
-        <div className="lg:col-span-5"><div className="flex flex-wrap gap-2 mb-2">{kinds.includes('review') && <span className="nx-chip bg-error-container text-on-error-container">Cần đối soát</span>}{kinds.includes('payment') && <span className="nx-chip bg-primary/20 text-primary">Thanh toán chưa rõ</span>}{kinds.includes('label') && <span className="nx-chip bg-secondary-container/60 text-secondary">Vận đơn bất thường</span>}{kinds.includes('delivery') && <span className="nx-chip bg-error-container/40 text-error">Giao thất bại</span>}</div><h3 className="font-headline-sm text-headline-sm">Đơn {e.order_number}</h3><p className="font-body-sm text-body-sm text-on-surface-variant">Trạng thái đơn: {labels[e.status]}</p></div>
-        <div className="lg:col-span-4 rounded-lg bg-surface-container p-3 grid grid-cols-2 gap-2 font-body-sm text-body-sm"><span className="text-outline">Thanh toán</span><span>{e.payment_status ? <Badge value={e.payment_status} /> : '—'}</span><span className="text-outline">Đối soát</span><span><Badge value={e.payment_review_status} /></span><span className="text-outline">Vận đơn</span><span>{e.request_status ? <Badge value={e.request_status} /> : '—'}</span><span className="text-outline">Giao hàng</span><span>{e.delivery_status ? <Badge value={e.delivery_status} /> : '—'}</span></div>
-        <div className="lg:col-span-3 flex flex-col gap-2 justify-center"><Link to={'operations/orders/' + e.id} className="nx-btn h-11"><Icon name="manage_search" className="text-[18px]" />Xem hồ sơ & đối soát</Link><p className="font-label-sm text-label-sm text-outline text-center">Lịch sử sự kiện trong hồ sơ đơn</p></div></li>
-  );
+const reasons: Record<ReconciliationReason, string> = {
+  ...CASE_TYPE,
+  PAYMENT_REVIEW: 'Cần đối soát thanh toán',
+  PAYMENT_UNKNOWN: 'Chưa rõ kết quả thanh toán',
+  LABEL_FAILED: 'Tạo vận đơn thất bại',
+  LABEL_PENDING: 'Chờ xác nhận tạo vận đơn',
+  DELIVERY_FAILED: 'Giao hàng thất bại',
+  CARRIER_EXCEPTION: 'GHN báo bất thường',
+  CARRIER_MISMATCH: 'Trạng thái GHN chưa khớp',
+  HANDOFF_OVERDUE: 'Bàn giao hàng quá hạn',
+};
+
+export function ExceptionItem({ row, now }: { row: ReconciliationRow; now: number }) {
+  const overdue = row.due_at && Date.parse(row.due_at) < now;
+  const deadline = row.kind === 'payment' ? 'Hẹn đối soát' : row.kind === 'shipping' ? 'Hạn bàn giao' : 'Hạn xử lý';
+  const provider = row.provider === 'VNPAY' || row.provider === 'GHN' ? row.provider : null;
+  return <li className="grid gap-3 rounded-xl bg-surface-container-low p-4 sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_auto] lg:items-center" data-exception={row.order_number}>
+    <div className="min-w-0">
+      <div className="mb-1.5 flex flex-wrap items-center gap-2">
+        {provider && <span className="nx-chip">{provider}</span>}
+        {overdue && <span className="nx-chip bg-error-container/30 text-error">Quá hạn</span>}
+      </div>
+      <h2 className="break-words font-label-lg text-label-lg">{reasons[row.reason]}</h2>
+      <p className="break-words font-body-sm text-body-sm text-on-surface-variant">Đơn {row.order_number}</p>
+    </div>
+    <dl className="space-y-1 font-body-sm text-body-sm">
+      <div className="flex flex-wrap gap-x-2"><dt className="text-on-surface-variant">Ghi nhận</dt><dd><time dateTime={row.since} title={time(row.since)}>{relativeTime(row.since, new Date(now).toISOString())}</time></dd></div>
+      {row.due_at && <div className="flex flex-wrap gap-x-2"><dt className="text-on-surface-variant">{deadline}</dt><dd><time dateTime={row.due_at}>{time(row.due_at)}</time></dd></div>}
+      {row.last_synced_at && <div className="flex flex-wrap gap-x-2"><dt className="text-on-surface-variant">Đồng bộ gần nhất</dt><dd><time dateTime={row.last_synced_at}>{time(row.last_synced_at)}</time></dd></div>}
+    </dl>
+    <div className="flex items-center sm:col-span-2 lg:col-span-1">
+      {row.case_id
+        ? <Link to={withQuery('operations/cases', { case: row.case_id })} className="nx-btn-secondary min-h-11"><Icon name="assignment" className="text-[18px]" />Xem hồ sơ</Link>
+        : <Link to={'operations/orders/' + row.order_id} className="nx-btn-secondary min-h-11"><Icon name="manage_search" className="text-[18px]" />Xem đơn hàng</Link>}
+    </div>
+  </li>;
 }
