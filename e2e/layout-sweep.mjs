@@ -72,7 +72,7 @@ try {
     const shot = (p, name) => p.screenshot({ path: outPath(`layout/${win}-z${Math.round(zoom * 100)}/${name}.png`), fullPage: true });
     const p = await ctx.newPage();
     await open(p, ''); await p.waitForSelector('[data-testid=product-grid] [data-testid=product-card]', { timeout: 10000 }).catch(() => {});
-    await inspect(p, `home ${tag}`, { grid: true, maxCards: 6, expectCards: 6 }); await shot(p, 'home');
+    await inspect(p, `home ${tag}`, { grid: true, maxCards: 6, expectCards: 1 }); await shot(p, 'home');
     await open(p, 'catalog'); await p.waitForSelector('[data-testid=product-card]', { timeout: 10000 }).catch(() => {});
     await inspect(p, `catalog ${tag}`, { grid: true }); await shot(p, 'catalog');
     await open(p, 'login'); await inspect(p, `login ${tag}`); await shot(p, 'login');

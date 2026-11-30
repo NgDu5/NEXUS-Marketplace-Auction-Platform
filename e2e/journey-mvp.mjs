@@ -38,9 +38,8 @@ async function uiRegister(p, { fullName, email, phone, seller = null }) {
   if (seller) {
     await p.fill('input[name=shopName]', seller.shop);
     await p.fill('input[name=identityNumber]', '012345678901');
-    await p.fill('input[name=contactName]', fullName);
-    await p.fill('input[name=contactPhone]', phone);
-    await p.fill('input[name=pickupAddress]', 'Kho E2E, 1 Nguyễn Huệ, Quận 1, TP.HCM');
+    await p.locator('[data-testid=photos-paper] input[type=file]').setInputFiles({ name: 'giay-to.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
+    await p.locator('[data-testid=photos-paper] img').waitFor({ timeout: 15000 });
     await p.fill('input[name=payoutBank]', 'Demo Bank');
     await p.fill('input[name=payoutAccountName]', 'FAKE E2E');
     await p.fill('input[name=payoutAccountNumber]', '9704123456789012');
@@ -94,6 +93,7 @@ async function sellerCreatesProduct(p, staffPage, { title, price, qty }) {
   await open(staffPage, 'operations/moderation');
   const item = staffPage.locator(`li[data-sku="${sku}"]`);
   await item.waitFor({ timeout: 15000 });
+  for (const box of await item.locator('fieldset input[type=checkbox]').all()) await box.check({ force: true });
   await clickButton(item, /^Duyệt$/);
   await sleep(800);
   return { id, sku };
@@ -102,7 +102,7 @@ async function sellerCreatesProduct(p, staffPage, { title, price, qty }) {
 async function buyerBuys(p, productId, title) {
   for (const item of await apiCall('/me/cart', T(await sessionOf(p)))) await apiCall('/me/cart/items/' + item.id, { method: 'DELETE', token: (await sessionOf(p)).token });
   await open(p, 'products/' + productId);
-  await clickButton(p, /Thêm và đến giỏ/);
+  await clickButton(p, /^shopping_bags*Mua ngay|^Mua ngay$/);
   await p.waitForURL(/#\/cart/, { timeout: 15000 });
   R.ok('cart lists the product (+1, nothing silently reset)', (await p.getByText(title).count()) > 0);
   await p.getByRole('link', { name: /Tiến hành đặt hàng/ }).first().click();
@@ -169,6 +169,7 @@ try {
   const appRow = staffPage.locator(`li[data-shop="${shop}"]`);
   await appRow.waitFor({ timeout: 15000 });
   await shot(staffPage, 'mvp-02-staff-application-queue');
+  for (const box of await appRow.locator('fieldset input[type=checkbox]').all()) await box.check({ force: true });
   await clickButton(appRow, /^Duyệt$/);
   await confirmIfAsked(appRow);
   const nowSeller = await waitFor(async () => { const me = await apiCall('/me', T(ownerS)); return me.seller_approved ? me : null; });

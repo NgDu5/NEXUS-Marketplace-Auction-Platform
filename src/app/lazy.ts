@@ -22,6 +22,23 @@ const admin = () => import('../features/identity/pages/admin');
 export const AdminUsersPage = named(admin, 'AdminUsersPage');
 export const AdminRolesPage = named(admin, 'AdminRolesPage');
 
+export const SellerCouponsPage = named(() => import('../features/checkout/pages/AdminCouponsPage'), 'SellerCouponsPage');
+export const MessagesPage = named(() => import('../features/chat/pages/MessagesPage'), 'MessagesPage');
+export const StaffConversationsPage = named(() => import('../features/chat/pages/MessagesPage'), 'StaffConversationsPage');
+export const SupportWidget = named(() => import('../features/chat/components/SupportWidget'), 'SupportWidget');
+export const BuyerCasesPage = named(() => import('../features/aftersales/pages/BuyerCasesPage'), 'BuyerCasesPage');
+export const AdminCouponsPage = named(() => import('../features/checkout/pages/AdminCouponsPage'), 'AdminCouponsPage');
+export const RecentlyViewedPage = named(() => import('../features/catalog/pages/RecentlyViewedPage'), 'RecentlyViewedPage');
+export const FollowedShopsPage = named(() => import('../features/catalog/pages/FollowedShopsPage'), 'FollowedShopsPage');
+export const SavedSearchesPage = named(() => import('../features/catalog/pages/SavedSearchesPage'), 'SavedSearchesPage');
+export const ReviewModerationPage = named(() => import('../features/reputation/pages/ReviewModerationPage'), 'ReviewModerationPage');
+export const PoliciesPage = named(() => import('../features/legal/PoliciesPage'), 'PoliciesPage');
+export const BuyerDashboardPage = named(() => import('../features/dashboard/pages/BuyerDashboardPage'), 'BuyerDashboardPage');
+export const SellerDashboardPage = named(() => import('../features/dashboard/pages/SellerDashboardPage'), 'SellerDashboardPage');
+export const SupportDashboardPage = named(() => import('../features/dashboard/pages/SupportDashboardPage'), 'SupportDashboardPage');
+export const AdminDashboardPage = named(() => import('../features/dashboard/pages/AdminDashboardPage'), 'AdminDashboardPage');
+export const WatchedAuctionsPage = named(() => import('../features/auctions/pages/WatchedAuctionsPage'), 'WatchedAuctionsPage');
+export const AdminCalendarPage = named(() => import('../features/auctions/pages/AdminCalendarPage'), 'AdminCalendarPage');
 export const AdminEventPage = named(() => import('../features/auctions/pages/AdminEventPage'), 'AdminEventPage');
 
 export const ReputationPage = named(() => import('../features/reputation/pages/account'), 'ReputationPage');
@@ -74,3 +91,4 @@ const staff = () => import('../features/program/pages/StaffPages');
 export const StaffSellersPage = named(staff, 'StaffSellersPage');
 export const StaffPayoutHoldsPage = named(staff, 'StaffPayoutHoldsPage');
 export const ModerationPage = named(operations, 'ModerationPage');
+export const DossierAppraisalsPage = named(operations, 'DossierAppraisalsPage');

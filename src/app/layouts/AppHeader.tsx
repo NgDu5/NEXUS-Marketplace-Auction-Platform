@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useSession, WORKSPACE_LABEL } from '../../features/identity/hooks/useSession';
-import { homeFor, workspaceOfRole } from '../../features/identity/workspaces';
+import { useSession } from '../../features/identity/hooks/useSession';
+import { homeFor } from '../../features/identity/workspaces';
 import { cartQuery } from '../../features/checkout/api';
 import { NotificationBell } from '../../features/notifications/NotificationBell';
 import { WalletChip } from '../../features/wallet/components/WalletChip';
@@ -10,12 +10,14 @@ import { Icon } from '../../shared/ui/Icon';
 import { Link } from '../../shared/ui/Link';
 import { BrandLogo } from './BrandLogo';
 import { LogoutButton } from './common';
+import { UserNavPill } from './UserNavPill';
 
 export type HeaderSection = 'home' | 'auctions' | 'catalog' | 'policy' | 'account';
 const NAV: [string, string, HeaderSection][] = [
   ['', 'Khám phá', 'home'],
   ['auctions', 'Phiên đấu giá', 'auctions'],
   ['catalog', 'Bộ sưu tập', 'catalog'],
+  ['policies', 'Chính sách', 'policy'],
 ];
 
 export function AppHeader({ active, minimal = false }: { active?: HeaderSection; minimal?: boolean }) {
@@ -24,12 +26,21 @@ export function AppHeader({ active, minimal = false }: { active?: HeaderSection;
   const cart = useQuery({ ...cartQuery(), enabled: !!me && buyer, staleTime: 15000 });
   const [q, setQ] = useState('');
   const cartCount = cart.data?.length ?? 0;
-  const firstName = String(me?.full_name ?? '').split(' ').slice(-1)[0];
-  const roleLabel = me ? WORKSPACE_LABEL[workspaceOfRole(me.role)] : '';
+  const displayName = String(me?.full_name ?? '').trim() || 'Tài khoản';
+  const avatarUrl = (me as { avatar_url?: string | null } | undefined)?.avatar_url;
 
   return (
-    <header className="fixed top-5 left-0 right-0 z-50 w-full px-4 sm:px-8 pointer-events-none flex justify-center">
-      <div className="pointer-events-auto w-full max-w-[1440px] h-[72px] sm:h-[80px] px-6 sm:px-8 rounded-full border border-white/15 bg-gradient-to-b from-white/[0.10] via-transparent to-transparent bg-[#1e231b]/90 backdrop-blur-2xl shadow-[0_22px_55px_rgba(10,14,8,0.55),inset_0_1px_0_rgba(255,255,255,0.2)] flex items-center justify-between gap-4 transition-all duration-300">
+    <header className="fixed top-0 left-0 right-0 z-50 w-full pt-3 sm:pt-4 pb-3 px-4 sm:px-8 pointer-events-none flex justify-center">
+      {/* Protective top blur & dark gradient so scrolled content never peeks above the floating pill */}
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-[76px] sm:h-[84px] bg-gradient-to-b from-[#0b0f0d]/95 via-[#0b0f0d]/78 to-transparent backdrop-blur-md"
+        style={{
+          WebkitMaskImage: 'linear-gradient(to bottom, black 58%, transparent 100%)',
+          maskImage: 'linear-gradient(to bottom, black 58%, transparent 100%)',
+        }}
+        aria-hidden="true"
+      />
+      <div className="relative z-10 pointer-events-auto w-full max-w-[1440px] h-[72px] sm:h-[80px] px-6 sm:px-8 rounded-full border border-white/15 bg-gradient-to-b from-white/[0.10] via-transparent to-transparent bg-[#161b14]/92 backdrop-blur-2xl shadow-[0_22px_55px_rgba(6,9,6,0.6),inset_0_1px_0_rgba(255,255,255,0.2)] flex items-center justify-between gap-4 transition-all duration-300">
         
         {/* Brand Monogram & Name */}
         <BrandLogo className="pl-1" />
@@ -37,7 +48,7 @@ export function AppHeader({ active, minimal = false }: { active?: HeaderSection;
         {/* Center Nav Pills */}
         {!minimal && (
           <nav className="hidden min-[1180px]:flex shrink-0 items-center gap-1.5 bg-black/30 px-3 py-1.5 rounded-full border border-white/10 shadow-inner" aria-label="Điều hướng chính">
-            {NAV.map(([to, label, key]) => {
+            {NAV.filter(([, , key]) => key !== 'policy' || !me).map(([to, label, key]) => {
               const isCurrent = active === key;
               return (
                 <Link
@@ -119,7 +130,7 @@ export function AppHeader({ active, minimal = false }: { active?: HeaderSection;
                   ariaLabel={`Giỏ hàng, ${cartCount} sản phẩm`}
                   className="relative w-11 h-11 rounded-full bg-white/5 hover:bg-white/15 text-white/80 hover:text-white flex items-center justify-center border border-white/10 transition-colors"
                 >
-                  <Icon name="shopping_bag" className="text-[20px]" />
+                  <span data-cart-target className="inline-flex"><Icon name="shopping_bag" className="text-[20px]" /></span>
                   {cartCount > 0 && (
                     <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 rounded-full bg-[#c3a47b] text-[#1c2019] text-[10px] font-bold flex items-center justify-center shadow-md">
                       {cartCount}
@@ -136,15 +147,12 @@ export function AppHeader({ active, minimal = false }: { active?: HeaderSection;
 
           {/* User Profile / Login */}
           {me ? (
-            <div className="flex items-center gap-2 pl-2 border-l border-white/10">
-              <Link
+            <div className="flex shrink-0 items-center gap-2 border-l border-white/10 pl-2">
+              <UserNavPill
                 to={homeFor(me.role, sellerReady)}
-                className="hidden xl:flex flex-col items-start px-3 py-1.5 rounded-full hover:bg-white/10 transition-colors"
-                ariaLabel={`Không gian ${roleLabel}`}
-              >
-                <span className="text-xs font-medium text-white truncate max-w-[110px]">{firstName}</span>
-                <span className="text-[10px] text-[#dbc39c] font-light">{roleLabel}</span>
-              </Link>
+                name={displayName}
+                avatarUrl={avatarUrl}
+              />
               <LogoutButton />
             </div>
           ) : (

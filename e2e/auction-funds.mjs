@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { FE, PASSWORD, apiCall, login, browser, page, open, shot, Report, uuid, sleep, writeEvidence } from './lib.mjs';
+import { FE, PASSWORD, apiCall, login, browser, page, open, shot, Report, uuid, sleep, writeEvidence, createApprovedProduct } from './lib.mjs';
 
 const R = new Report('auction-funds');
 const run = uuid().slice(0, 6);
@@ -21,30 +21,37 @@ const raw = async (path, { method = 'GET', body, token, key, headers: extra = {}
 const until = async (fn, ms, step = 1500) => { const end = Date.now() + ms; let last; while (Date.now() < end) { last = await fn().catch(() => null); if (last) return last; await sleep(step); } return last; };
 const sleepUntil = (iso, extraMs = 0) => sleep(Math.max(0, Date.parse(iso) - Date.now() + extraMs));
 
-const admin = await login('admin');
-const support = await login('support');
+// The access token lives 15 minutes and this run lasts longer (payment windows): every session is logged in again every 9 minutes, in place.
+const tracked = [];
+const track = (session, email) => { tracked.push([session, email]); return session; };
+setInterval(async () => {
+  for (const [session, email] of tracked) {
+    try { Object.assign(session, await api('/auth/login', { method: 'POST', body: { email, password: PASSWORD } })); } catch { /* the next tick tries again */ }
+  }
+}, 9 * 60 * 1000).unref();
+const admin = track(await login('admin'), 'admin@nexus-demo.invalid');
+const support = track(await login('support'), 'support@nexus-demo.invalid');
 async function newBuyer(label) {
   const email = `e96-${run}-${label}@e2e.invalid`;
   await api('/auth/register', { method: 'POST', body: { email, password: PASSWORD, fullName: 'E2E ' + label, phone: '0900000031' } });
   const s = await api('/auth/login', { method: 'POST', body: { email, password: PASSWORD } });
   await api('/me/addresses', { method: 'POST', token: s.token, body: { label: 'Nhà ' + label, recipientName: 'Người nhận ' + label, recipientPhone: '0900000031', provinceCode: 'HCM', wardCode: 'HCM-001', streetLine: '12 Lê Lợi', makeDefault: true } });
-  return { ...s, email };
+  return track({ ...s, email }, email);
 }
 async function newSeller(label) {
   const email = `e96-${run}-${label}@e2e.invalid`;
-  const application = { applicantType: 'INDIVIDUAL', shopName: 'Shop ' + label, identityNumber: '012345678901', contactName: 'E2E ' + label, contactPhone: '0900000032', pickupAddress: 'Kho E2E ' + label + ', Viet Nam', payoutBank: 'Demo Bank', payoutAccountName: 'FAKE E2E', payoutAccountNumber: '9704123456789012' };
+  const application = { applicantType: 'INDIVIDUAL', shopName: 'Shop ' + label, identityNumber: '012345678901', contactName: 'E2E ' + label, contactPhone: '0900000032', pickupAddress: 'Kho E2E ' + label + ', Viet Nam', payoutBank: 'Demo Bank', payoutAccountName: 'FAKE E2E', payoutAccountNumber: '9704123456789012', documents: [{ kind: 'PAPER', data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' }] };
   await api('/auth/register', { method: 'POST', body: { email, password: PASSWORD, fullName: 'E2E ' + label, phone: '0900000032', accountType: 'SELLER', application } });
   const s = await api('/auth/login', { method: 'POST', body: { email, password: PASSWORD } });
   const apps = await api('/me/seller-application', { token: s.token });
   await api(`/operations/seller-applications/${apps[0].id}/approve`, { method: 'POST', token: admin.token });
-  return { ...s, email };
+  return track({ ...s, email }, email);
 }
-const category = (await api('/categories'))[0].id;
+const categories = await api('/categories');
+const category = categories.find((c) => c.code === 'OTHER') ?? categories.find((c) => !c.attribute_schema?.length);
 async function product(seller, label, saleMode, qty = 1, price = '120000') {
-  const body = { categoryId: category, title: `E2E ${label} ${run}`, description: 'Dữ liệu giả cho kiểm thử E2E', condition: 'NEW', price, image: '/assets/product.svg', status: 'ACTIVE', saleMode, initialQuantity: qty };
-  const p = await api('/seller/products', { method: 'POST', token: seller.token, key: uuid(), body });
-  await api(`/seller/products/${p.id}/submit`, { method: 'POST', token: seller.token });
-  return api(`/operations/moderation/products/${p.id}/approve`, { method: 'POST', token: admin.token });
+  const valuation = saleMode === 'AUCTION' ? { estimatedValue: price, estimateBasis: 'Giá được đặt riêng trong kịch bản kiểm thử.' } : { price };
+  return createApprovedProduct(seller, { categoryId: category.id, title: `E2E ${label} ${run}`, description: 'Dữ liệu giả cho kiểm thử E2E', condition: 'NEW', ...valuation, status: 'ACTIVE', saleMode, initialQuantity: qty });
 }
 const demoEvent = (minutes, startsInSeconds) => api('/operations/auction-events/demo', { method: 'POST', token: admin.token, body: { durationMinutes: minutes, startsInSeconds } });
 async function draft(seller, event, label, start = '100000', step = '10000') {
@@ -194,7 +201,7 @@ try {
   await shot(winsB3, 'auction-funds/c03-win-card-countdown');
   const winsB1 = await ui(B1);
   await open(winsB1, 'auction-wins');
-  R.ok('C03 the win page shows the payment deadline countdown and the rule', (await winsB1.getByText(/Hạn thanh toán/).count()) >= 1 && (await winsB1.getByText(/Quá hạn thanh toán lô thắng/).count()) >= 1);
+  R.ok('C03 the win page shows the payment deadline countdown and the rule', (await winsB1.getByText(/Hạn thanh toán/).count()) >= 1 && (await winsB1.getByText(/Quá hạn thanh toán phiên thắng/).count()) >= 1);
 
   await sleepUntil(w2.winner_payment_due_at, 1000);
   const afterTwo = await until(async () => { const r = await reputation(B1); return r.score <= 80 ? r : null; }, 90000);
@@ -277,17 +284,20 @@ try {
   const fundsPage = await ui(S1);
   await open(fundsPage, 'seller/funds');
   await fundsPage.getByTestId('balance-available').waitFor({ timeout: 15000 }).catch(() => {});
-  R.ok('E03 the funds page shows the five balances (available 114.000)', (await fundsPage.getByTestId('balance-available').innerText()).includes('114.000'));
+  // Balances are hidden (••••••) until the person presses the show button; the first look must therefore be hidden, then shown.
+  const maskedFirst = (await fundsPage.getByTestId('balance-available').innerText()).includes('•');
+  if (maskedFirst) await fundsPage.getByTestId('balance-toggle').click();
+  R.ok('E03the funds page shows the five balances (available 114.000)', (await fundsPage.getByTestId('balance-available').innerText()).includes('114.000'));
   const withdrawUi = async (amount) => {
     await fundsPage.getByLabel(/Số tiền rút/).fill(String(amount));
-    await fundsPage.getByLabel(/Tôi hiểu đây là mô phỏng/).check();
+    await fundsPage.getByLabel(/Tôi xác nhận gửi yêu cầu rút/).check();
     await fundsPage.getByRole('button', { name: /Gửi yêu cầu rút/ }).click();
     await fundsPage.getByTestId('withdraw-result').waitFor({ timeout: 20000 }).catch(() => {});
     return (await fundsPage.getByTestId('withdraw-result').innerText().catch(() => ''));
   };
   const okText = await withdrawUi(50000);
   const f1 = await funds(S1);
-  R.ok('E04 UI withdrawal 50.000 succeeds in the simulator: available 64.000, withdrawn 50.000', /xác nhận/.test(okText) && money(f1, 'available') === 64000 && money(f1, 'withdrawn') === 50000, okText + ' ' + JSON.stringify(f1.funds));
+  R.ok('E04 UI withdrawal 50.000 succeeds in the simulator: available 64.000, withdrawn 50.000', /hoàn tất/.test(okText) && money(f1, 'available') === 64000 && money(f1, 'withdrawn') === 50000, okText + ' ' + JSON.stringify(f1.funds));
   await shot(fundsPage, 'auction-funds/e04-withdraw-ok');
   await api('/demo/payout-simulator', { method: 'PUT', token: support.token, body: { outcome: 'FAILED' } });
   await open(fundsPage, 'seller/funds');
@@ -318,7 +328,8 @@ try {
   R.ok('E10 every ledger entry\'s available_after follows from the previous one', okChain && Number(fEnd.ledger[0].available_after) === money(fEnd, 'available'));
   await fundsPage.reload({ waitUntil: 'networkidle' });
   await fundsPage.getByTestId('withdrawal-list').waitFor({ timeout: 15000 }).catch(() => {});
-  R.ok('E11 the history lists succeeded, failed and the resolved withdrawal', (await fundsPage.locator('[data-withdrawal-status="FAILED"]').count()) >= 1 && (await fundsPage.locator('[data-withdrawal-status="SUCCEEDED"]').count()) >= 2);
+  await fundsPage.locator('[data-withdrawal-status="FAILED"]').first().waitFor({ timeout: 10000 }).catch(() => {});
+  R.ok('E11the history lists succeeded, failed and the resolved withdrawal', (await fundsPage.locator('[data-withdrawal-status="FAILED"]').count()) >= 1 && (await fundsPage.locator('[data-withdrawal-status="SUCCEEDED"]').count()) >= 2);
   await shot(fundsPage, 'auction-funds/e11-withdrawal-history');
   const report = await ui(S1);
   await open(report, 'seller/reports');
