@@ -12,7 +12,7 @@ import tools.jackson.databind.JsonNode;
  * Refunds of VNPAY sandbox money go through the official refund API (vnp_Command=refund). The provider is a signed stub of the documented protocol (checked independently: the stub recomputes the request
  * checksum with the official field order); this proves our request, our verification and our state rules, NOT the live VNPAY sandbox. A response 00 only means "request executed": the refund
  * is settled only by an authentic answer with code 00 AND status 00 that echoes this request's type and OrderInfo with a refund transaction number of its own; 05/06 stay PROCESSING, anything unclear
- * stays UNKNOWN. There is no manual way to choose an outcome, and nothing is ever sent twice.
+ * stays UNKNOWN. The only manual way to settle a refund is the evidence-based closure of an UNKNOWN one (another administrator, written evidence, immutable record; see RM01/RM02), and nothing is ever sent twice.
  */
 class VnpayRefundTest extends VnpayScenario {
     private static int seq;
@@ -190,6 +190,71 @@ class VnpayRefundTest extends VnpayScenario {
         check("RF07 the fake refund reconcile endpoint is gone", raw("POST", "/operations/refunds/" + r[1] + "/reconcile", admin(), of("outcome", "SUCCEEDED"), null, null).code().equals("SIMULATOR_DISABLED"));
         JsonNode approved = post("/operations/refunds/" + r[1] + "/approve", admin(), of("outcome", "SUCCEEDED")); // an "outcome" in the body is ignored: the request goes to VNPAY, which does not answer
         check("RF07 approving with a SUCCEEDED outcome in the body does not succeed: the request goes to VNPAY and, unanswered, stays UNKNOWN", approved.path("status").asString().equals("UNKNOWN") && requestsSent(r[1]) == 1);
+    }
+
+    // ---------------------------------------------------------------------------------------------- closing an UNKNOWN refund by hand, on evidence
+
+    private Account newAdmin(String label) {
+        Account account = newBuyer(label);
+        put("/users/" + account.id() + "/role", admin(), map("role", "ADMIN"));
+        return new Account(account.id(), post("/auth/login", null, map("email", account.email(), "password", PASSWORD)).path("token").asString(), account.email());
+    }
+
+    private Resp close(String refund, String token, String outcome, String kind, String ref, String note) {
+        return raw("POST", "/operations/refunds/" + refund + "/manual-close", token, map("outcome", outcome, "evidenceKind", kind, "evidenceRef", ref, "note", note), null, null);
+    }
+
+    private static final String NOTE = "Đã xem cổng merchant VNPAY và email hỗ trợ ngày hôm nay.";
+
+    @Test
+    void anUnknownRefundIsClosedByHandOnlyByAnotherAdminOnWrittenEvidence() {
+        String[] r = paidOrderWithRefund("rm01", null);
+        String refund = r[1];
+        approve(refund); // VNPAY never answers: UNKNOWN, request UNREADABLE, one request sent
+        check("RM01 the refund is UNKNOWN before anyone closes it", status(refund).equals("UNKNOWN") && requestsSent(refund) == 1);
+        Account other = newAdmin("rm01a");
+
+        check("RM01 the administrator who approved it cannot close it (four eyes)", close(refund, admin(), "SUCCEEDED", "VNPAY_SUPPORT", "TICKET-1001", NOTE).code().equals("FOUR_EYES") && status(refund).equals("UNKNOWN"));
+        check("RM01 staff without the approval permission cannot close it", close(refund, support(), "SUCCEEDED", "VNPAY_SUPPORT", "TICKET-1001", NOTE).status() == 403 && status(refund).equals("UNKNOWN"));
+        check("RM01 a note that says nothing is refused", close(refund, other.token(), "SUCCEEDED", "VNPAY_SUPPORT", "TICKET-1001", "ok").status() >= 400 && status(refund).equals("UNKNOWN"));
+        check("RM01 an evidence reference that is not one is refused", close(refund, other.token(), "SUCCEEDED", "VNPAY_SUPPORT", "x", NOTE).status() >= 400 && status(refund).equals("UNKNOWN"));
+        check("RM01 an unknown evidence kind is refused", close(refund, other.token(), "SUCCEEDED", "MY_OWN_WORD", "TICKET-1001", NOTE).status() >= 400 && status(refund).equals("UNKNOWN"));
+        check("RM01 'no refund' cannot rest on a portal screen that merely lacks a line", close(refund, other.token(), "FAILED", "VNPAY_PORTAL", "portal-2026-11-20", NOTE).code().equals("EVIDENCE_TOO_WEAK") && status(refund).equals("UNKNOWN"));
+        check("RM01 only SUCCEEDED or FAILED can be decided", close(refund, other.token(), "UNKNOWN", "VNPAY_SUPPORT", "TICKET-1001", NOTE).status() >= 400 && status(refund).equals("UNKNOWN"));
+
+        Resp done = close(refund, other.token(), "SUCCEEDED", "VNPAY_SUPPORT", "TICKET-1001", NOTE);
+        check("RM01 another administrator closes it on written VNPAY evidence", done.status() == 200 && done.body().path("status").asString().equals("SUCCEEDED") && sql("select provider_transaction_id from refunds where id='" + refund + "'").startsWith("MANUAL-"), done.body().toString());
+        check("RM01 the closure keeps who, what evidence and why, as returned to the staff", done.body().path("manual_closure").path("evidence_kind").asString().equals("VNPAY_SUPPORT") && done.body().path("manual_closure").path("evidence_ref").asString().equals("TICKET-1001")
+            && done.body().path("manual_closure").path("outcome").asString().equals("SUCCEEDED") && !done.body().path("manual_closure").path("closed_by_name").asString().isBlank());
+        check("RM01 it is audited with the person and the evidence", sql("select count(*) from audit_logs where action='REFUND.MANUALLY_CLOSED' and actor_id='" + other.id() + "' and details like '%TICKET-1001%'").equals("1"));
+        check("RM01 nothing was ever sent to VNPAY again", requestsSent(refund) == 1);
+        check("RM01 the Buyer is told, like any other VNPAY-confirmed refund", get("/me/notifications", r[4]).valueStream().anyMatch((n) -> n.path("kind").asString().equals("REFUND_SUCCEEDED")));
+        check("RM01 closing again is a replay: nothing changes and no second record exists", close(refund, other.token(), "SUCCEEDED", "VNPAY_SUPPORT", "TICKET-1001", NOTE).status() == 200 && sql("select count(*) from refund_manual_closures where refund_id='" + refund + "'").equals("1"));
+        check("RM01 a closed refund cannot be flipped by a later closure with the other outcome", close(refund, other.token(), "FAILED", "BANK_STATEMENT", "STATEMENT-77", NOTE).status() == 200 && status(refund).equals("SUCCEEDED"));
+        check("RM01 a later automatic query leaves a closed refund alone", query(refund).path("status").asString().equals("SUCCEEDED") && requestsSent(refund) == 1);
+        check("RM01 the closure record is immutable", raw("POST", "/operations/refunds/" + refund + "/manual-close", other.token(), map("outcome", "FAILED"), null, null).status() >= 400
+            && sql("select outcome from refund_manual_closures where refund_id='" + refund + "'").equals("SUCCEEDED"));
+    }
+
+    @Test
+    void aRefundThatVnpayConfirmsWasNeverMadeCanBeClosedAsFailedAndAskedAgain() {
+        String[] r = paidOrderWithRefund("rm02", null);
+        String refund = r[1];
+        Account other = newAdmin("rm02a");
+        check("RM02 a refund that is still only REQUESTED cannot be closed", close(refund, other.token(), "FAILED", "VNPAY_SUPPORT", "TICKET-2002", NOTE).code().equals("REFUND_NOT_UNKNOWN"));
+        vnpayAnswers(refund, "00", "05", Map.of());
+        approve(refund);
+        check("RM02 a refund VNPAY is still processing cannot be closed either", status(refund).equals("PROCESSING") && close(refund, other.token(), "FAILED", "VNPAY_SUPPORT", "TICKET-2002", NOTE).code().equals("REFUND_NOT_UNKNOWN"));
+
+        String[] u = paidOrderWithRefund("rm02b", null);
+        approve(u[1]);
+        check("RM02 VNPAY's written word that no refund exists closes it as FAILED", close(u[1], other.token(), "FAILED", "VNPAY_SUPPORT", "TICKET-2003", NOTE).body().path("status").asString().equals("FAILED"));
+        check("RM02 the payment is free to be refunded again, and nothing was sent a second time", requestsSent(u[1]) == 1 && sql("select count(*) from refunds where payment_id=(select payment_id from refunds where id='" + u[1] + "') and status<>'FAILED'").equals("0"));
+        check("RM02 the failure note says it was closed by hand on which evidence", sql("select failure_note from refunds where id='" + u[1] + "'").contains("TICKET-2003"));
+
+        String[] b = paidOrderWithRefund("rm02c", null);
+        approve(b[1]);
+        check("RM02 a bank statement also proves 'no refund'", close(b[1], other.token(), "FAILED", "BANK_STATEMENT", "STATEMENT-2026-11", NOTE).body().path("status").asString().equals("FAILED"));
     }
 
     // ---------------------------------------------------------------------------------------------- querydr of a refund that is not final

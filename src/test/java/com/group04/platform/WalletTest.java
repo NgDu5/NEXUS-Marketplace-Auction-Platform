@@ -48,7 +48,9 @@ class WalletTest extends NexusScenario {
         check("W01 nobody can read another buyer's top-up", raw("GET", "/wallet/topups/" + first.path("id").asString(), newBuyer("w01-other").token(), null, null, null).status() == 404);
         check("W01 the buyer cannot play the provider, and neither can the seller", raw("POST", "/demo/wallet-topups/" + first.path("id").asString() + "/events", buyer.token(), of("outcome", "SUCCEEDED"), null, null).status() == 403
             && raw("POST", "/demo/wallet-topups/" + first.path("id").asString() + "/events", seller.token(), of("outcome", "SUCCEEDED"), null, null).status() == 403);
-        check("W01 the wallet keeps no withdrawal or transfer endpoint at all", raw("POST", "/wallet/withdrawals", buyer.token(), of("amount", "1000"), key(), null).status() == 404 && raw("POST", "/wallet/transfers", buyer.token(), of("amount", "1000"), key(), null).status() == 404);
+        check("W01 the wallet can be withdrawn only by its Buyer to a bank account of their own (a request without one is refused, a seller has no wallet to withdraw from) and still cannot be transferred to anybody",
+            raw("POST", "/wallet/withdrawals", buyer.token(), of("amount", "10000"), key(), null).status() == 422 && raw("POST", "/wallet/withdrawals", seller.token(), of("accountId", java.util.UUID.randomUUID().toString(), "amount", "10000"), key(), null).status() == 403
+            && raw("POST", "/wallet/transfers", buyer.token(), of("amount", "1000"), key(), null).status() == 404);
     }
 
     @Test
@@ -157,14 +159,13 @@ class WalletTest extends NexusScenario {
         check("W04 paid from the wallet", balance(buyer.token()) == 10000);
         JsonNode request = post("/orders/" + order.id() + "/cancel-request", buyer.token(), of("reason", "Tôi đặt nhầm muốn hủy trước khi giao"));
         post("/seller/cases/" + request.path("header").path("id").asString() + "/accept-cancel", seller.token(), of("text", "Chưa đóng gói nên đồng ý hủy"));
-        JsonNode refund = null;
-        for (JsonNode r : get("/operations/refunds?status=REQUESTED", admin())) if (r.path("order_id").asString().equals(order.id())) refund = r;
-        check("W04 the refund obligation is exactly what the buyer paid", refund != null && refund.path("amount").asString().equals(Long.toString(total)) && balance(buyer.token()) == 10000);
-        check("W04 only an Admin approves it (support cannot)", raw("POST", "/operations/refunds/" + refund.path("id").asString() + "/approve", support(), null, null, null).status() == 403);
+        // an order cancelled before handoff is refunded by itself (the job); nobody has to approve it
+        JsonNode refund = eventually(() -> refundOf(order.id(), "SUCCEEDED"), x -> !x.isMissingNode());
         String refundId = refund.path("id").asString();
-        JsonNode done = post("/operations/refunds/" + refundId + "/approve", admin(), null);
-        check("W04 approving credits the SAME wallet in one step: the refund is SUCCEEDED and the balance is back", done.path("status").asString().equals("SUCCEEDED") && balance(buyer.token()) == 10000 + total);
-        check("W04 approving again changes nothing (one credit per refund)", post("/operations/refunds/" + refundId + "/approve", admin(), null).path("status").asString().equals("SUCCEEDED") && balance(buyer.token()) == 10000 + total
+        check("W04 the refund is exactly what the buyer paid, credited to the SAME wallet by itself", refund.path("amount").asString().equals(Long.toString(total)) && balance(buyer.token()) == 10000 + total);
+        check("W04 no administrator approved it (the system did)", sql("select coalesce(approved_by::text,'system') from refunds where id='" + refundId + "'").equals("system"));
+        check("W04 support cannot approve a refund and an administrator approving again changes nothing (one credit per refund)", raw("POST", "/operations/refunds/" + refundId + "/approve", support(), null, null, null).status() == 403
+            && post("/operations/refunds/" + refundId + "/approve", admin(), null).path("status").asString().equals("SUCCEEDED") && balance(buyer.token()) == 10000 + total
             && sql("select count(*) from wallet_ledger where refund_id='" + refundId + "'").equals("1"));
         check("W04 the refund shows as a REFUND credit tied to its order; the order is CANCELLED and the buyer was told", get("/wallet/ledger?source=REFUND", buyer.token()).get(0).path("order_id").asString().equals(order.id())
             && get("/me/notifications", buyer.token()).toString().contains("ví demo"));
@@ -175,8 +176,13 @@ class WalletTest extends NexusScenario {
         JsonNode request2 = post("/orders/" + direct.id() + "/cancel-request", buyer.token(), of("reason", "Tôi muốn hủy đơn đã trả trực tiếp này"));
         post("/seller/cases/" + request2.path("header").path("id").asString() + "/accept-cancel", seller.token(), of("text", "Chưa đóng gói nên đồng ý hủy"));
         long before = balance(buyer.token());
-        for (JsonNode r : get("/operations/refunds?status=REQUESTED", admin())) if (r.path("order_id").asString().equals(direct.id())) post("/operations/refunds/" + r.path("id").asString() + "/approve", admin(), null);
+        eventually(() -> refundOf(direct.id(), "SUCCEEDED"), x -> !x.isMissingNode());
         check("W04 a directly paid order is refunded to its provider (simulated), not into the wallet", balance(buyer.token()) == before && sql("select provider_mode from refunds where order_id='" + direct.id() + "'").equals("SIMULATED"));
+    }
+
+    private JsonNode refundOf(String orderId, String status) {
+        for (JsonNode row : get("/operations/refunds?status=" + status, admin())) if (row.path("order_id").asString().equals(orderId)) return row;
+        return tools.jackson.databind.node.MissingNode.getInstance();
     }
 
     @Test

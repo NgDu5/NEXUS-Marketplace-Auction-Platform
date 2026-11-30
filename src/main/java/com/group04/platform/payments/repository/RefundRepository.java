@@ -1,5 +1,6 @@
 package com.group04.platform.payments.repository;
 
+import com.group04.platform.payments.dto.PaymentResponses;
 import com.group04.platform.payments.dto.PaymentResponses.RefundRow;
 import com.group04.platform.payments.model.LockedRefund;
 import com.group04.platform.payments.model.PaymentCapture;
@@ -112,6 +113,23 @@ public class RefundRepository {
             + "and coalesce(r.last_reconciled_at,r.requested_at)<clock_timestamp()-interval '10 minutes' order by coalesce(r.last_reconciled_at,r.requested_at) limit 10", UUID.class);
     }
 
+    public String reasonOf(UUID refund) {
+        var reasons = jdbc.queryForList("select reason_code from refunds where id=?", String.class, refund);
+        if (reasons.isEmpty()) throw Failure.missing();
+        return reasons.getFirst();
+    }
+
+    /** Refunds still waiting for approval whose reason lets them run by themselves (order cancelled before handoff). */
+    public List<UUID> dueForAutoApproval(List<String> reasons) {
+        if (reasons.isEmpty()) return List.of();
+        return jdbc.queryForList("select id from refunds where status='REQUESTED' and failure_note is null and reason_code in (" + String.join(",", java.util.Collections.nCopies(reasons.size(), "?")) + ") order by requested_at limit 10", UUID.class, reasons.toArray());
+    }
+
+    /** The automatic route could not run this refund: it keeps its REQUESTED status with a note and waits for an administrator. */
+    public void holdForAdmin(UUID id, String note) {
+        jdbc.update("update refunds set failure_note=?,version=version+1 where id=? and status='REQUESTED'", note, id);
+    }
+
     /** Refunds of the accepted sale only: money received a second time (EXTRA_CAPTURE) or after cancellation (LATE_CAPTURE) is not part of what the Buyer paid for the order. */
     public long saleSucceededTotal(UUID order) { return jdbc.queryForObject("select coalesce(sum(amount),0) from refunds where order_id=? and status='SUCCEEDED' and reason_code not in('EXTRA_CAPTURE','LATE_CAPTURE')", Long.class, order); }
 
@@ -125,9 +143,24 @@ public class RefundRepository {
     }
 
     public List<RefundRow> list(String status) {
-        return jdbc.query("select r.id,r.order_id,o.order_number,r.amount,r.reason_code,r.status,r.requested_at,r.processed_at,r.failure_note,r.requested_by,r.approved_by,r.case_id,r.provider_mode from refunds r join orders o on o.id=r.order_id where (?::text is null or r.status=?) order by case r.status when 'REQUESTED' then 0 when 'UNKNOWN' then 1 when 'PROCESSING' then 2 else 3 end,r.requested_at desc limit 200",
+        return jdbc.query("select r.id,r.order_id,o.order_number,r.amount,r.reason_code,r.status,r.requested_at,r.processed_at,r.failure_note,r.requested_by,r.approved_by,r.case_id,r.provider_mode,ub.full_name buyer_name,us.full_name seller_name,ur.full_name requested_by_name,c.case_type,c.detail case_detail,c.decision,c.decision_note,(select string_agg(e.ref,chr(10) order by e.created_at) from case_evidence e where e.case_id=r.case_id) evidence,m.outcome m_outcome,m.evidence_kind m_kind,m.evidence_ref m_ref,m.note m_note,um.full_name m_by,m.created_at m_at from refunds r join orders o on o.id=r.order_id join users ub on ub.id=o.buyer_id join users us on us.id=o.seller_id left join users ur on ur.id=r.requested_by left join order_cases c on c.id=r.case_id left join refund_manual_closures m on m.refund_id=r.id left join users um on um.id=m.closed_by where (?::text is null or r.status=?) order by case r.status when 'REQUESTED' then 0 when 'UNKNOWN' then 1 when 'PROCESSING' then 2 else 3 end,r.requested_at desc limit 200",
             (rs, n) -> new RefundRow(Sql.uuid(rs, "id"), Sql.uuid(rs, "order_id"), rs.getString("order_number"), Sql.decimal(rs, "amount"), rs.getString("reason_code"), rs.getString("status"), Sql.instant(rs, "requested_at"),
-                Sql.instant(rs, "processed_at"), rs.getString("failure_note"), Sql.uuid(rs, "requested_by"), Sql.uuid(rs, "approved_by"), Sql.uuid(rs, "case_id"), rs.getString("provider_mode")), status, status);
+                Sql.instant(rs, "processed_at"), rs.getString("failure_note"), Sql.uuid(rs, "requested_by"), Sql.uuid(rs, "approved_by"), Sql.uuid(rs, "case_id"), rs.getString("provider_mode"),
+                rs.getString("buyer_name"), rs.getString("seller_name"), rs.getString("requested_by_name"), rs.getString("case_type"), rs.getString("case_detail"), rs.getString("decision"), rs.getString("decision_note"),
+                rs.getString("evidence") == null ? List.of() : List.of(rs.getString("evidence").split("\n")),
+                rs.getString("m_outcome") == null ? null : new PaymentResponses.ManualClosure(rs.getString("m_outcome"), rs.getString("m_kind"), rs.getString("m_ref"), rs.getString("m_note"), rs.getString("m_by"), Sql.instant(rs, "m_at"))), status, status);
+    }
+
+    public UUID approverOf(UUID refund) {
+        var ids = jdbc.query("select approved_by from refunds where id=?", (rs, n) -> Sql.uuid(rs, "approved_by"), refund);
+        return ids.isEmpty() ? null : ids.getFirst();
+    }
+
+    public boolean hasManualClosure(UUID refund) { return Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from refund_manual_closures where refund_id=?)", Boolean.class, refund)); }
+
+    /** The one record of a manual closure; a second one for the same refund is refused by the primary key. */
+    public void insertManualClosure(UUID refund, String outcome, String evidenceKind, String evidenceRef, String note, UUID closedBy) {
+        jdbc.update("insert into refund_manual_closures(refund_id,outcome,evidence_kind,evidence_ref,note,closed_by) values(?,?,?,?,?,?)", refund, outcome, evidenceKind, evidenceRef, note, closedBy);
     }
 
     public RefundRow find(UUID id) {

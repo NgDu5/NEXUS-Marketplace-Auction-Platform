@@ -1,6 +1,9 @@
 package com.group04.platform.orders.service;
 
+import com.group04.platform.catalog.service.CatalogService;
 import com.group04.platform.notifications.service.Notifier;
+import com.group04.platform.orders.dto.SellerProgramDtos.DescriptionDraft;
+import com.group04.platform.orders.dto.SellerProgramDtos.DescriptionDraftInput;
 import com.group04.platform.orders.dto.SellerProgramDtos.BuyPackage;
 import com.group04.platform.orders.dto.SellerProgramDtos.Offer;
 import com.group04.platform.orders.dto.SellerProgramDtos.Overview;
@@ -62,13 +65,24 @@ public class SellerProgramService {
     private final long auctionMinFee;
     private final int packageDays;
     private final boolean requireVerifiedWithdrawal;
+    private final CatalogService catalog;
 
-    SellerProgramService(SellerProgramRepository program, SellerFundsRepository funds, Access access, AuditLog audit, Notifier notifier, RequestValidator validator,
+    SellerProgramService(SellerProgramRepository program, SellerFundsRepository funds, Access access, AuditLog audit, Notifier notifier, RequestValidator validator, CatalogService catalog,
                          @Value("${nexus.marketplace.auction-fee-bps:800}") int auctionFeeBps, @Value("${nexus.marketplace.auction-min-fee:5000}") long auctionMinFee,
                          @Value("${nexus.marketplace.package-days:30}") int packageDays,
                          @Value("${nexus.marketplace.require-verified-withdrawal:true}") boolean requireVerifiedWithdrawal) {
         this.program = program; this.funds = funds; this.access = access; this.audit = audit; this.notifier = notifier; this.validator = validator;
+        this.catalog = catalog;
         this.auctionFeeBps = auctionFeeBps; this.auctionMinFee = auctionMinFee; this.packageDays = packageDays; this.requireVerifiedWithdrawal = requireVerifiedWithdrawal;
+    }
+
+    public DescriptionDraft descriptionDraft(DescriptionDraftInput req) {
+        UUID seller = access.require("PRODUCT.CREATE").id();
+        var active = program.activePackage(seller);
+        if (active == null || !(VIP.code().equals(active.code()) || PRO.code().equals(active.code())))
+            throw new Failure(403, "PACKAGE_REQUIRED", "Tạo bản nháp mô tả cần gói VIP hoặc Pro còn hiệu lực.");
+        validator.check(req);
+        return new DescriptionDraft(catalog.descriptionDraft(req.categoryId(), req.title(), req.condition(), req.attributes()));
     }
 
     // ---- pure rules (unit-testable) ------------------------------------------------------------------------------------------------------------------------------
@@ -130,6 +144,29 @@ public class SellerProgramService {
     private Offer offer(Pack pack, SellerLimits limits) {
         // a package is open to every approved seller: it changes capacity and relists, never the trust level or the commission
         return new Offer(pack.code(), pack.name(), pack.price(), packageDays, pack.slots(), feeOf(pack), pack.maxAutoRelist(), true, null);
+    }
+
+    // ---- a package paid at the gateway -----------------------------------------------------------------------------------------------------------------------------
+
+    /** The price of a package on sale (VIP or PRO). */
+    public long priceOf(String code) { return packageNamed(code).price(); }
+
+    private static Pack packageNamed(String code) {
+        if (VIP.code().equals(code)) return VIP;
+        if (PRO.code().equals(code)) return PRO;
+        throw Failure.invalid("Gói chỉ có VIP hoặc PRO.");
+    }
+
+    /** Starts a package that was paid for outside the seller's balance; the caller has verified the payment and holds the transaction. */
+    public void activatePaid(UUID seller, String code, long price, String reference) {
+        Pack pack = packageNamed(code);
+        Instant now = Instant.now();
+        Instant last = program.lastExpiry(seller, pack.code());
+        Instant starts = last != null && last.isAfter(now) ? last : now;
+        Instant expires = starts.plus(Duration.ofDays(packageDays));
+        program.insertPackage(seller, pack.code(), starts, expires, price, reference);
+        audit.record("seller-package:" + reference, seller, "SELLER.PACKAGE_BOUGHT", pack.code() + " " + price + " VND (VNPAY) until " + expires);
+        notifier.notify(seller, "SELLER_PACKAGE", null, null, "Đã mua gói " + pack.name(), "Thanh toán qua VNPAY thành công. Gói có hiệu lực đến " + expires + " (UTC).", reference);
     }
 
     // ---- seller actions -------------------------------------------------------------------------------------------------------------------------------------------

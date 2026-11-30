@@ -10,5 +10,5 @@ public final class PayableResponses {
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record Payable(UUID id, UUID orderId, String orderNumber, UUID sellerId, String sellerName, String goodsAmount, String shippingFee, int feeBps, String platformFee, String netAmount, String status,
-                          Instant eligibleAt, String payoutReference, Instant paidOutAt) {}
+                          Instant eligibleAt, String payoutReference, Instant paidOutAt, String sellerShippingDiscount) {}
 }

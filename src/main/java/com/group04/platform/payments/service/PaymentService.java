@@ -56,15 +56,16 @@ public class PaymentService {
     private final RequestValidator validator;
     private final VnpayAdapter vnpay;
     private final WalletService wallets;
+    private final PackagePaymentService packages;
     private final WalletRepository walletRepo;
     private final TransactionTemplate tx;
     private final PaymentMode mode;
     private final boolean confirmOnReturn;
 
     PaymentService(PaymentRepository payments, OrderService orders, PaymentAdapter adapter, DemoSigner signer, Access access, AuditLog audit, RequestValidator validator, VnpayAdapter vnpay,
-                   WalletService wallets, WalletRepository walletRepo, PlatformTransactionManager manager, PaymentMode mode,
+                   WalletService wallets, PackagePaymentService packages, WalletRepository walletRepo, PlatformTransactionManager manager, PaymentMode mode,
                    @org.springframework.beans.factory.annotation.Value("${nexus.payment.vnpay.confirm-on-return:false}") boolean confirmOnReturn) {
-        this.payments = payments; this.orders = orders; this.adapter = adapter; this.signer = signer; this.access = access; this.audit = audit; this.validator = validator; this.vnpay = vnpay; this.wallets = wallets; this.walletRepo = walletRepo;
+        this.payments = payments; this.orders = orders; this.adapter = adapter; this.signer = signer; this.access = access; this.audit = audit; this.validator = validator; this.vnpay = vnpay; this.wallets = wallets; this.packages = packages; this.walletRepo = walletRepo;
         this.tx = new TransactionTemplate(manager); this.mode = mode; this.confirmOnReturn = confirmOnReturn;
     }
 
@@ -142,6 +143,7 @@ public class PaymentService {
         var notice = vnpay.verify(params);
         if (notice == null) return Map.of("RspCode", "97", "Message", "Invalid Checksum");
         if (WalletService.isTopupReference(notice.reference())) return wallets.ipn(notice, params);
+        if (PackagePaymentService.isReference(notice.reference())) return packages.ipn(notice);
         LocatedPayment located;
         try { located = payments.locate(notice.reference(), "VNPAY"); } catch (Failure missing) { return Map.of("RspCode", "01", "Message", "Order not found"); }
         var sandbox = payments.sandbox(located.id());
@@ -183,6 +185,7 @@ public class PaymentService {
             return wallets.returnCheck(notice);
         }
         if (settleNow) { try { ipn(params); } catch (RuntimeException notSettled) { } }
+        if (PackagePaymentService.isReference(notice.reference())) return packages.returnCheck(notice);
         var located = payments.locate(notice.reference(), "VNPAY");
         var head = orders.headline(located.orderId());
         String outcome = notice.success() ? "AWAITING_CONFIRMATION" : !notice.declined() ? "AWAITING_CONFIRMATION" : notice.responseCode().equals("24") ? "CANCELLED" : "FAILED";

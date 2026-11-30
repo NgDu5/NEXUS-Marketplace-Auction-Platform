@@ -8,8 +8,10 @@ import tools.jackson.databind.PropertyNamingStrategies;
 import tools.jackson.databind.annotation.JsonNaming;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** Seller programme: trust level, limits, VIP/PRO packages and staff verification. */
@@ -32,6 +34,15 @@ public final class SellerProgramDtos {
     public record BuyPackage(@Required @Pattern(regexp = "VIP|PRO", message = "Gói không hợp lệ (VIP hoặc PRO).") String code) {
         public BuyPackage { code = strip(code); }
     }
+
+    public record DescriptionDraftInput(@NotNull(message = "Chọn danh mục sản phẩm.") UUID categoryId,
+                                        @Required @Size(max = 200, message = "Tên sản phẩm tối đa 200 ký tự.") String title,
+                                        @Pattern(regexp = "NEW|USED", message = "Tình trạng sản phẩm không hợp lệ.") String condition,
+                                        @Size(max = 20, message = "Tối đa 20 thuộc tính sản phẩm.") Map<String, String> attributes) {
+        public DescriptionDraftInput { title = strip(title); }
+    }
+
+    public record DescriptionDraft(String description) {}
 
     public record Review(@Required @Pattern(regexp = "APPROVE|REJECT|REVOKE", message = "Quyết định không hợp lệ.") String decision,
                          @Size(max = 500, message = "Ghi chú tối đa 500 ký tự.") String note, Boolean enhanced,
