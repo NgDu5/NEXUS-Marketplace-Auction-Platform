@@ -4,6 +4,7 @@ import { fundsKeys, requestWithdrawal } from '../api';
 import { amountProblem, digitsOf, releaseWithdrawKey, withdrawKey } from '../model';
 import type { Funds, Withdrawal } from '../types';
 import { big, vnd } from '../../../shared/lib/format';
+import { Checkbox } from '../../../shared/ui/Checkbox';
 import { ErrorMessage, Notice } from '../../../shared/ui/Feedback';
 import { Icon } from '../../../shared/ui/Icon';
 
@@ -33,12 +34,13 @@ export function WithdrawPanel({ funds }: { funds: Funds }) {
   };
   return <form onSubmit={(e) => void submit(e)} className="rounded-xl bg-surface-container-low p-6 flex flex-col gap-4" aria-labelledby="withdraw-h" data-testid="withdraw-form">
     <h2 id="withdraw-h" className="font-headline-sm text-headline-sm flex items-center gap-2"><Icon name="account_balance" className="text-primary" />Rút tiền</h2>
+    {funds.demo && <p className="font-body-sm text-body-sm text-on-surface-variant">Yêu cầu rút trên bản thử được xử lý mô phỏng.</p>}
     <label className="nx-label">Số tiền rút (VND)
       <input className="nx-input h-12 tabular-nums" inputMode="numeric" autoComplete="off" value={amount ? new Intl.NumberFormat('vi-VN').format(big(amount)) : ''} onChange={(e) => { setAmount(digitsOf(e.target.value)); setDone(null); }} placeholder="Từ 1.000 đến 100.000.000" aria-invalid={!!problem} aria-describedby="withdraw-hint" />
     </label>
     <div className="flex flex-wrap gap-2"><button type="button" className="nx-btn-secondary h-9 px-3" disabled={big(funds.available) < 1000n} onClick={() => setAmount(big(funds.available) > 100_000_000n ? '100000000' : big(funds.available).toString())}>Rút toàn bộ khả dụng ({vnd(funds.available)})</button></div>
     <p id="withdraw-hint" className={`font-body-sm text-body-sm ${problem ? 'text-error' : 'text-on-surface-variant'}`} role={problem ? 'alert' : undefined}>{problem ?? `Khả dụng: ${vnd(funds.available)}. Tiền được giữ ngay khi bạn gửi yêu cầu và chỉ được tính là đã rút khi giao dịch hoàn tất.`}</p>
-    <label className="flex items-start gap-2 font-body-sm text-body-sm"><input type="checkbox" className="mt-1" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />Tôi xác nhận gửi yêu cầu rút số tiền này.</label>
+    <label className="flex cursor-pointer items-start gap-2.5 font-body-sm text-body-sm"><Checkbox className="mt-0.5" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />Tôi xác nhận gửi yêu cầu rút số tiền này.</label>
     <ErrorMessage error={error} />
     <button type="submit" className="nx-btn h-12" disabled={!ready}>{busy ? 'Đang gửi yêu cầu…' : 'Gửi yêu cầu rút'}</button>
     {done && <Notice tone={done.status === 'FAILED' ? 'warn' : 'ok'} title={`Yêu cầu rút ${vnd(done.amount)}`}><span data-testid="withdraw-result">{done.status === 'SUCCEEDED' ? 'Yêu cầu rút tiền đã hoàn tất.' : done.status === 'FAILED' ? 'Yêu cầu rút tiền bị từ chối; số tiền đã được hoàn lại.' : 'Chưa có kết quả cuối; tiền đang được giữ, xem trạng thái ở danh sách bên cạnh.'}</span></Notice>}
