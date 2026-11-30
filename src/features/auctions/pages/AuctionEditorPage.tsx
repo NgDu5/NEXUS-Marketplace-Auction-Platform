@@ -14,6 +14,7 @@ import { go } from '../../../shared/lib/navigation';
 import { Notice, QueryState } from '../../../shared/ui/Feedback';
 import { Link } from '../../../shared/ui/Link';
 import { SellerHeader } from '../../../shared/ui/SellerHeader';
+import { programQuery } from '../../program/api';
 
 export function AuctionEditorPage({ id }: { id?: string }) {
   const { query } = useRoute();
@@ -71,6 +72,7 @@ function EditorForm({
     quota,
   });
   const { productId, setProductId, product, busy, error } = editor;
+  const maxRelist = useQuery(programQuery()).data?.limits?.max_auto_relist;
   return <>
     <SellerHeader crumb={id ? 'Sửa phiên nháp' : 'Khởi tạo phiên'} title={id ? 'Sửa nháp phiên đấu giá' : 'Thiết lập & khởi tạo phiên đấu giá độc bản'} />
     {!id && <CreateRecoveryCard onDone={(r) => go(r.status === 'DRAFT' ? 'seller/auctions' : 'auctions/' + r.id)} />}
@@ -78,7 +80,7 @@ function EditorForm({
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
       <div className="xl:col-span-8 flex flex-col gap-6">
         <EditorProductSection id={id} candidates={candidates.data ?? []} productId={productId} setProductId={setProductId} product={product} pending={candidates.isPending} error={candidates.error} />
-        <EditorParamsSection events={events} quota={quota} eventId={editor.eventId} setEventId={editor.setEventId} price={editor.price} setPrice={editor.setPrice} inc={editor.inc} setInc={editor.setInc} reserve={editor.reserve} setReserve={editor.setReserve} buyNow={editor.buyNowPrice} setBuyNow={editor.setBuyNowPrice} autoRelist={editor.autoRelist} setAutoRelist={editor.setAutoRelist} />
+        <EditorParamsSection maxRelist={maxRelist} events={events} quota={quota} eventId={editor.eventId} setEventId={editor.setEventId} price={editor.price} setPrice={editor.setPrice} inc={editor.inc} setInc={editor.setInc} reserve={editor.reserve} setReserve={editor.setReserve} buyNow={editor.buyNowPrice} setBuyNow={editor.setBuyNowPrice} autoRelist={editor.autoRelist} setAutoRelist={editor.setAutoRelist} />
         <EditorActions draft={draft} productId={productId} busy={busy} error={error} onSave={(schedule) => void editor.submit(schedule, id)} />
       </div>
       <aside className="xl:col-span-4 flex flex-col gap-6">
