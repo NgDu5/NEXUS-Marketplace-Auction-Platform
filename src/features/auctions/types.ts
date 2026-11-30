@@ -3,7 +3,7 @@ export type AuctionStatus = 'DRAFT' | 'SCHEDULED' | 'ACTIVE' | 'WON' | 'NO_BIDS'
 export interface Auction {
   id: string; product_id: string; status: AuctionStatus; starting_price: string; bid_increment: string; starts_at: string; ends_at: string; highest_bid_id: string | null; winning_bid_id: string | null;
   product_title_snapshot: string; image_ref_snapshot: string; shipping_fee_snapshot: string; settled_at: string | null; winner_payment_due_at: string | null; seller_id: string; seller_name: string;
-  highest_amount: string | null; bid_count: string; sku_snapshot: string; condition_snapshot: string; product_description_snapshot: string; created_at: string; event_id: string | null;
+  highest_amount: string | null; bid_count: string; bidder_count: string; sku_snapshot: string; condition_snapshot: string; product_description_snapshot: string; created_at: string; event_id: string | null;
   buy_now_price: string | null; reserve_price: string | null; reserve_status: 'NONE' | 'NOT_MET' | 'MET'; buy_now_available: boolean; bought_now: boolean; auto_relist_remaining: number; relist_count: number; relist_of: string | null;
 }
 
@@ -23,7 +23,8 @@ export interface AuctionDetail extends Auction { order_id?: string | null; bids:
 export interface AuctionExtension { bid_sequence: number; previous_ends_at: string; new_ends_at: string; created_at: string }
 
 export type EventPhase = 'UPCOMING' | 'RUNNING' | 'BASE_ENDED';
-export interface AuctionEvent { id: string; slot_key: string; kind: 'WEDNESDAY' | 'FRIDAY' | 'DEMO'; starts_at: string; base_ends_at: string; phase: EventPhase; lot_count: number; running_lots: number; server_time: string }
+export interface AuctionEvent { id: string; slot_key: string; kind: 'WEDNESDAY' | 'FRIDAY' | 'DEMO'; starts_at: string; base_ends_at: string; phase: EventPhase; lot_count: number; running_lots: number; server_time: string; moved_from?: string | null }
+export interface AuctionMonthResult { month: string; created: number; total: number; events: AuctionEvent[] }
 
 export interface EventQuota { event_id: string; limit: number; used: number; remaining: number }
 

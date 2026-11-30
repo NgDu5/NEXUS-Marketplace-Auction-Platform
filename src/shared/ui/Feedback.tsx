@@ -6,7 +6,7 @@ export function ErrorMessage({ error, className = '' }: { error: Error | null | 
   if (!error) return null;
   return <div className={`flex items-start gap-2 rounded-lg border border-error/40 bg-error-container/20 px-3 py-2 text-error font-body-sm text-body-sm ${className}`} role="alert">
     <Icon name={error instanceof ApiError && error.outcomeUnknown ? 'sync_problem' : 'error'} className="text-[18px] mt-0.5" />
-    <div><p>{error.message}</p>{error instanceof ApiError && error.requestId && <p className="text-outline font-label-sm text-label-sm mt-0.5">Mã yêu cầu: {error.requestId}</p>}</div>
+    <p>{error.message}</p>
   </div>;
 }
 
@@ -19,9 +19,14 @@ export function Notice({ tone = 'info', title, children, className = '' }: { ton
   </div>;
 }
 
-export function QueryState({ pending, error, empty = false, emptyText = 'Chưa có dữ liệu phù hợp.', children }: { pending: boolean; error: Error | null; empty?: boolean; emptyText?: ReactNode; children: ReactNode }) {
+export function QueryState({ pending, error, empty = false, emptyText = 'Chưa có dữ liệu phù hợp.', onRetry, children }: { pending: boolean; error: Error | null; empty?: boolean; emptyText?: ReactNode; children: ReactNode; onRetry?: () => void }) {
   if (pending) return <div role="status" className="flex items-center gap-2 py-10 justify-center text-on-surface-variant font-body-sm text-body-sm"><span className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />Đang tải dữ liệu…</div>;
-  if (error) return <ErrorMessage error={error} className="my-4" />;
-  if (empty) return <div className="py-10 text-center text-on-surface-variant font-body-md text-body-md"><Icon name="inventory" className="text-[32px] text-outline block mx-auto mb-2" />{emptyText}</div>;
+  if (error) return <div className="my-4 space-y-2"><ErrorMessage error={error} />
+    {onRetry && <button type="button" onClick={onRetry} className="nx-btn-secondary min-h-11">Tải lại dữ liệu</button>}
+  </div>;
+  if (empty) return <div className="flex flex-col items-center gap-2 py-10 text-center text-on-surface-variant font-body-md text-body-md">
+    <Icon name="inventory" className="text-[32px] text-outline" />
+    <div>{emptyText}</div>
+  </div>;
   return <>{children}</>;
 }

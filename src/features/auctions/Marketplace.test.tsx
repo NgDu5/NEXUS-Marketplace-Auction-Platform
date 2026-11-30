@@ -9,7 +9,7 @@ import { sellerGroups } from './model';
 const base: AuctionDetail = {
   id: 'a1', product_id: 'p1', status: 'ACTIVE', starting_price: '100000', bid_increment: '10000', starts_at: '2026-11-05T00:00:00Z', ends_at: '2026-11-06T00:00:00Z', highest_bid_id: null, winning_bid_id: null,
   product_title_snapshot: 'Bình gốm', image_ref_snapshot: '/assets/stitch/bowl.webp', shipping_fee_snapshot: '30000', settled_at: null, winner_payment_due_at: null, seller_id: 's1', seller_name: 'Shop', highest_amount: null,
-  bid_count: '0', sku_snapshot: '123456789', condition_snapshot: 'NEW', product_description_snapshot: '', created_at: '2026-11-04T00:00:00Z', event_id: null,
+  bid_count: '0', bidder_count: '0', sku_snapshot: '123456789', condition_snapshot: 'NEW', product_description_snapshot: '', created_at: '2026-11-04T00:00:00Z', event_id: null,
   buy_now_price: '200000', reserve_price: null, reserve_status: 'NONE', buy_now_available: true, bought_now: false, auto_relist_remaining: 0, relist_count: 0, relist_of: null,
   bids: [], extensions: [], server_time: '2026-11-05T01:00:00Z',
 };

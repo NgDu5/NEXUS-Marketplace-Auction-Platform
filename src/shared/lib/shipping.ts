@@ -1,1 +1,0 @@
-export const ESTIMATED_SHIPPING = 30000n;

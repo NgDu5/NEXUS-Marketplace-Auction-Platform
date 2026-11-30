@@ -57,7 +57,7 @@ const sylvaColors = {
   'inverse-on-surface': '#252822',
 
   // Borders & Accents
-  'outline': '#858a7d',
+  'outline': '#adb1a4',
   'outline-variant': 'rgba(195, 164, 123, 0.22)',
 };
 

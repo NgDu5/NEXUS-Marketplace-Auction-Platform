@@ -5,6 +5,7 @@ import { addToCart, checkoutKeys } from '../../checkout/api';
 import type { Profile } from '../../identity/types';
 import type { Product } from '../types';
 import { big } from '../../../shared/lib/format';
+import { flyToCart } from '../../../shared/lib/flyToCart';
 import { go } from '../../../shared/lib/navigation';
 
 export interface PurchaseState {
@@ -15,7 +16,7 @@ export interface PurchaseState {
   available: number;
   qty: number; setQty: (qty: number) => void; subtotal: bigint;
   busy: 'cart' | 'buy' | null; error: Error | null; added: boolean;
-  add: (toCart: boolean) => void;
+  add: (toCart: boolean, from?: Element | null) => void;
 }
 
 export function usePurchase(id: string, product: Product | undefined): PurchaseState {
@@ -29,12 +30,13 @@ export function usePurchase(id: string, product: Product | undefined): PurchaseS
   const mayBuy = can('CART.MANAGE');
   const own = !!me && me.id === product?.seller_id;
   const canBuy = !!product && product.fixed_sale_enabled && mayBuy && !own && available > 0;
-  const add = (toCart: boolean) => {
+  const add = (toCart: boolean, from?: Element | null) => {
     if (!me) { go('login?next=' + encodeURIComponent('products/' + id)); return; }
-    setBusy(toCart ? 'buy' : 'cart'); setError(null); setAdded(false);
+    if (toCart) { go(`checkout?product=${id}&qty=${qty}`); return; }
+    setBusy('cart'); setError(null); setAdded(false);
     addToCart(client, id, qty)
       .then(() => client.invalidateQueries({ queryKey: checkoutKeys.cart }))
-      .then(() => { if (toCart) go('cart'); else setAdded(true); })
+      .then(() => { setAdded(true); flyToCart(from, product?.main_image_ref); })
       .catch((e: unknown) => setError(e as Error))
       .finally(() => setBusy(null));
   };
