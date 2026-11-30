@@ -34,12 +34,14 @@ class AuditSlice4bTest extends NexusScenario {
         check("NX-12 accepted: case resolved, order CANCELLED, hold released once", accepted.path("header").path("status").asString().equals("RESOLVED")
             && get("/orders/" + order.id(), buyer.token()).path("status").asString().equals("CANCELLED") && sql("select reserved_quantity from products where id='" + listed.id() + "'").equals("0")
             && sql("select count(*) from inventory_movements m join inventory_reservations r on r.id=m.reservation_id join order_items i on i.id=r.order_item_id where i.order_id='" + order.id() + "' and m.kind='RELEASE'").equals("1"));
-        JsonNode refund = find(get("/operations/refunds?status=REQUESTED", admin()), "order_id", order.id());
-        check("NX-12 a full refund is owed (REQUESTED, ORDER_CANCELLED)", refund.path("reason_code").asString().equals("ORDER_CANCELLED") && refund.path("amount").asString().equals(get("/orders/" + order.id(), buyer.token()).path("total_amount").asString()));
+        // nothing was delivered, so the refund of a cancelled order runs by itself (the job): no administrator is needed
+        JsonNode refund = eventually(() -> refundOf(order.id(), "SUCCEEDED"), x -> !x.isMissingNode());
+        check("NX-12 a full refund of what was paid ran by itself (ORDER_CANCELLED)", refund.path("reason_code").asString().equals("ORDER_CANCELLED") && refund.path("amount").asString().equals(get("/orders/" + order.id(), buyer.token()).path("total_amount").asString()));
+        check("NX-12 no administrator approved it: the system did, and the audit trail says so", sql("select coalesce(approved_by::text,'system') from refunds where id='" + refund.path("id").asString() + "'").equals("system")
+            && sql("select count(*) from audit_logs where order_id='" + order.id() + "' and action='REFUND.APPROVED' and actor_id is null").equals("1"));
         check("NX-12 accepting again is a replay: still one release and one refund", raw("POST", "/seller/cases/" + caseId + "/accept-cancel", seller.token(), of("text", "Chưa đóng gói nên đồng ý hủy"), null, null).status() == 409
             && sql("select count(*) from refunds where order_id='" + order.id() + "'").equals("1"));
-        post("/operations/refunds/" + refund.path("id").asString() + "/approve", admin(), null);
-        check("NX-12 once the refund succeeds the order stays CANCELLED", get("/orders/" + order.id(), buyer.token()).path("status").asString().equals("CANCELLED") && find(get("/operations/refunds?status=SUCCEEDED", admin()), "order_id", order.id()) != null);
+        check("NX-12 once the refund succeeds the order stays CANCELLED and the buyer was told", get("/orders/" + order.id(), buyer.token()).path("status").asString().equals("CANCELLED") && kinds(buyer.token()).contains("REFUND_SUCCEEDED"));
         Placed labelled = paidOrder(seller.token(), buyer.token(), "nx12-label", 2);
         post("/seller/orders/" + labelled.id() + "/prepare", seller.token(), null);
         var label = post("/seller/orders/" + labelled.id() + "/shipment", seller.token(), null, key());
@@ -173,6 +175,11 @@ class AuditSlice4bTest extends NexusScenario {
         for (JsonNode n : sellerView.path("notes")) if (n.path("kind").asString().equals("STAFF")) leaksStaffNote = true;
         check("O02 internal staff notes are not shown to the parties", !leaksStaffNote && sellerView.path("notes").size() >= 2 && sellerView.path("allowed_decisions").size() == 0);
         check("O02 a buyer cannot mark a return as shipped when none was requested", raw("POST", "/cases/" + caseId + "/return/shipped", buyer.token(), of("text", "Gửi thử khi chưa cần trả hàng"), null, null).status() == 409);
+    }
+
+    private JsonNode refundOf(String orderId, String status) {
+        for (JsonNode row : get("/operations/refunds?status=" + status, admin())) if (row.path("order_id").asString().equals(orderId)) return row;
+        return tools.jackson.databind.node.MissingNode.getInstance();
     }
 
     private JsonNode queueFor(String orderId, String type) {
