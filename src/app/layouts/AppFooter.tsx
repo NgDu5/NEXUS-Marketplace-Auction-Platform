@@ -1,6 +1,7 @@
 import { useSession } from '../../features/identity/hooks/useSession';
 import { Link } from '../../shared/ui/Link';
 import { BrandLogo } from './BrandLogo';
+import { LEGAL_DOCUMENTS } from '../../features/legal/content';
 
 export function AppFooter() {
   const { me, can } = useSession();
@@ -13,7 +14,7 @@ export function AppFooter() {
           <div className="md:col-span-5 flex flex-col gap-4">
             <BrandLogo />
             <p className="text-white/50 text-xs leading-relaxed max-w-sm font-light mt-2">
-              NEXUS Living Vault — Sàn giao dịch và đấu giá sản phẩm độc bản được bảo trợ bởi triết lý thẩm mỹ tự nhiên, công nghệ tương tác 3D và bảo mật giao dịch tuyệt đối.
+              NEXUS Living Vault là sàn mua bán và đấu giá đồ sưu tập. Xem thông tin hiện vật, theo dõi phiên đấu giá và quản lý đơn hàng tại đây.
             </p>
           </div>
 
@@ -35,7 +36,7 @@ export function AppFooter() {
                 <>
                   <Link to="profile" className={link}>Hồ sơ lưu trữ</Link>
                   {can('ORDER.LIST') && <Link to="orders" className={link}>Đơn hàng đã chốt</Link>}
-                  {can('WALLET.VIEW') && <Link to="wallet" className={link}>Ví ký quỹ</Link>}
+                  {can('WALLET.VIEW') && <Link to="wallet" className={link}>Ví của tôi</Link>}
                   <Link to="notifications" className={link}>Thông báo phiên</Link>
                 </>
               ) : (
@@ -47,20 +48,18 @@ export function AppFooter() {
               )}
             </nav>
 
-            <div className="flex flex-col gap-3 col-span-2 sm:col-span-1">
+            <nav aria-label="Chính sách" className="flex flex-col gap-3 col-span-2 sm:col-span-1">
               <span className="text-[10px] uppercase tracking-[0.25em] text-[#c3a47b] font-semibold">
-                Bảo Chứng
+                Chính sách
               </span>
-              <p className="text-white/40 text-[11px] leading-relaxed font-light">
-                Mọi tác phẩm đều trải qua quy trình giám định lai lịch, tình trạng vật lý và niêm phong bảo hiểm trước khi niêm yết.
-              </p>
-            </div>
+              {LEGAL_DOCUMENTS.map((d) => <Link key={d.slug} to={'policies/' + d.slug} className={link}>{d.title}</Link>)}
+            </nav>
           </div>
         </div>
 
         <div className="border-t border-white/10 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
           <p className="font-serif text-sm text-white/60">
-            NEXUS Living Vault © 2026 • Curated Heritage Experience
+            NEXUS Living Vault © 2026 • Sàn mua bán và đấu giá đồ sưu tập
           </p>
         </div>
       </div>
