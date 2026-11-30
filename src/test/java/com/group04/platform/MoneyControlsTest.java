@@ -113,5 +113,13 @@ class MoneyControlsTest extends NexusScenario {
         eventually(() -> get("/seller/funds", seller.token()), n -> Long.parseLong(n.path("funds").path("available").asString()) == 228000, 40);
         check("MC02 once the violation hold is released the seller is paid", available(seller.token()) == 228000);
         check("MC02 the closed holds stay in the history", get("/operations/payout-holds?state=CLOSED&size=100", support()).toString().contains("VIOLATION"));
+        String audit = "/operations/audit?scopes=PAYOUT&q=" + order.id();
+        JsonNode events = get(audit, admin());
+        check("MC02 the audit links the order, placement and release with staff reasons and states",
+            events.toString().contains("PAYOUT.HELD") && events.toString().contains("PAYOUT.HOLD_RELEASED")
+                && events.toString().contains("Nghi ngo hang khong dung mo ta")
+                && events.toString().contains("da xac minh hang dung mo ta")
+                && events.toString().contains("\"old_state\":\"HELD\"")
+                && events.toString().contains("\"new_state\":\"RELEASED\""));
     }
 }
