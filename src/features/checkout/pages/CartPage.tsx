@@ -1,40 +1,28 @@
 import { useQuery } from '@tanstack/react-query';
 import { cartQuery } from '../api';
 import { Breadcrumb } from '../components/Breadcrumb';
-import { CartCheckoutBar } from '../components/CartCheckoutBar';
 import { CartSellerGroup } from '../components/CartSellerGroup';
-import { CartSummary } from '../components/CartSummary';
 import { RecoveryBanner } from '../components/RecoveryBanner';
-import { useProductDetails } from '../hooks/useProductDetails';
 import { usePendingCheckout } from '../hooks/usePendingCheckout';
-import { cartSubtotal, cartUnits, sellerNameOf, shortLines } from '../model';
+import { groupBySeller } from '../model';
 import { QueryState } from '../../../shared/ui/Feedback';
 import { Link } from '../../../shared/ui/Link';
 
+/** Saved items, shop by shop. Nothing is added up here: money is worked out when the buyer chooses to order. */
 export function CartPage() {
   const cart = useQuery(cartQuery());
   const p = usePendingCheckout();
   const items = cart.data ?? [];
-  const subtotal = cartSubtotal(items);
-  const short = shortLines(items);
-  const units = cartUnits(items);
-  const details = useProductDetails(items);
-  const sellerName = sellerNameOf(items, details, 'Nhà bán');
-  const blocked = short.length > 0 || !!p.op;
+  const groups = groupBySeller(items);
   return <>
     <Breadcrumb here="Giỏ hàng" />
     <RecoveryBanner p={p} auto={false} />
-    <h1 className="font-headline-lg text-headline-lg md:font-headline-xl md:text-headline-xl text-on-surface mb-6">Giỏ hàng của bạn <span className="text-primary font-headline-md text-headline-md">({units} sản phẩm)</span></h1>
-    <QueryState pending={cart.isPending} error={cart.error} empty={!items.length} emptyText={<span className="flex flex-col items-center gap-3"><span className="font-headline-sm text-headline-sm text-on-surface">Chưa có sản phẩm nào</span><span>Khám phá phiên đấu giá đêm nay hoặc bộ sưu tập mua ngay.</span><Link to="catalog" className="nx-btn h-10">Khám phá danh mục →</Link></span>}>
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 pb-24 xl:pb-0">
-        <div className="xl:col-span-8 flex flex-col gap-6">
-          <CartSellerGroup items={items} sellerName={sellerName} subtotal={subtotal} />
-        </div>
-        <aside className="xl:col-span-4 flex flex-col gap-4">
-          <CartSummary units={units} subtotal={subtotal} shortCount={short.length} blocked={blocked} />
-        </aside>
+    <h1 className="font-headline-lg text-headline-lg md:font-headline-xl md:text-headline-xl text-on-surface mb-2">Giỏ hàng của bạn {items.length > 0 && <span className="text-primary font-headline-md text-headline-md">({items.length} món · {groups.length} cửa hàng)</span>}</h1>
+    <p className="mb-6 max-w-2xl font-body-md text-body-md text-on-surface-variant">Món bạn lưu lại để mua sau, xếp riêng theo từng cửa hàng. Giỏ không giữ hàng; tiền hàng và phí vận chuyển được tính khi bạn đặt mua.</p>
+    <QueryState pending={cart.isPending} error={cart.error} empty={!items.length} emptyText={<span className="flex flex-col items-center gap-3"><span className="font-headline-sm text-headline-sm text-on-surface">Chưa lưu món nào</span><span>Thấy món ưng ý thì bấm “Thêm vào giỏ” để xem lại sau.</span><Link to="catalog" className="nx-btn h-11 px-5">Khám phá bộ sưu tập</Link></span>}>
+      <div className="flex flex-col gap-6">
+        {groups.map((group) => <CartSellerGroup key={group.sellerId} group={group} blocked={!!p.op} />)}
       </div>
-      <CartCheckoutBar subtotal={subtotal} blocked={blocked} />
     </QueryState>
   </>;
 }
