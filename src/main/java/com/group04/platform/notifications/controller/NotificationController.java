@@ -1,5 +1,7 @@
 package com.group04.platform.notifications.controller;
 
+import com.group04.platform.notifications.service.Announcements;
+import com.group04.platform.notifications.dto.NotificationResponses.Announcement;
 import com.group04.platform.notifications.service.NotificationService;
 import com.group04.platform.notifications.dto.NotificationResponses.Count;
 import com.group04.platform.notifications.dto.NotificationResponses.Item;
@@ -20,7 +22,12 @@ import org.springframework.web.bind.annotation.RestController;
 class NotificationController {
     private final NotificationService notifications;
 
-    NotificationController(NotificationService notifications) { this.notifications = notifications; }
+    private final Announcements announcements;
+
+    NotificationController(NotificationService notifications, Announcements announcements) { this.notifications = notifications; this.announcements = announcements; }
+
+    /** The lines of the running banner that are still current. Public: it says nothing about any person. */
+    @GetMapping("/announcements") List<Announcement> announcements() { return announcements.live(); }
 
     @GetMapping("/me/notifications")
     List<Item> inbox(@RequestParam(defaultValue = "false") boolean unread, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "30") int size) { return notifications.inbox(unread, page, size); }

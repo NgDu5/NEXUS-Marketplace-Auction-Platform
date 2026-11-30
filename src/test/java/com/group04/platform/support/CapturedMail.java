@@ -19,6 +19,8 @@ public class CapturedMail {
     @Primary
     MailSender capturingMailSender() {
         return (to, subject, body) -> {
+            // a mail server that is down: the tests of the retry rule use addresses with "fail-mail" in them
+            if (to.contains("fail-mail")) return false;
             SENT.add(new Sent(to, subject, body));
             return true;
         };
