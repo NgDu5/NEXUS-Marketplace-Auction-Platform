@@ -3,7 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import { addressKeys, provincesQuery, saveAddress, wardsQuery } from '../api';
 import type { Address } from '../types';
 import { useAction } from '../../../shared/hooks/useAction';
+import { Checkbox } from '../../../shared/ui/Checkbox';
 import { ErrorMessage } from '../../../shared/ui/Feedback';
+import { nameProblem, phoneProblem, streetProblem } from '../addressRules';
+import { useFieldProblems } from '../hooks/useFieldProblems';
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'vi');
 const bare = (name: string) => name.replace(/^(Thành phố|Tỉnh|Phường|Xã|Đặc khu)\s+/u, '');
@@ -17,6 +20,7 @@ export function AddressForm({ address, defaultName = '', defaultPhone = '', firs
   const provinces = useQuery(provincesQuery());
   const wards = useQuery(wardsQuery(province));
   const action = useAction([addressKeys.all]);
+  const checks = useFieldProblems({ recipientName: nameProblem, recipientPhone: phoneProblem, streetLine: streetProblem });
   const provinceList = useMemo(() => [...(provinces.data ?? [])].sort(sortByBareName), [provinces.data]);
   const wardList = useMemo(() => {
     const list = [...(wards.data ?? [])].sort(sortByBareName);
@@ -25,6 +29,7 @@ export function AddressForm({ address, defaultName = '', defaultPhone = '', firs
   }, [wards.data, address, province]);
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!checks.checkAll(e.currentTarget)) return;
     const f = new FormData(e.currentTarget);
     const text = (k: string) => String(f.get(k) ?? '').trim();
     action.mutate(async () => {
@@ -39,8 +44,8 @@ export function AddressForm({ address, defaultName = '', defaultPhone = '', firs
   return <form className="flex flex-col gap-5" onSubmit={submit} data-testid="address-form">
     <fieldset className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
       <legend className="font-label-lg text-label-lg text-on-surface mb-3">Người nhận</legend>
-      <label className="nx-label">Họ và tên<input className="nx-input" name="recipientName" defaultValue={address?.recipient_name ?? defaultName} required minLength={2} maxLength={150} autoComplete="name" placeholder="Nguyễn Văn A" /></label>
-      <label className="nx-label">Số điện thoại<input className="nx-input" name="recipientPhone" defaultValue={address?.recipient_phone ?? defaultPhone} required inputMode="tel" pattern="0[0-9]{9}" autoComplete="tel" placeholder="0901234567" title="10 chữ số, bắt đầu bằng 0" /></label>
+      <label className="nx-label">Họ và tên<input className="nx-input" name="recipientName" defaultValue={address?.recipient_name ?? defaultName} required minLength={2} maxLength={150} autoComplete="name" placeholder="Nguyễn Văn A" {...checks.field('recipientName')} />{checks.message('recipientName')}</label>
+      <label className="nx-label">Số điện thoại<input className="nx-input" name="recipientPhone" defaultValue={address?.recipient_phone ?? defaultPhone} required inputMode="tel" maxLength={10} autoComplete="tel" placeholder="0901234567" {...checks.field('recipientPhone')} />{checks.message('recipientPhone')}</label>
     </fieldset>
     <fieldset className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
       <legend className="font-label-lg text-label-lg text-on-surface mb-3">Địa chỉ nhận hàng</legend>
@@ -54,15 +59,15 @@ export function AddressForm({ address, defaultName = '', defaultPhone = '', firs
           <option value="">{!province ? 'Chọn tỉnh / thành phố trước' : wards.isPending ? 'Đang tải…' : 'Chọn phường / xã'}</option>
           {wardList.map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}
         </select></label>
-      <label className="nx-label sm:col-span-2">Số nhà, tên đường<input className="nx-input" name="streetLine" defaultValue={address?.street_line ?? ''} required minLength={5} maxLength={200} autoComplete="address-line1" placeholder="12 Nguyễn Huệ" /></label>
+      <label className="nx-label sm:col-span-2">Số nhà, tên đường<input className="nx-input" name="streetLine" defaultValue={address?.street_line ?? ''} required maxLength={200} autoComplete="address-line1" placeholder="12 Nguyễn Huệ" {...checks.field('streetLine')} />{checks.message('streetLine')}</label>
     </fieldset>
-    {!first && <label className="flex items-center gap-2 font-body-sm text-body-sm"><input type="checkbox" name="makeDefault" defaultChecked={address?.is_default ?? false} />Đặt làm địa chỉ mặc định</label>}
+    {!first && <label className="flex cursor-pointer items-center gap-2.5 font-body-sm text-body-sm"><Checkbox name="makeDefault" defaultChecked={address?.is_default ?? false} />Đặt làm địa chỉ mặc định</label>}
     <div className="flex flex-col gap-2">
       <ErrorMessage error={action.error} />
       {(provinces.error || wards.error) && <ErrorMessage error={(provinces.error ?? wards.error) as Error} />}
       <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
         {onCancel && <button type="button" className="nx-btn-ghost" onClick={onCancel}>Hủy</button>}
-        <button type="submit" className="nx-btn" disabled={action.isPending || !province || !ward}>{action.isPending ? 'Đang lưu…' : address ? 'Lưu địa chỉ' : 'Thêm địa chỉ'}</button>
+        <button type="submit" className="nx-btn" disabled={action.isPending || !province || !ward}>{action.isPending ? 'Đang kiểm tra địa chỉ…' : address ? 'Lưu địa chỉ' : 'Thêm địa chỉ'}</button>
       </div>
     </div>
   </form>;
