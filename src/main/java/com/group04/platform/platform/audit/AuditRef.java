@@ -10,4 +10,5 @@ public record AuditRef(UUID productId, UUID orderId, UUID paymentId, UUID auctio
     public AuditRef product(UUID id) { return new AuditRef(id, orderId, paymentId, auctionId, shipmentId, oldState, newState, reason); }
     public AuditRef shipment(UUID id) { return new AuditRef(productId, orderId, paymentId, auctionId, id, oldState, newState, reason); }
     public AuditRef because(String why) { return new AuditRef(productId, orderId, paymentId, auctionId, shipmentId, oldState, newState, why); }
+    public AuditRef states(String before, String after) { return new AuditRef(productId, orderId, paymentId, auctionId, shipmentId, before, after, reason); }
 }
