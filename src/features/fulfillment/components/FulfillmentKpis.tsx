@@ -1,10 +1,11 @@
+/** The three counts of the fulfilment flow on one line: waiting to be picked, packed and waiting for a label, handed to the courier. */
 export function FulfillmentKpis({ paid, preparing, shipping }: { paid: number; preparing: number; shipping: number }) {
+  const item = (label: string, value: number, hint: string, tone = '') => <div className="flex items-baseline gap-2"><dt className="font-label-md text-label-md text-on-surface-variant">{label}</dt><dd className={`font-headline-sm text-headline-sm tabular-nums ${tone}`}>{value}</dd><dd className="font-body-sm text-body-sm text-outline hidden sm:block">{hint}</dd></div>;
   return (
-    <section className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-      <div className="rounded-xl bg-surface-container-low p-5"><div className="flex justify-between font-label-sm text-label-sm uppercase"><span className="text-on-surface-variant">Đơn chờ chuẩn bị</span>{paid > 0 && <span className="px-1.5 rounded bg-primary/20 text-primary">Cần xử lý</span>}</div><p className="font-display-lg-mobile text-display-lg-mobile text-primary">{String(paid).padStart(2, '0')}</p><p className="font-body-sm text-body-sm text-on-surface-variant">Trạng thái: Đã thanh toán</p></div>
-      <div className="rounded-xl bg-surface-container-low p-5"><p className="font-label-sm text-label-sm uppercase text-on-surface-variant">Đang chuẩn bị</p><p className="font-display-lg-mobile text-display-lg-mobile">{String(preparing).padStart(2, '0')}</p><p className="font-body-sm text-body-sm text-on-surface-variant">Chờ vận đơn / bàn giao</p></div>
-      <div className="rounded-xl bg-surface-container-low p-5"><p className="font-label-sm text-label-sm uppercase text-on-surface-variant">Đã bàn giao bưu tá</p><p className="font-display-lg-mobile text-display-lg-mobile">{String(shipping).padStart(2, '0')}</p><p className="font-body-sm text-body-sm text-tertiary">Đã giao cho đơn vị vận chuyển</p></div>
-      
-    </section>
+    <dl className="mb-6 flex flex-wrap gap-x-8 gap-y-2" aria-label="Tình hình xử lý đơn">
+      {item('Chờ lấy hàng', paid, 'đã thanh toán', paid > 0 ? 'text-primary' : '')}
+      {item('Đã đóng gói', preparing, 'chờ vận đơn / bàn giao')}
+      {item('Đã bàn giao', shipping, 'đang ở đơn vị vận chuyển', 'text-tertiary')}
+    </dl>
   );
 }
