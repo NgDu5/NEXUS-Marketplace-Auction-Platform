@@ -30,6 +30,7 @@ class GhnCarrierTest extends NexusScenario {
     private static volatile boolean headersOk = true;
     private static final java.util.concurrent.atomic.AtomicReference<JsonNode> PREVIEW = new java.util.concurrent.atomic.AtomicReference<>(); // the last fee preview GHN received
     private static volatile boolean previewDown = false;
+    private static final AtomicInteger PREVIEW_REFUSES = new AtomicInteger(0); // 0: the preview answers; otherwise the HTTP status of GHN's refusal
 
     static {
         try {
@@ -56,6 +57,8 @@ class GhnCarrierTest extends NexusScenario {
         });
         GHN.createContext("/shiip/public-api/v2/shipping-order/preview", (ex) -> {
             PREVIEW.set(JSON.readTree(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)));
+            int refusal = PREVIEW_REFUSES.get();
+            if (refusal != 0) { byte[] no = ("{\"code\":" + refusal + ",\"code_message_value\":\"Khu vực này hiện đang quá tải\"}").getBytes(StandardCharsets.UTF_8); ex.getResponseHeaders().add("Content-Type", "application/json"); ex.sendResponseHeaders(refusal, no.length); ex.getResponseBody().write(no); ex.close(); return; }
             if (previewDown) { byte[] no = "{\"code\":500}".getBytes(StandardCharsets.UTF_8); ex.sendResponseHeaders(500, no.length); ex.getResponseBody().write(no); ex.close(); return; }
             reply(ex, "{\"code\":200,\"message\":\"Success\",\"data\":{\"order_code\":\"\",\"total_fee\":47500,\"expected_delivery_time\":\"2026-11-08T10:00:00Z\"}}");
         });
@@ -109,7 +112,7 @@ class GhnCarrierTest extends NexusScenario {
     @Test
     void ghnCreatesTheOrderAndItsWebhookDrivesTheDelivery() {
         var seller = newSeller("g1-seller");
-        var buyer = newBuyer("g1-buyer");
+        var buyer = newBuyer("g1-buyer", "26740");
         Placed order = paidOrder(seller.token(), buyer.token(), "g1", 2);
         post("/seller/orders/" + order.id() + "/prepare", seller.token(), null);
         String key = key();
@@ -120,7 +123,7 @@ class GhnCarrierTest extends NexusScenario {
         JsonNode sent = CREATED.get(ship.path("request_reference").asString());
         check("G01 GHN received the receiver, the declared value and the items, with the Token and ShopId headers", sent != null && headersOk && sent.path("to_name").asString().contains("g1-buyer")
             && sent.path("insurance_value").asLong() == 120000 && sent.path("items").size() == 1 && sent.path("is_new_to_address").asBoolean() && sent.path("cod_amount").asLong() == 0, String.valueOf(sent));
-        check("G01 the province and the ward are sent with GHN's own spelling (the address book says 'Thành phố Hồ Chí Minh' / 'Phường Bến Nghé')", sent != null && sent.path("to_province_name").asString().equals("Hồ Chí Minh") && sent.path("to_ward_name").asString().equals("Bến Nghé"), String.valueOf(sent));
+        check("G01 the current ward and province are sent with GHN's own spelling", sent != null && sent.path("to_province_name").asString().equals("Hồ Chí Minh") && sent.path("to_ward_name").asString().equals("Sài Gòn"), String.valueOf(sent));
         check("G01 the platform pickup point is sent with GHN's spelling of its ward and province", sent != null && sent.path("from_name").asString().equals("Kho Nexus") && sent.path("from_ward_name").asString().equals("Sài Gòn") && sent.path("from_province_name").asString().equals("Hồ Chí Minh") && sent.path("is_new_from_address").asBoolean(), String.valueOf(sent));
         check("G01 repeating the request with the same key returns the same shipment and creates nothing new", post("/seller/orders/" + order.id() + "/shipment", seller.token(), null, key).path("id").asString().equals(ship.path("id").asString()) && CREATED.size() >= 1);
 
@@ -142,7 +145,7 @@ class GhnCarrierTest extends NexusScenario {
     @Test
     void ghnMayJumpAheadAndAFailedDeliveryOpensACase() {
         var seller = newSeller("g2-seller");
-        var buyer = newBuyer("g2-buyer");
+        var buyer = newBuyer("g2-buyer", "26740");
         Placed order = paidOrder(seller.token(), buyer.token(), "g2", 2);
         post("/seller/orders/" + order.id() + "/prepare", seller.token(), null);
         String code = post("/seller/orders/" + order.id() + "/shipment", seller.token(), null, key()).path("tracking_code").asString();
@@ -157,7 +160,7 @@ class GhnCarrierTest extends NexusScenario {
     @Test
     void ghnAnswersAreNeverGuessed() {
         var seller = newSeller("g3-seller");
-        var buyer = newBuyer("g3-buyer");
+        var buyer = newBuyer("g3-buyer", "26740");
         Placed rejected = paidOrder(seller.token(), buyer.token(), "g3a", 2);
         post("/seller/orders/" + rejected.id() + "/prepare", seller.token(), null);
         MODE.set(400);
@@ -177,9 +180,86 @@ class GhnCarrierTest extends NexusScenario {
     }
 
     @Test
+    void aRefusedShipmentSaysWhyAndCanBeTriedAgainOnTheSameCarrierReference() {
+        var seller = newSeller("g7-seller");
+        var buyer = newBuyer("g7-buyer", "26740");
+        Placed order = paidOrder(seller.token(), buyer.token(), "g7", 2);
+        post("/seller/orders/" + order.id() + "/prepare", seller.token(), null);
+        String path = "/seller/orders/" + order.id() + "/shipment";
+        String first = key();
+        MODE.set(400);
+        JsonNode refused = post(path, seller.token(), null, first);
+        check("G07 the carrier's reason is kept and returned", refused.path("request_status").asString().equals("FAILED") && refused.path("failure_reason").asString().equals("simulated GHN answer 400"), refused.toString());
+        check("G07 the order detail carries the same reason", get("/orders/" + order.id() + "/shipment", seller.token()).path("failure_reason").asString().equals("simulated GHN answer 400"));
+        JsonNode replay = post(path, seller.token(), null, first);
+        check("G07 repeating the same request only returns the refusal", replay.path("request_status").asString().equals("FAILED") && replay.path("version").asInt() == refused.path("version").asInt(), replay.toString());
+
+        String second = key();
+        JsonNode again = post(path, seller.token(), null, second);
+        check("G07 a new attempt that is refused again stays FAILED on the same shipment", again.path("id").asString().equals(refused.path("id").asString()) && again.path("request_status").asString().equals("FAILED")
+            && again.path("version").asInt() > refused.path("version").asInt(), again.toString());
+        MODE.set(200);
+        JsonNode done = post(path, seller.token(), null, key());
+        check("G07 once GHN accepts, the same shipment succeeds under the same carrier reference and the reason is cleared", done.path("id").asString().equals(refused.path("id").asString())
+            && done.path("request_reference").asString().equals(refused.path("request_reference").asString()) && done.path("request_status").asString().equals("SUCCEEDED")
+            && done.path("tracking_code").asString().startsWith("GHN") && done.path("failure_reason").isNull(), done.toString());
+        check("G07 every attempt is in the audit log, with the refusal's reason", sql("select count(*) from audit_logs where order_id='" + order.id() + "' and action='SHIPMENT.REQUESTED'").equals("3")
+            && sql("select count(*) from audit_logs where order_id='" + order.id() + "' and action='SHIPMENT.VERIFIED_LABEL'").equals("3")
+            && sql("select count(*) from audit_logs where order_id='" + order.id() + "' and reason like '%simulated GHN answer 400'").equals("2"));
+        Resp conflict = raw("POST", path, seller.token(), null, key(), null);
+        check("G07 a succeeded shipment cannot be replaced", conflict.status() == 409 && conflict.code().equals("IDEMPOTENCY_CONFLICT"), conflict.status() + " " + conflict.code());
+        check("G07 the database still refuses to change the attempt of a shipment that was not refused", rejected("update shipments set request_hash=repeat('b',64) where order_id='" + order.id() + "'")
+            && rejected("update shipments set request_reference='NX-S-other' where order_id='" + order.id() + "'"));
+    }
+
+    @Test
+    void anUnansweredShipmentCanBeAskedAgainFromAnotherScreen() {
+        var seller = newSeller("g8-seller");
+        var buyer = newBuyer("g8-buyer", "26740");
+        Placed order = paidOrder(seller.token(), buyer.token(), "g8", 2);
+        post("/seller/orders/" + order.id() + "/prepare", seller.token(), null);
+        MODE.set(500);
+        JsonNode lost = post("/seller/orders/" + order.id() + "/shipment", seller.token(), null, key());
+        MODE.set(200);
+        JsonNode asked = post("/seller/orders/" + order.id() + "/shipment", seller.token(), null, key());
+        check("G08 an unknown outcome is settled by asking GHN again, even with another request key", asked.path("id").asString().equals(lost.path("id").asString())
+            && asked.path("request_reference").asString().equals(lost.path("request_reference").asString()) && asked.path("request_status").asString().equals("SUCCEEDED"), asked.toString());
+    }
+
+    @Test
+    void anAddressGhnRefusesCannotBeOrdered() {
+        var seller = newSeller("g9-seller");
+        var buyer = newBuyer("g9-buyer", "26740");
+        var body = checkoutBody(buyer.token(), product(seller.token(), category(), "g9", 2).id(), 1);
+        try {
+            PREVIEW_REFUSES.set(400);
+            Resp refused = raw("POST", "/checkout/quote", buyer.token(), body, null, null);
+            check("G09 when GHN refuses the route there is no quote, and GHN's words are passed on", refused.status() == 409 && refused.code().equals("CARRIER_REFUSED")
+                && refused.body().path("detail").asString().contains("Khu vực này hiện đang quá tải"), refused.status() + " " + refused.body());
+            PREVIEW_REFUSES.set(401);
+            JsonNode estimate = post("/checkout/quote", buyer.token(), body);
+            check("G09 a refusal of our own login says nothing about the address: the estimate is used", estimate.path("mode").asString().equals("ESTIMATE"), estimate.toString());
+        } finally { PREVIEW_REFUSES.set(0); }
+    }
+
+    @Test
+    void aBidNeedsADefaultAddressInAWardThatStillExists() {
+        var former = newBuyer("g10-former");
+        var current = newBuyer("g10-current", "26740");
+        String lot = "/auctions/" + java.util.UUID.randomUUID();
+        Resp refused = raw("POST", lot + "/bids", former.token(), of("amount", "100000"), key(), null);
+        Resp buyNow = raw("POST", lot + "/buy-now", former.token(), null, key(), null);
+        check("G10 with a former ward as default address the bid and buy-now are refused before anything happens", refused.status() == 409 && refused.code().equals("ADDRESS_OUTDATED")
+            && buyNow.status() == 409 && buyNow.code().equals("ADDRESS_OUTDATED"), refused.status() + " " + refused.code() + " / " + buyNow.status() + " " + buyNow.code());
+        Resp passes = raw("POST", lot + "/bids", current.token(), of("amount", "100000"), key(), null);
+        check("G10 with a current ward the bid gets past the address check", !passes.code().equals("ADDRESS_OUTDATED") && passes.status() == 404, passes.status() + " " + passes.code());
+        check("G10 the sample accounts are no longer on the abolished ward", sql("select count(*) from delivery_addresses where ward_code='HCM-001' and street_line like 'Địa chỉ%' and user_id in (md5('u:buyer-a')::uuid, md5('u:buyer-b')::uuid, md5('u:seller-a')::uuid, md5('u:seller-b')::uuid)").equals("0"));
+    }
+
+    @Test
     void aMissedWebhookIsCaughtByTheSafetyNetSync() {
         var seller = newSeller("g4-seller");
-        var buyer = newBuyer("g4-buyer");
+        var buyer = newBuyer("g4-buyer", "26740");
         Placed order = paidOrder(seller.token(), buyer.token(), "g4", 2);
         post("/seller/orders/" + order.id() + "/prepare", seller.token(), null);
         String code = post("/seller/orders/" + order.id() + "/shipment", seller.token(), null, key()).path("tracking_code").asString();
@@ -191,7 +271,7 @@ class GhnCarrierTest extends NexusScenario {
     @Test
     void aStagingShipmentMayBeMovedByHandForTheDemoButALiveOneOnlyByTheCarrier() {
         var seller = newSeller("g5-seller");
-        var buyer = newBuyer("g5-buyer");
+        var buyer = newBuyer("g5-buyer", "26740");
         Placed order = paidOrder(seller.token(), buyer.token(), "g5", 2);
         post("/seller/orders/" + order.id() + "/prepare", seller.token(), null);
         JsonNode ship = post("/seller/orders/" + order.id() + "/shipment", seller.token(), null, key());
@@ -207,9 +287,19 @@ class GhnCarrierTest extends NexusScenario {
     }
 
     @Test
+    void aFormerWardMustBeUpdatedBeforePayment() {
+        var seller = newSeller("g-legacy-seller");
+        var buyer = newBuyer("g-legacy-buyer");
+        var product = product(seller.token(), category(), "g-legacy", 1);
+        var body = checkoutBody(buyer.token(), product.id(), 1);
+        Resp rejected = raw("POST", "/checkout/quote", buyer.token(), body, null, null);
+        check("GHN checkout flags a former ward before quoting shipping", rejected.status() == 409 && rejected.code().equals("ADDRESS_OUTDATED"));
+    }
+
+    @Test
     void theBuyerPaysGhnsOwnPriceFromTheSellersPickupPointAndGhnPicksUpThere() {
         var seller = newSeller("g6-seller");
-        var buyer = newBuyer("g6-buyer");
+        var buyer = newBuyer("g6-buyer", "26740");
         JsonNode pickup = post("/me/pickup-addresses", seller.token(), of("label", "Kho Q1", "contactName", "Kho Q1", "contactPhone", "0900000031", "provinceCode", "HCM", "wardCode", "HCM-001", "streetLine", "25 Nguyen Hue"));
         check("G06 a pickup point takes province, ward and street like the buyer's address book, and the full text is built from them", pickup.path("address_line").asString().equals("25 Nguyen Hue, Phường Bến Nghé, Thành phố Hồ Chí Minh")
             && pickup.path("ward_name").asString().equals("Phường Bến Nghé") && pickup.path("street_line").asString().equals("25 Nguyen Hue"), pickup.toString());

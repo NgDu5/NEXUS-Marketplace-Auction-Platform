@@ -53,7 +53,7 @@ class GhnDemoAutoTest extends NexusScenario {
     @Test
     void aSandboxShipmentIsPickedAtOnceThenTravelsAndIsDeliveredOnItsOwn() {
         var seller = newSeller("d1-seller");
-        var buyer = newBuyer("d1-buyer");
+        var buyer = newBuyer("d1-buyer", "26740");
         Placed order = paidOrder(seller.token(), buyer.token(), "d1", 2);
         post("/seller/orders/" + order.id() + "/prepare", seller.token(), null);
         JsonNode ship = post("/seller/orders/" + order.id() + "/shipment", seller.token(), null, key());
@@ -70,9 +70,23 @@ class GhnDemoAutoTest extends NexusScenario {
     }
 
     @Test
+    void anOldRequestStillTakesTheWholeJourneyFromItsPickup() {
+        var seller = newSeller("d3-seller");
+        var buyer = newBuyer("d3-buyer", "26740");
+        Placed order = paidOrder(seller.token(), buyer.token(), "d3", 2);
+        post("/seller/orders/" + order.id() + "/prepare", seller.token(), null);
+        String old = java.util.UUID.randomUUID().toString();
+        // a request made yesterday (the demo was off, or the first attempt was refused) that only now has a label
+        exec("insert into shipments(id,order_id,carrier_code,provider_mode,request_reference,request_hash,tracking_code,request_status,delivery_status,created_at) values('" + old + "','" + order.id() + "','GHN','SANDBOX','NX-S-" + old + "',repeat('c',64),'DEMOOLD" + old.substring(0, 6) + "','SUCCEEDED','AWAITING_HANDOFF',now()-interval '1 day')");
+        eventually(() -> get("/orders/" + order.id() + "/shipment", buyer.token()), n -> n.path("delivery_status").asString().equals("DELIVERED"), 40);
+        check("D03 it is delivered no sooner than the delivery delay after the pickup", sql("select (delivered_at - handed_over_at >= interval '5 seconds')::text from shipments where id='" + old + "'").equals("true"),
+            sql("select (delivered_at - handed_over_at)::text from shipments where id='" + old + "'"));
+    }
+
+    @Test
     void aLiveShipmentIsNeverMovedByTheDemoDriver() {
         var seller = newSeller("d2-seller");
-        var buyer = newBuyer("d2-buyer");
+        var buyer = newBuyer("d2-buyer", "26740");
         Placed order = paidOrder(seller.token(), buyer.token(), "d2", 2);
         post("/seller/orders/" + order.id() + "/prepare", seller.token(), null);
         String live = java.util.UUID.randomUUID().toString();
