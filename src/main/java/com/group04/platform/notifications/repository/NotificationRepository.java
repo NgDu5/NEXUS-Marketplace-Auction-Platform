@@ -21,6 +21,12 @@ public class NotificationRepository {
         jdbc.update("insert into notifications(user_id,kind,entity_type,entity_id,title,body,event_key) values(?,?,?,?,?,?,?) on conflict(user_id,event_key) do nothing", user, kind, entityType, entityId, title, body, eventKey);
     }
 
+    /** One notification for every active user except those listed (they were told in a more specific way). Once per user and event key. Returns how many were written. */
+    public int insertForAllActive(String kind, String entityType, UUID entityId, String title, String body, String eventKey, List<UUID> except) {
+        return jdbc.update("insert into notifications(user_id,kind,entity_type,entity_id,title,body,event_key) select u.id,?,?,?,?,?,?||':'||u.id from users u where u.status='ACTIVE' and not (u.id=any(?::uuid[])) on conflict(user_id,event_key) do nothing",
+            kind, entityType, entityId, title, body, eventKey, except.toArray(new UUID[0]));
+    }
+
     public List<Notification> page(UUID user, boolean unreadOnly, int page, int size) {
         return jdbc.query("select id,kind,entity_type,entity_id,title,body,created_at,read_at from notifications where user_id=? and (not ? or read_at is null) order by created_at desc,id limit ? offset ?", ROW, user, unreadOnly, size, page * size);
     }

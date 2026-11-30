@@ -3,6 +3,7 @@ package com.group04.platform.aftersales.repository;
 import com.group04.platform.aftersales.dto.CaseResponses.Evidence;
 import com.group04.platform.aftersales.dto.CaseResponses.Note;
 import com.group04.platform.aftersales.dto.CaseResponses.OrderBrief;
+import com.group04.platform.aftersales.dto.CaseResponses.RefundProgress;
 import com.group04.platform.aftersales.dto.CaseResponses.Summary;
 import com.group04.platform.aftersales.model.CaseRecord;
 import com.group04.platform.platform.Failure;
@@ -29,6 +30,16 @@ public class CaseRepository {
             Sql.instant(rs, "opened_at"), rs.getString("summary"), rs.getString("complaint_kind"), rs.getString("detail"), rs.getString("seller_response"), Sql.instant(rs, "seller_responded_at"), Sql.uuid(rs, "assigned_to"),
             rs.getString("assignee_name"), Sql.instant(rs, "assigned_at"), Sql.instant(rs, "due_at"), rs.getString("return_status"), rs.getString("return_note"), Sql.instant(rs, "return_updated_at"), rs.getString("decision"),
             rs.getString("decision_note"), Sql.uuid(rs, "decided_by"), Sql.instant(rs, "decided_at"), rs.getInt("version"));
+    }
+
+    /** Complaints and cancel requests the seller has not answered 24 hours after they were opened. */
+    public List<CaseRecord> unansweredBySeller(long hours) {
+        return jdbc.query(ROW_SQL + "where c.status<>'RESOLVED' and c.case_type in('COMPLAINT','CANCEL_REQUEST') and c.seller_response is null and c.opened_at<clock_timestamp()-make_interval(hours=>?::int) order by c.opened_at limit 100", (rs, n) -> map(rs), hours);
+    }
+
+    /** Open cases that passed their deadline and are in the hands of a staff member. */
+    public List<CaseRecord> overdueAssigned() {
+        return jdbc.query(ROW_SQL + "where c.status<>'RESOLVED' and c.assigned_to is not null and c.due_at<clock_timestamp() order by c.due_at limit 100", (rs, n) -> map(rs));
     }
 
     public CaseRecord find(UUID id) {
@@ -91,7 +102,8 @@ public class CaseRepository {
     }
 
     public List<Evidence> evidence(UUID caseId) {
-        return jdbc.query("select id,ref,created_at from case_evidence where case_id=? order by created_at,id", (rs, i) -> new Evidence(Sql.uuid(rs, "id"), rs.getString("ref"), Sql.instant(rs, "created_at")), caseId);
+        return jdbc.query("select e.id,e.ref,e.created_at,case when e.added_by=o.buyer_id then 'BUYER' when e.added_by=o.seller_id then 'SELLER' else 'STAFF' end side from case_evidence e join order_cases c on c.id=e.case_id join orders o on o.id=c.order_id where e.case_id=? order by e.created_at,e.id",
+            (rs, i) -> new Evidence(Sql.uuid(rs, "id"), rs.getString("ref"), rs.getString("side"), Sql.instant(rs, "created_at")), caseId);
     }
 
     public int evidenceCount(UUID caseId) { return jdbc.queryForObject("select count(*) from case_evidence where case_id=?", Integer.class, caseId); }
@@ -102,16 +114,22 @@ public class CaseRepository {
                 Sql.instant(rs, "delivered_at"), rs.getString("first_title"), rs.getString("pickup_address_snapshot")), orderId);
     }
 
-    public List<Summary> queue(UUID viewer, String state, String type, String owner, int page, int size) {
+    public List<Summary> queue(UUID viewer, String state, String type, String owner, int page, int size, UUID caseId) {
         var sql = new StringBuilder("select c.id,c.order_id,o.order_number,c.case_type,c.status,c.summary,c.opened_at,c.due_at,(c.due_at is not null and c.due_at<clock_timestamp() and c.status<>'RESOLVED') overdue,(c.assigned_to is not null) assigned,(c.assigned_to=?) mine,c.decision,c.return_status from order_cases c join orders o on o.id=c.order_id where 1=1");
         var args = new ArrayList<Object>();
         args.add(viewer);
+        if (caseId != null) { sql.append(" and c.id=?"); args.add(caseId); }
         if (state.equals("active")) sql.append(" and c.status<>'RESOLVED'"); else if (!state.equals("all")) { sql.append(" and c.status=?"); args.add(state); }
         if (type != null) { sql.append(" and c.case_type=?"); args.add(type); }
         if (owner.equals("mine")) { sql.append(" and c.assigned_to=?"); args.add(viewer); } else if (owner.equals("unassigned")) sql.append(" and c.assigned_to is null");
         sql.append(" order by (c.status<>'RESOLVED') desc,coalesce(c.due_at,c.opened_at),c.id limit ? offset ?");
         args.add(size); args.add(page * size);
         return jdbc.query(sql.toString(), (rs, i) -> summary(rs), args.toArray());
+    }
+
+    public List<RefundProgress> refunds(UUID caseId) {
+        return jdbc.query("select r.id,r.status,r.amount,p.provider_mode from refunds r join payments p on p.id=r.payment_id where r.case_id=? order by r.requested_at,r.id",
+            (rs, i) -> new RefundProgress(Sql.uuid(rs, "id"), rs.getString("status"), Sql.decimal(rs, "amount"), rs.getString("provider_mode")), caseId);
     }
 
     public List<Summary> ofParty(UUID user, String party, UUID order) {

@@ -11,6 +11,10 @@ public final class NotificationResponses {
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record Item(UUID id, String kind, String entityType, UUID entityId, String title, String body, Instant createdAt, Instant readAt) {}
 
+    /** A line of the running banner at the top of the site. */
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record Announcement(UUID id, String kind, String message, Instant createdAt, Instant expiresAt) {}
+
     public record Count(int unread) {}
 
     public record Marked(int updated) {}

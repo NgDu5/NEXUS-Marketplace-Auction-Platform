@@ -8,6 +8,7 @@ import com.group04.platform.aftersales.dto.CaseResponses.Detail;
 import com.group04.platform.aftersales.dto.CaseResponses.Summary;
 import com.group04.platform.aftersales.model.CaseRecord;
 import com.group04.platform.aftersales.repository.CaseRepository;
+import com.group04.platform.media.service.MediaService;
 import com.group04.platform.notifications.service.Notifier;
 import com.group04.platform.orders.model.LockedOrder;
 import com.group04.platform.orders.model.SellerProblem;
@@ -41,9 +42,21 @@ public class CaseService {
     private final Access access;
     private final AuditLog audit;
     private final RequestValidator validator;
+    private final MediaService media;
+    private final long reminderHours, reminderEverySeconds;
 
-    CaseService(CaseRepository cases, OrderService orders, RefundService refunds, Notifier notifier, Access access, AuditLog audit, RequestValidator validator) {
-        this.cases = cases; this.orders = orders; this.refunds = refunds; this.notifier = notifier; this.access = access; this.audit = audit; this.validator = validator;
+    CaseService(CaseRepository cases, OrderService orders, RefundService refunds, Notifier notifier, Access access, AuditLog audit, RequestValidator validator, MediaService media,
+                @org.springframework.beans.factory.annotation.Value("${nexus.marketplace.case-reminder-hours:24}") long reminderHours, @org.springframework.beans.factory.annotation.Value("${nexus.marketplace.case-reminder-every-seconds:300}") long reminderEverySeconds) {
+        this.reminderHours = reminderHours; this.reminderEverySeconds = reminderEverySeconds; this.media = media; this.cases = cases; this.orders = orders; this.refunds = refunds; this.notifier = notifier; this.access = access; this.audit = audit; this.validator = validator;
+    }
+
+    /** A photo the buyer attaches to a complaint about their own order; it is stored as the buyer's file and its link goes into the complaint. */
+    @Transactional
+    public String uploadEvidence(UUID orderId, byte[] bytes) {
+        var actor = access.writing("CASE.OPEN");
+        LockedOrder order = orders.lock(orderId);
+        if (!actor.id().equals(order.buyerId())) throw Failure.missing();
+        return media.uploadFor(actor.id(), bytes);
     }
 
     @Transactional
@@ -61,9 +74,13 @@ public class CaseService {
             throw Failure.conflict("COMPLAINT_OPEN", "Đơn này đã có khiếu nại đang xử lý.");
         }
         cases.addNote(id, actor.id(), "BUYER", req.description());
-        for (String ref : req.evidence()) cases.addEvidence(id, actor.id(), ref);
+        for (String ref : req.evidence()) {
+            if (!media.usableBy(ref, actor.id())) throw Failure.invalid("Ảnh bằng chứng phải là ảnh bạn đã tải lên cho đơn này.");
+            cases.addEvidence(id, actor.id(), ref);
+        }
         var head = orders.headline(orderId);
-        audit.record("case-open:" + id, actor.id(), "CASE.OPENED", "COMPLAINT " + req.kind(), AuditRef.order(orderId, null, "COMPLAINT").because(KIND.get(req.kind())));
+        audit.record("case-open:" + id, actor.id(), "CASE.OPENED", "COMPLAINT " + req.kind() + " · " + id,
+            AuditRef.order(orderId, null, "OPEN").because(KIND.get(req.kind())));
         notifier.notify(order.sellerId(), "CASE_COMPLAINT", "CASE", id, "Khiếu nại mới cho đơn " + head.orderNumber(), KIND.get(req.kind()) + ". Hãy phản hồi để nhân viên xử lý nhanh hơn.", "case-open:" + id + ":seller");
         notifier.notify(order.buyerId(), "CASE_OPENED", "CASE", id, "Đã ghi nhận khiếu nại đơn " + head.orderNumber(), "Nhân viên sẽ xem xét trong " + STAFF_HOURS + " giờ. Đơn sẽ không tự hoàn tất khi khiếu nại còn mở.", "case-open:" + id + ":buyer");
         return detailFor(id, access.actor());
@@ -84,8 +101,13 @@ public class CaseService {
             throw Failure.conflict("CANCEL_REQUEST_OPEN", "Đơn này đã có yêu cầu hủy đang chờ.");
         }
         cases.addNote(id, actor.id(), "BUYER", req.reason());
+        for (String ref : req.evidence()) {
+            if (!media.usableBy(ref, actor.id())) throw Failure.invalid("Ảnh bằng chứng phải là ảnh bạn đã tải lên cho đơn này.");
+            cases.addEvidence(id, actor.id(), ref);
+        }
         var head = orders.headline(orderId);
-        audit.record("case-open:" + id, actor.id(), "CASE.OPENED", "CANCEL_REQUEST", AuditRef.order(orderId, null, "CANCEL_REQUEST").because(req.reason()));
+        audit.record("case-open:" + id, actor.id(), "CASE.OPENED", "CANCEL_REQUEST · " + id,
+            AuditRef.order(orderId, null, "OPEN").because(req.reason()));
         notifier.notify(order.sellerId(), "CASE_CANCEL_REQUEST", "CASE", id, "Người mua yêu cầu hủy đơn " + head.orderNumber(), "Nếu chưa bàn giao cho vận chuyển bạn có thể chấp nhận hủy ngay; nếu không, nhân viên sẽ quyết định.", "case-open:" + id + ":seller");
         return detailFor(id, access.actor());
     }
@@ -107,6 +129,8 @@ public class CaseService {
 
     public List<Summary> sellerCases() { return cases.ofParty(access.require("CASE.RESPOND").id(), "seller", null); }
 
+    public List<Summary> buyerCases() { return cases.ofParty(access.require("CASE.OPEN").id(), "buyer", null); }
+
     public List<Summary> ofOrder(UUID orderId) {
         var actor = access.actor();
         UUID[] parties = orders.partiesOf(orderId);
@@ -123,11 +147,40 @@ public class CaseService {
         var c = cases.lock(caseId);
         if (!actor.id().equals(c.sellerId())) throw Failure.missing();
         if (c.status().equals("RESOLVED")) throw Failure.conflict("CASE_RESOLVED", "Hồ sơ đã được xử lý xong.");
+        attach(caseId, actor.id(), req);
         cases.recordSellerResponse(caseId, req.text());
         cases.addNote(caseId, actor.id(), "SELLER", req.text());
-        audit.record("case-seller-response:" + caseId + ":" + UUID.randomUUID(), actor.id(), "CASE.SELLER_RESPONDED", c.caseType(), AuditRef.order(c.orderId(), null, c.caseType()).because("Người bán phản hồi"));
+        audit.record("case-seller-response:" + caseId + ":" + UUID.randomUUID(), actor.id(), "CASE.SELLER_RESPONDED", c.caseType() + " · " + caseId,
+            AuditRef.order(c.orderId(), null, null).because("Người bán phản hồi"));
         if (c.assignedTo() != null) notifier.notify(c.assignedTo(), "CASE_SELLER_RESPONDED", "CASE", caseId, "Người bán đã phản hồi hồ sơ " + c.orderNumber(), req.text(), "case-seller-response:" + caseId + ":" + c.version());
         return detailFor(caseId, access.actor());
+    }
+
+    /** Photos sent with a statement must be the sender's own uploads; a case keeps at most 12. */
+    private void attach(UUID caseId, UUID by, Statement req) {
+        if (req.evidence().isEmpty()) return;
+        if (cases.evidenceCount(caseId) + req.evidence().size() > 12) throw Failure.conflict("EVIDENCE_LIMIT", "Mỗi hồ sơ tối đa 12 ảnh bằng chứng.");
+        for (String ref : req.evidence()) {
+            if (!media.usableBy(ref, by)) throw Failure.invalid("Ảnh bằng chứng phải là ảnh bạn đã tải lên.");
+            cases.addEvidence(caseId, by, ref);
+        }
+    }
+
+    /** A photo the seller attaches to a case they are a party of. */
+    @Transactional
+    public String uploadSellerEvidence(UUID caseId, byte[] bytes) {
+        var actor = access.writing("CASE.RESPOND");
+        var c = cases.find(caseId);
+        if (!actor.id().equals(c.sellerId())) throw Failure.missing();
+        return media.uploadFor(actor.id(), bytes);
+    }
+
+    /** The case as its own buyer or seller sees it: both sides' statements and photos, never the staff notes. */
+    public Detail mine(UUID caseId) {
+        var actor = access.actor();
+        var c = cases.find(caseId);
+        if (!actor.id().equals(c.buyerId()) && !actor.id().equals(c.sellerId())) throw Failure.missing();
+        return detailFor(caseId, actor);
     }
 
     @Transactional
@@ -160,11 +213,11 @@ public class CaseService {
         return detailFor(caseId, access.actor());
     }
 
-    public List<Summary> queue(String state, String type, String owner, int page, int size) {
+    public List<Summary> queue(String state, String type, String owner, int page, int size, UUID caseId) {
         var actor = requireStaff();
         if (!Set.of("active", "all", "OPEN", "IN_REVIEW", "AWAITING_RETURN", "RESOLVED").contains(state) || !Set.of("any", "mine", "unassigned").contains(owner) || page < 0 || page > 10000 || size < 1 || size > 100
             || (type != null && !Set.of("COMPLAINT", "CANCEL_REQUEST", "DELIVERY_FAILURE", "SELLER_OVERDUE", "SELLER_UNAVAILABLE").contains(type))) throw Failure.invalid("Bộ lọc không hợp lệ.");
-        return cases.queue(actor.id(), state, type, owner, page, size);
+        return cases.queue(actor.id(), state, type, owner, page, size, caseId);
     }
 
     public Detail detail(UUID caseId) {
@@ -183,7 +236,9 @@ public class CaseService {
         if (c.status().equals("RESOLVED")) throw Failure.conflict("CASE_RESOLVED", "Hồ sơ đã được xử lý xong.");
         if (actor.id().equals(c.assignedTo())) return detailFor(caseId, access.actor());
         if (cases.claim(caseId, actor.id()) == 0) throw Failure.conflict("CASE_TAKEN", "Hồ sơ đã có người nhận xử lý.");
-        audit.record("case-claim:" + caseId, actor.id(), "CASE.CLAIMED", c.caseType(), AuditRef.order(c.orderId(), null, c.caseType()).because("Nhân viên nhận xử lý hồ sơ"));
+        String claimedStatus = c.status().equals("OPEN") ? "IN_REVIEW" : c.status();
+        audit.record("case-claim:" + caseId, actor.id(), "CASE.CLAIMED", c.caseType() + " · " + caseId,
+            AuditRef.order(c.orderId(), c.status(), claimedStatus).because("Nhân viên nhận xử lý hồ sơ"));
         notifier.notify(c.buyerId(), "CASE_IN_REVIEW", "CASE", caseId, "Nhân viên đã tiếp nhận hồ sơ đơn " + c.orderNumber(), "Hồ sơ của bạn đang được xem xét.", "case-claim:" + caseId + ":buyer");
         return detailFor(caseId, access.actor());
     }
@@ -221,10 +276,30 @@ public class CaseService {
     public void openSystemCase(UUID orderId, String type, String summary) {
         UUID id = cases.insertOnce(orderId, type, summary, Instant.now().plus(STAFF_HOURS, ChronoUnit.HOURS));
         if (id == null) return;
-        audit.record("case-open:" + id, null, "CASE.OPENED", type, AuditRef.order(orderId, null, type).because(summary));
+        audit.record("case-open:" + id, null, "CASE.OPENED", type + " · " + id,
+            AuditRef.order(orderId, null, "OPEN").because(summary));
         UUID[] parties = orders.partiesOf(orderId);
         notifier.notify(parties[0], "CASE_OPENED", "CASE", id, "Đơn của bạn đang được nhân viên xem xét", summary, "case-open:" + id + ":buyer");
         notifier.notify(parties[1], "CASE_OPENED", "CASE", id, "Có hồ sơ cần xử lý trên đơn của bạn", summary, "case-open:" + id + ":seller");
+    }
+
+    private final java.util.concurrent.atomic.AtomicReference<Instant> lastReminders = new java.util.concurrent.atomic.AtomicReference<>(Instant.EPOCH);
+
+    /** Every few minutes: tells a seller who has not answered a complaint or cancel request after 24 hours, and the staff member whose case passed its 48 hour deadline. Each reminder is sent once. */
+    @Transactional
+    public int sendReminders() {
+        Instant now = Instant.now(), last = lastReminders.get();
+        if (now.isBefore(last.plusSeconds(reminderEverySeconds)) || !lastReminders.compareAndSet(last, now)) return 0;
+        int sent = 0;
+        for (CaseRecord c : cases.unansweredBySeller(reminderHours)) {
+            notifier.notify(c.sellerId(), "CASE_SELLER_REMINDER", "CASE", c.id(), "Bạn chưa phản hồi hồ sơ đơn " + c.orderNumber(), "Hồ sơ đã mở hơn " + reminderHours + " giờ. Hãy phản hồi (kèm ảnh nếu có) để nhân viên có đủ thông tin quyết định đúng hạn.", "case-remind-seller:" + c.id());
+            sent++;
+        }
+        for (CaseRecord c : cases.overdueAssigned()) {
+            notifier.notify(c.assignedTo(), "CASE_OVERDUE", "CASE", c.id(), "Hồ sơ đơn " + c.orderNumber() + " đã quá hạn xử lý", "Hồ sơ vượt hạn 48 giờ kể từ khi mở. Hãy quyết định hoặc ghi chú lý do cần thêm thời gian.", "case-overdue:" + c.id());
+            sent++;
+        }
+        return sent;
     }
 
     @Transactional
@@ -259,7 +334,8 @@ public class CaseService {
             case "REQUIRE_RETURN" -> {
                 cases.requireReturn(c.id());
                 notifier.notify(c.buyerId(), "RETURN_REQUIRED", "CASE", c.id(), "Cần gửi trả hàng đơn " + head.orderNumber(), "Hãy gửi hàng về địa chỉ: " + cases.brief(orderId).returnAddress() + ". Sau khi người bán nhận và nhân viên kiểm tra, bạn sẽ được hoàn tiền.", "return-required:" + c.id());
-                audit.record("case-decision:" + c.id() + ":" + decision, by, "CASE.DECISION", decision, AuditRef.order(orderId, null, c.caseType()).because(note));
+                audit.record("case-decision:" + c.id() + ":" + decision, by, "CASE.DECISION", decision + " · " + c.id(),
+                    AuditRef.order(orderId, c.status(), "AWAITING_RETURN").because(note));
                 return;
             }
             case "REJECT", "REJECT_CANCEL", "REJECT_RETURN" -> { }
@@ -287,10 +363,11 @@ public class CaseService {
             default -> throw Failure.invalid("Quyết định không hợp lệ.");
         }
         cases.resolve(c.id(), decision, note, by);
-        audit.record("case-decision:" + c.id() + ":" + decision, by, "CASE.DECISION", decision, AuditRef.order(orderId, null, c.caseType()).because(note));
+        audit.record("case-decision:" + c.id() + ":" + decision, by, "CASE.DECISION", decision + " · " + c.id(),
+            AuditRef.order(orderId, c.status(), "RESOLVED").because(note));
         String outcome = switch (decision) {
             case "REJECT", "REJECT_CANCEL", "REJECT_RETURN" -> "Yêu cầu của bạn không được chấp nhận. Lý do: " + note;
-            case "APPROVE_CANCEL", "CANCEL_AND_REFUND" -> "Đơn đã được hủy và khoản hoàn tiền đang được xử lý.";
+            case "APPROVE_CANCEL", "CANCEL_AND_REFUND" -> "Đơn đã được hủy. Vì hàng chưa giao, tiền được hoàn tự động trong ít phút, không cần chờ ai duyệt.";
             case "EXTEND_HANDOFF" -> "Người bán được gia hạn thêm thời gian bàn giao.";
             default -> "Khoản hoàn tiền đã được ghi nhận và đang chờ quản trị viên duyệt.";
         };
@@ -308,6 +385,6 @@ public class CaseService {
         boolean showStaffNotes = !party && staff;
         List<String> allowed = !party && staff ? allowedDecisions(c) : List.of();
         return new Detail(header, c.complaintKind(), c.detail(), c.sellerResponse(), c.sellerRespondedAt(), c.assigneeName(), c.assignedAt(), c.returnNote(), c.returnUpdatedAt(), c.decisionNote(), c.decidedAt(),
-            cases.brief(c.orderId()), cases.notes(caseId, showStaffNotes), cases.evidence(caseId), allowed);
+            cases.brief(c.orderId()), cases.notes(caseId, showStaffNotes), cases.evidence(caseId), cases.refunds(caseId), allowed);
     }
 }
