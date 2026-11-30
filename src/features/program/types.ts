@@ -16,3 +16,6 @@ export interface HoldRow {
   packing_photos: number; unboxing_photos: number; open_case: boolean;
 }
 export interface EvidenceRow { id: string; order_id: string; kind: 'PACKING' | 'UNBOXING'; uploader_id: string; media_ref: string; note: string | null; created_at: string }
+
+/** The order staff are about to hold, found by its code. */
+export interface HoldTarget { id: string; order_number: string; seller_name: string; total_amount: string; status: string; released: boolean; held: boolean }
