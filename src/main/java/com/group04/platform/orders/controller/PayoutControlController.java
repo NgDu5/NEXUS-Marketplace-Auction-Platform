@@ -5,6 +5,7 @@ import com.group04.platform.orders.dto.PayoutControlDtos.EvidenceRequest;
 import com.group04.platform.orders.dto.PayoutControlDtos.EvidenceRow;
 import com.group04.platform.orders.dto.PayoutControlDtos.HoldRequest;
 import com.group04.platform.orders.dto.PayoutControlDtos.HoldRow;
+import com.group04.platform.orders.dto.PayoutControlDtos.HoldTarget;
 import com.group04.platform.orders.dto.PayoutControlDtos.ReleaseRequest;
 import com.group04.platform.orders.service.PayoutControlService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,6 +29,8 @@ class PayoutControlController {
 
     @GetMapping("/operations/payout-holds")
     List<HoldRow> queue(@RequestParam(defaultValue = "OPEN") String state, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) { return control.queue(state, page, size); }
+
+    @GetMapping("/operations/payout-holds/order") HoldTarget target(@RequestParam String number) { return control.target(number); }
 
     @PostMapping("/operations/orders/{id}/payout-hold") HoldRow hold(@PathVariable UUID id, @RequestBody HoldRequest body) { return control.hold(id, body); }
 

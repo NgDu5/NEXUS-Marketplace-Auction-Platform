@@ -2,6 +2,7 @@ package com.group04.platform.orders.repository;
 
 import com.group04.platform.orders.dto.PayoutControlDtos.EvidenceRow;
 import com.group04.platform.orders.dto.PayoutControlDtos.HoldRow;
+import com.group04.platform.orders.dto.PayoutControlDtos.HoldTarget;
 import com.group04.platform.platform.jdbc.Sql;
 import java.util.List;
 import java.util.UUID;
@@ -17,7 +18,7 @@ public class PayoutControlRepository {
     public static final String OPEN_HOLD = "exists(select 1 from payable_holds h where h.order_id=o.id and h.released_at is null)";
 
     private static final String ROWS = """
-        select h.id,h.order_id,o.order_number,o.seller_id,o.seller_name_snapshot,h.kind,h.reason,(o.total_amount-o.shipping_fee) goods,h.placed_at,h.released_at,h.release_note,
+        select h.id,h.order_id,o.order_number,o.seller_id,o.seller_name_snapshot,h.kind,h.reason,o.sale_amount goods,h.placed_at,h.released_at,h.release_note,
                (select count(*) from order_evidence e where e.order_id=o.id and e.kind='PACKING') packing,
                (select count(*) from order_evidence e where e.order_id=o.id and e.kind='UNBOXING') unboxing,
                exists(select 1 from order_cases c where c.order_id=o.id and c.status<>'RESOLVED') open_case
@@ -30,7 +31,15 @@ public class PayoutControlRepository {
     public PayoutControlRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
     /** Goods value of an order (the commission base): total minus shipping. */
-    public long goodsOf(UUID order) { return jdbc.queryForObject("select total_amount-shipping_fee from orders where id=?", Long.class, order); }
+    public long goodsOf(UUID order) { return jdbc.queryForObject("select sale_amount from orders where id=?", Long.class, order); }
+
+    public HoldTarget byNumber(String number) {
+        var rows = jdbc.query("select o.id,o.order_number,o.seller_name_snapshot,o.total_amount::bigint::text total,o.status,"
+            + "exists(select 1 from seller_payables p where p.order_id=o.id and p.released_at is not null) released,"
+            + "exists(select 1 from payable_holds h where h.order_id=o.id and h.kind='VIOLATION' and h.released_at is null) held from orders o where upper(o.order_number)=upper(?)",
+            (rs, n) -> new HoldTarget(Sql.uuid(rs, "id"), rs.getString("order_number"), rs.getString("seller_name_snapshot"), rs.getString("total"), rs.getString("status"), rs.getBoolean("released"), rs.getBoolean("held")), number);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
 
     public UUID sellerOf(UUID order) {
         var rows = jdbc.queryForList("select seller_id from orders where id=?", UUID.class, order);

@@ -7,10 +7,12 @@ import com.group04.platform.orders.dto.PayoutControlDtos.EvidenceRequest;
 import com.group04.platform.orders.dto.PayoutControlDtos.EvidenceRow;
 import com.group04.platform.orders.dto.PayoutControlDtos.HoldRequest;
 import com.group04.platform.orders.dto.PayoutControlDtos.HoldRow;
+import com.group04.platform.orders.dto.PayoutControlDtos.HoldTarget;
 import com.group04.platform.orders.dto.PayoutControlDtos.ReleaseRequest;
 import com.group04.platform.orders.repository.PayoutControlRepository;
 import com.group04.platform.platform.Failure;
 import com.group04.platform.platform.audit.AuditLog;
+import com.group04.platform.platform.audit.AuditRef;
 import com.group04.platform.platform.auth.Access;
 import com.group04.platform.platform.validation.RequestValidator;
 import java.util.List;
@@ -55,7 +57,8 @@ public class PayoutControlService {
         if (kind == null) return;
         UUID id = holds.insert(orderId, kind, reason, null);
         if (id != null) {
-            audit.record("payout-review:" + id, null, "PAYOUT.REVIEW_OPENED", kind + " order " + orderId);
+            audit.record("payout-review:" + id, null, "PAYOUT.REVIEW_OPENED", kind,
+                AuditRef.order(orderId, null, "HELD").because(reason));
             notifier.notify(seller, "PAYOUT_REVIEW", "ORDER", orderId, "Đơn đang chờ nhân viên kiểm tra trước khi giải ngân", reason, "payout-review:" + id);
         }
     }
@@ -68,6 +71,15 @@ public class PayoutControlService {
 
     // ---- staff ---------------------------------------------------------------------------------------------------------------------------------------------------
 
+    /** Staff who may hold money can find one order by its code without being allowed to browse every order. */
+    public HoldTarget target(String number) {
+        access.require("PAYABLE.HOLD");
+        if (number == null || number.isBlank() || number.length() > 80) throw Failure.invalid("Nhập mã đơn hàng.");
+        var found = holds.byNumber(number.strip());
+        if (found == null) throw Failure.missing();
+        return found;
+    }
+
     @Transactional
     public HoldRow hold(UUID orderId, HoldRequest req) {
         var actor = access.writing("PAYABLE.HOLD");
@@ -78,7 +90,8 @@ public class PayoutControlService {
         if (holds.released(orderId)) throw Failure.conflict("ALREADY_RELEASED", "Tiền của đơn này đã được giải ngân, không thể giữ lại.");
         UUID id = holds.insert(orderId, "VIOLATION", req.reason(), actor.id());
         if (id == null) throw Failure.conflict("ALREADY_HELD", "Đơn này đã có một khoản giữ tiền vì vi phạm chưa được gỡ.");
-        audit.record("payout-hold:" + id, actor.id(), "PAYOUT.HELD", req.reason());
+        audit.record("payout-hold:" + id, actor.id(), "PAYOUT.HELD", "VIOLATION",
+            AuditRef.order(orderId, null, "HELD").because(req.reason()));
         notifier.notify(seller, "PAYOUT_HELD", "ORDER", orderId, "Tiền đơn hàng bị giữ lại", "Lý do: " + req.reason() + ". Nhân viên sẽ gỡ khi vấn đề được giải quyết.", "payout-hold:" + id);
         return holds.find(id);
     }
@@ -92,7 +105,8 @@ public class PayoutControlService {
         if (!hold.open()) throw Failure.conflict("HOLD_RELEASED", "Khoản giữ này đã được gỡ.");
         if (hold.kind().equals("VIOLATION") && (req.note() == null || req.note().length() < 5)) throw Failure.invalid("Gỡ khoản giữ vì vi phạm cần ghi chú ít nhất 5 ký tự.");
         if (holds.release(holdId, actor.id(), req.note()) == 0) throw Failure.conflict("HOLD_RELEASED", "Khoản giữ này đã được gỡ.");
-        audit.record("payout-release:" + holdId, actor.id(), "PAYOUT.HOLD_RELEASED", hold.kind() + (req.note() == null ? "" : ": " + req.note()));
+        audit.record("payout-release:" + holdId, actor.id(), "PAYOUT.HOLD_RELEASED", hold.kind(),
+            AuditRef.order(hold.orderId(), "HELD", "RELEASED").because(req.note()));
         notifier.notify(hold.sellerId(), "PAYOUT_RELEASED", "ORDER", hold.orderId(), "Khoản giữ tiền đã được gỡ", "Tiền đơn hàng sẽ được giải ngân nếu không còn khiếu nại hay đối soát nào khác.", "payout-release:" + holdId);
         return holds.find(holdId);
     }
