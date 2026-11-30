@@ -1,12 +1,22 @@
 # Danh sách endpoint (`/api/v1`)
 
-Sinh từ OpenAPI của backend đang chạy (154 thao tác) bằng `scripts/gen-api-docs.mjs`; tài liệu tương tác ở `/swagger-ui.html`, JSON ở `/v3/api-docs` (bản chụp: `../docs/api/openapi.json`).
+Sinh từ OpenAPI của backend đang chạy (247 thao tác) bằng `scripts/gen-api-docs.mjs`; tài liệu tương tác ở `/swagger-ui.html`, JSON ở `/v3/api-docs` (bản chụp: `../docs/api/openapi.json`).
 Một tài khoản có đúng một vai trò; quyền cụ thể do service kiểm tra từ RBAC trong DB ở mọi request. Lỗi trả `application/problem+json` với `code` và `requestId`. Tiền là số nguyên VND dạng chuỗi.
+
+### auction-watch-controller
+
+| Method | Path | Idempotency-Key |
+| --- | --- | --- |
+| DELETE | `/api/v1/me/auction-watch/{id}` |  |
+| GET | `/api/v1/me/auction-watch/{id}` |  |
+| GET | `/api/v1/me/auction-watch` |  |
+| PUT | `/api/v1/me/auction-watch/{id}` |  |
 
 ### Báo cáo bán hàng của người bán
 
 | Method | Path | Idempotency-Key |
 | --- | --- | --- |
+| GET | `/api/v1/seller/reports/sales/export` |  |
 | GET | `/api/v1/seller/reports/sales` |  |
 
 ### Chuẩn bị, vận đơn mô phỏng và hàng đợi ngoại lệ
@@ -16,6 +26,7 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 | GET | `/api/v1/operations/audit` |  |
 | GET | `/api/v1/operations/exceptions` |  |
 | GET | `/api/v1/operations/orders/{id}/events` |  |
+| GET | `/api/v1/operations/reconciliation` |  |
 | GET | `/api/v1/orders/{id}/shipment` |  |
 | POST | `/api/v1/demo/shipments/{id}/events` | có |
 | POST | `/api/v1/integrations/carrier/GHN/webhook` |  |
@@ -33,18 +44,25 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 | GET | `/api/v1/operations/sellers` |  |
 | GET | `/api/v1/seller/program` |  |
 | POST | `/api/v1/operations/sellers/{id}/verification` |  |
+| POST | `/api/v1/seller/program/description-draft` |  |
+| POST | `/api/v1/seller/program/packages/vnpay` | có |
 | POST | `/api/v1/seller/program/packages` | có |
 
 ### Danh mục và sản phẩm
 
 | Method | Path | Idempotency-Key |
 | --- | --- | --- |
+| DELETE | `/api/v1/shop-follows/{seller}` |  |
 | GET | `/api/v1/admin/categories` |  |
 | GET | `/api/v1/categories` |  |
 | GET | `/api/v1/operations/moderation/products` |  |
+| GET | `/api/v1/products/count` |  |
+| GET | `/api/v1/products/recently-viewed` |  |
 | GET | `/api/v1/products/{id}` |  |
 | GET | `/api/v1/products` |  |
 | GET | `/api/v1/seller/products` |  |
+| GET | `/api/v1/shop-follows` |  |
+| GET | `/api/v1/shops/{id}` |  |
 | PATCH | `/api/v1/admin/categories/{id}` |  |
 | PATCH | `/api/v1/seller/products/{id}` |  |
 | POST | `/api/v1/admin/categories` |  |
@@ -52,11 +70,43 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 | POST | `/api/v1/operations/moderation/products/{id}/reject` |  |
 | POST | `/api/v1/seller/products/{id}/submit` |  |
 | POST | `/api/v1/seller/products` | có |
+| PUT | `/api/v1/shop-follows/{seller}` |  |
+
+### dossier-controller
+
+| Method | Path | Idempotency-Key |
+| --- | --- | --- |
+| GET | `/api/v1/dossier-evidence/{productId}/{mediaId}` |  |
+| GET | `/api/v1/operations/moderation/dossier-appraisals` |  |
+| GET | `/api/v1/operations/moderation/products/{id}/dossier` |  |
+| GET | `/api/v1/products/{id}/dossier` |  |
+| GET | `/api/v1/seller/products/{id}/dossier/appraisals` |  |
+| GET | `/api/v1/seller/products/{id}/dossier` |  |
+| POST | `/api/v1/operations/moderation/dossier-appraisals/{id}/claim` |  |
+| POST | `/api/v1/operations/moderation/dossier-appraisals/{id}/complete` |  |
+| POST | `/api/v1/operations/moderation/products/{id}/dossier/check` |  |
+| POST | `/api/v1/seller/products/{id}/dossier/appraisals` |  |
+| POST | `/api/v1/seller/products/{id}/dossier/evidence` |  |
+| PUT | `/api/v1/seller/products/{id}/dossier` |  |
+
+### Đánh giá đơn hàng
+
+| Method | Path | Idempotency-Key |
+| --- | --- | --- |
+| GET | `/api/v1/operations/review-moderation` |  |
+| GET | `/api/v1/orders/{id}/reviews` |  |
+| GET | `/api/v1/products/{id}/reviews` |  |
+| GET | `/api/v1/shops/{id}/reviews` |  |
+| PATCH | `/api/v1/orders/{id}/reviews/{reviewId}` |  |
+| POST | `/api/v1/operations/review-moderation/{id}/hide` |  |
+| POST | `/api/v1/orders/{id}/reviews/{reviewId}/reply` |  |
+| POST | `/api/v1/orders/{id}/reviews` |  |
 
 ### Đấu giá
 
 | Method | Path | Idempotency-Key |
 | --- | --- | --- |
+| GET | `/api/v1/auctions/{id}/dossier` |  |
 | GET | `/api/v1/auctions/{id}` |  |
 | GET | `/api/v1/auctions` |  |
 | GET | `/api/v1/seller/auction-candidates` |  |
@@ -69,12 +119,20 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 | POST | `/api/v1/seller/auctions/{id}/schedule` |  |
 | POST | `/api/v1/seller/auctions` | có |
 
+### Điều khoản và chính sách
+
+| Method | Path | Idempotency-Key |
+| --- | --- | --- |
+| GET | `/api/v1/me/consents` |  |
+| POST | `/api/v1/me/consents` |  |
+
 ### Đơn hàng
 
 | Method | Path | Idempotency-Key |
 | --- | --- | --- |
 | DELETE | `/api/v1/me/cart/items/{id}` |  |
 | GET | `/api/v1/me/cart` |  |
+| GET | `/api/v1/orders/{id}/dossiers` |  |
 | GET | `/api/v1/orders/{id}/invoice` |  |
 | GET | `/api/v1/orders/{id}` |  |
 | GET | `/api/v1/orders` |  |
@@ -89,6 +147,7 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 | Method | Path | Idempotency-Key |
 | --- | --- | --- |
 | GET | `/api/v1/me/seller-application` |  |
+| GET | `/api/v1/operations/seller-applications/{id}/documents/{document}` |  |
 | GET | `/api/v1/operations/seller-applications` |  |
 | POST | `/api/v1/me/seller-application` |  |
 | POST | `/api/v1/operations/seller-applications/{id}/approve` |  |
@@ -98,6 +157,8 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 
 | Method | Path | Idempotency-Key |
 | --- | --- | --- |
+| GET | `/api/v1/cases/{id}` |  |
+| GET | `/api/v1/cases` |  |
 | GET | `/api/v1/operations/cases/{id}` |  |
 | GET | `/api/v1/operations/cases` |  |
 | GET | `/api/v1/orders/{id}/cases` |  |
@@ -107,8 +168,10 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 | POST | `/api/v1/operations/cases/{id}/decide` |  |
 | POST | `/api/v1/operations/cases/{id}/notes` |  |
 | POST | `/api/v1/orders/{id}/cancel-request` |  |
+| POST | `/api/v1/orders/{id}/complaint-evidence` |  |
 | POST | `/api/v1/orders/{id}/complaints` |  |
 | POST | `/api/v1/seller/cases/{id}/accept-cancel` |  |
+| POST | `/api/v1/seller/cases/{id}/evidence` |  |
 | POST | `/api/v1/seller/cases/{id}/respond` |  |
 | POST | `/api/v1/seller/cases/{id}/return/received` |  |
 
@@ -123,6 +186,7 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 
 | Method | Path | Idempotency-Key |
 | --- | --- | --- |
+| GET | `/api/v1/operations/payout-holds/order` |  |
 | GET | `/api/v1/operations/payout-holds` |  |
 | GET | `/api/v1/orders/{id}/evidence` |  |
 | GET | `/api/v1/seller/payout-holds` |  |
@@ -131,6 +195,30 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 | POST | `/api/v1/orders/{id}/evidence/photos` |  |
 | POST | `/api/v1/orders/{id}/evidence` |  |
 
+### Mã giảm giá
+
+| Method | Path | Idempotency-Key |
+| --- | --- | --- |
+| DELETE | `/api/v1/admin/coupons/{id}` |  |
+| DELETE | `/api/v1/seller/coupons/{id}` |  |
+| GET | `/api/v1/admin/coupons/report` |  |
+| GET | `/api/v1/admin/coupons/suggest-code` |  |
+| GET | `/api/v1/admin/coupons` |  |
+| GET | `/api/v1/coupons/available` |  |
+| GET | `/api/v1/seller/coupons/report` |  |
+| GET | `/api/v1/seller/coupons/suggest-code` |  |
+| GET | `/api/v1/seller/coupons` |  |
+| PATCH | `/api/v1/admin/coupons/{id}` |  |
+| PATCH | `/api/v1/seller/coupons/{id}` |  |
+| POST | `/api/v1/admin/coupons/preview` |  |
+| POST | `/api/v1/admin/coupons/{id}/publish` |  |
+| POST | `/api/v1/admin/coupons` |  |
+| POST | `/api/v1/seller/coupons/preview` |  |
+| POST | `/api/v1/seller/coupons/{id}/publish` |  |
+| POST | `/api/v1/seller/coupons` |  |
+| PUT | `/api/v1/admin/coupons/{id}` |  |
+| PUT | `/api/v1/seller/coupons/{id}` |  |
+
 ### Phiên đấu giá chung
 
 | Method | Path | Idempotency-Key |
@@ -138,6 +226,8 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 | GET | `/api/v1/auction-events` |  |
 | GET | `/api/v1/seller/auction-quota` |  |
 | POST | `/api/v1/operations/auction-events/demo` |  |
+| POST | `/api/v1/operations/auction-events/month` |  |
+| POST | `/api/v1/operations/auction-events/{id}/move` |  |
 
 ### Quản trị người dùng và phân quyền (một tài khoản một vai trò)
 
@@ -220,6 +310,7 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 | POST | `/api/v1/integrations/payment/{provider}/callback` |  |
 | POST | `/api/v1/operations/orders/{id}/payment-review/resolve` |  |
 | POST | `/api/v1/operations/refunds/{id}/approve` |  |
+| POST | `/api/v1/operations/refunds/{id}/manual-close` |  |
 | POST | `/api/v1/operations/refunds/{id}/query` |  |
 | POST | `/api/v1/operations/refunds/{id}/reconcile` |  |
 | POST | `/api/v1/orders/{id}/payments` | có |
@@ -229,10 +320,40 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 
 | Method | Path | Idempotency-Key |
 | --- | --- | --- |
+| GET | `/api/v1/announcements` |  |
 | GET | `/api/v1/me/notifications/unread-count` |  |
 | GET | `/api/v1/me/notifications` |  |
 | POST | `/api/v1/me/notifications/read-all` |  |
 | POST | `/api/v1/me/notifications/{id}/read` |  |
+
+### Tìm kiếm đã lưu
+
+| Method | Path | Idempotency-Key |
+| --- | --- | --- |
+| DELETE | `/api/v1/me/saved-searches/{id}` |  |
+| GET | `/api/v1/me/saved-searches` |  |
+| PATCH | `/api/v1/me/saved-searches/{id}/alerts` |  |
+| POST | `/api/v1/me/saved-searches` |  |
+| PUT | `/api/v1/me/saved-searches/{id}` |  |
+
+### Tin nhắn
+
+| Method | Path | Idempotency-Key |
+| --- | --- | --- |
+| GET | `/api/v1/conversations/assistant/availability` |  |
+| GET | `/api/v1/conversations/assistant/orders` |  |
+| GET | `/api/v1/conversations/support` |  |
+| GET | `/api/v1/conversations/{id}` |  |
+| GET | `/api/v1/conversations` |  |
+| GET | `/api/v1/operations/conversations` |  |
+| POST | `/api/v1/conversations/assistant/actions/{id}/confirm` |  |
+| POST | `/api/v1/conversations/assistant/actions/{id}/dismiss` |  |
+| POST | `/api/v1/conversations/assistant/answer` |  |
+| POST | `/api/v1/conversations/assistant/chat` |  |
+| POST | `/api/v1/conversations/{id}/close` |  |
+| POST | `/api/v1/conversations/{id}/messages` |  |
+| POST | `/api/v1/conversations` |  |
+| POST | `/api/v1/operations/conversations/{id}/claim` |  |
 
 ### Tồn kho và địa điểm lấy hàng
 
@@ -259,10 +380,17 @@ Một tài khoản có đúng một vai trò; quyền cụ thể do service ki�
 
 | Method | Path | Idempotency-Key |
 | --- | --- | --- |
+| DELETE | `/api/v1/wallet/bank-accounts/{id}` |  |
+| GET | `/api/v1/wallet/bank-accounts` |  |
+| GET | `/api/v1/wallet/banks` |  |
 | GET | `/api/v1/wallet/ledger` |  |
 | GET | `/api/v1/wallet/topups/{id}` |  |
 | GET | `/api/v1/wallet/topups` |  |
+| GET | `/api/v1/wallet/withdrawals/{id}` |  |
+| GET | `/api/v1/wallet/withdrawals` |  |
 | GET | `/api/v1/wallet` |  |
 | POST | `/api/v1/demo/wallet-topups/{id}/events` |  |
+| POST | `/api/v1/wallet/bank-accounts` |  |
 | POST | `/api/v1/wallet/topups/{id}/resume` |  |
 | POST | `/api/v1/wallet/topups` | có |
+| POST | `/api/v1/wallet/withdrawals` | có |
