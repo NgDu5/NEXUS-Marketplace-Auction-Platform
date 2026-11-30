@@ -9,7 +9,7 @@ export type DeliveryStatus = 'AWAITING_HANDOFF' | 'HANDED_OVER' | 'IN_TRANSIT' |
 
 export interface OrderSummary {
   id: string; order_number: string; buyer_id: string; seller_id: string; seller_name_snapshot: string; source: OrderSource; auction_id: string | null; status: OrderStatus;
-  payment_review_status: PaymentReviewStatus; total_amount: string; shipping_fee: string; created_at: string; payment_due_at: string; paid_at: string | null; completed_at: string | null;
+  payment_review_status: PaymentReviewStatus; total_amount: string; shipping_fee: string; goods_amount?: string; discount_amount?: string; shipping_discount?: string; seller_discount?: string; created_at: string; payment_due_at: string; paid_at: string | null; completed_at: string | null;
   recipient_name: string; first_title: string | null; first_image: string | null; first_sku: string | null;
   item_count: string;
   delivery_status: DeliveryStatus | null; shipment_request_status: ShipmentRequestStatus | null; tracking_code: string | null; payment_status: PaymentStatus | null;
@@ -27,7 +27,7 @@ export interface PaymentAttempt {
 export interface Shipment {
   id: string; order_id: string; carrier_code: string; provider_mode: string; request_reference: string; request_hash: string; tracking_code: string | null;
   request_status: ShipmentRequestStatus; delivery_status: DeliveryStatus; carrier_event_at: string | null; last_synced_at: string | null; handed_over_at: string | null; delivered_at: string | null;
-  version: number; created_at: string; updated_at: string; carrier_status?: string | null;
+  version: number; created_at: string; updated_at: string; carrier_status?: string | null; failure_reason?: string | null;
 }
 
 export interface Invoice {
@@ -37,7 +37,8 @@ export interface Invoice {
 
 export interface OrderDetail {
   id: string; order_number: string; buyer_id: string; seller_id: string; source: OrderSource; auction_id: string | null; checkout_key: string | null; request_hash: string | null; status: OrderStatus;
-  payment_review_status: PaymentReviewStatus; payment_review_reason: string | null; payment_review_opened_at: string | null; total_amount: string; shipping_fee: string;
+  payment_review_status: PaymentReviewStatus; payment_review_reason: string | null; payment_review_opened_at: string | null; total_amount: string; shipping_fee: string; goods_amount?: string;
+  discount_amount?: string; shipping_discount?: string; seller_discount?: string; seller_shipping_discount?: string;
   shipping_quote_reference: string; payment_due_at: string; recipient_name: string; recipient_phone: string; delivery_address: string; delivery_country: string; pickup_address_id: string;
   pickup_contact_name_snapshot: string; pickup_contact_phone_snapshot: string; pickup_address_snapshot: string; paid_at: string | null; completed_at: string | null; cancelled_at: string | null;
   cancel_reason: string | null; version: number; created_at: string; seller_name_snapshot: string;
@@ -46,7 +47,10 @@ export interface OrderDetail {
 }
 
 export interface InvoiceDetail extends Invoice {
-  order: { order_number: string; total_amount: string; shipping_fee: string; recipient_name: string; recipient_phone: string; delivery_address: string; pickup_address_snapshot: string };
+  order: {
+    order_number: string; total_amount: string; shipping_fee: string; recipient_name: string; recipient_phone: string; delivery_address: string; pickup_address_snapshot: string;
+    discount_amount?: string; seller_discount?: string; shipping_discount?: string; seller_shipping_discount?: string;
+  };
   items: { sku_snapshot: string; product_title_snapshot: string; quantity: number; unit_price_snapshot: string }[];
 }
 
