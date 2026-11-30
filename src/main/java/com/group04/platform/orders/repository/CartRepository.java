@@ -20,14 +20,11 @@ public class CartRepository {
     }
 
     public List<CartLine> lines(UUID cart) {
-        return jdbc.query("select i.id,i.product_id,i.quantity,p.title,p.price_amount,p.main_image_ref,p.seller_id,p.status,p.on_hand_quantity-p.reserved_quantity available_quantity from cart_items i join products p on p.id=i.product_id where i.cart_id=? order by i.added_at",
+        return jdbc.query("select i.id,i.product_id,i.quantity,p.title,p.price_amount,p.main_image_ref,p.seller_id,p.status,p.on_hand_quantity-p.reserved_quantity available_quantity,u.full_name seller_name from cart_items i join products p on p.id=i.product_id join users u on u.id=p.seller_id where i.cart_id=? order by i.added_at",
             (rs, n) -> new CartLine(Sql.uuid(rs, "id"), Sql.uuid(rs, "product_id"), Sql.integer(rs, "quantity"), rs.getString("title"), Sql.decimal(rs, "price_amount"),
-                rs.getString("main_image_ref"), Sql.uuid(rs, "seller_id"), rs.getString("status"), Sql.integer(rs, "available_quantity")), cart);
+                rs.getString("main_image_ref"), Sql.uuid(rs, "seller_id"), rs.getString("status"), Sql.integer(rs, "available_quantity"), rs.getString("seller_name")), cart);
     }
 
-    public boolean holdsOtherSeller(UUID cart, UUID seller) {
-        return jdbc.queryForObject("select count(*) from cart_items i join products p on p.id=i.product_id where i.cart_id=? and p.seller_id<>?", Integer.class, cart, seller) > 0;
-    }
 
     public void upsert(UUID cart, UUID product, int quantity) {
         jdbc.update("insert into cart_items(cart_id,product_id,quantity,added_at) values(?,?,?,clock_timestamp()) on conflict(cart_id,product_id) do update set quantity=excluded.quantity", cart, product, quantity);

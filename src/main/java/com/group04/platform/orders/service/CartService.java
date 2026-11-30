@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@org.springframework.modulith.NamedInterface("api")
 public class CartService {
     private final CartRepository carts;
     private final CatalogService catalog;
@@ -40,9 +41,27 @@ public class CartService {
         var product = catalog.snapshot(productId, false);
         if (!product.tradable() || !product.fixedSaleEnabled()) throw Failure.missing();
         if (product.sellerId().equals(actor.id())) throw Failure.conflict("SELF_TRANSACTION_FORBIDDEN", "Không được mua hàng của chính mình.");
-        if (carts.holdsOtherSeller(cart, product.sellerId())) throw Failure.conflict("CART_SELLER_MISMATCH", "Một giỏ chỉ gồm hàng của một Seller. Hãy mua hoặc xóa giỏ hiện tại.");
         carts.upsert(cart, productId, req.quantity());
         return carts.lines(cart);
+    }
+
+    /**
+     * Adds {@code quantity} of a product to the cart (on top of what is already there), with the same checks as setting the quantity by hand. Used when the user confirms the assistant's offer.
+     * Returns how many of this product the cart now holds.
+     */
+    @Transactional
+    public int addProduct(UUID productId, int quantity) {
+        var actor = access.writing("CART.MANAGE");
+        if (quantity < 1 || quantity > 10) throw Failure.invalid("Số lượng từ 1 đến 10.");
+        UUID cart = carts.lockCart(actor.id());
+        var product = catalog.snapshot(productId, false);
+        if (!product.tradable() || !product.fixedSaleEnabled()) throw Failure.missing();
+        if (product.sellerId().equals(actor.id())) throw Failure.conflict("SELF_TRANSACTION_FORBIDDEN", "Không được mua hàng của chính mình.");
+        int already = carts.lines(cart).stream().filter(l -> productId.equals(l.productId())).mapToInt(l -> l.quantity() == null ? 0 : l.quantity()).sum();
+        int total = already + quantity;
+        if (total > 10) throw Failure.conflict("CART_LIMIT", "Mỗi sản phẩm tối đa 10 trong giỏ.");
+        carts.upsert(cart, productId, total);
+        return total;
     }
 
     @Transactional
