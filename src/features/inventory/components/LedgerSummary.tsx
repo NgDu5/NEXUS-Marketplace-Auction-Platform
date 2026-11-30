@@ -1,12 +1,13 @@
 import type { Reservation, Stock } from '../types';
 
+/** Three facts about the product's stock history: what is held right now, what the entries add up to, and whether that agrees with the stock shown. */
 export function LedgerSummary({ live, p, sumHand, sumRes, balanced }: { live: readonly Reservation[]; p: Stock; sumHand: number; sumRes: number; balanced: boolean | null }) {
+  const item = (label: string, value: React.ReactNode, note: string, tone = '') => <div><dt className="font-label-md text-label-md text-on-surface-variant">{label}</dt><dd className={`font-headline-md text-headline-md tabular-nums ${tone}`}>{value}</dd><dd className="font-body-sm text-body-sm text-on-surface-variant">{note}</dd></div>;
   return (
-    <section className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-      <div className="rounded-xl bg-surface-container-low p-4"><p className="font-label-sm text-label-sm uppercase text-outline">Giữ chỗ đang mở</p><p className="font-headline-lg text-headline-lg text-primary">{String(live.length).padStart(2, '0')}</p><p className="font-body-sm text-body-sm text-on-surface-variant">{live.reduce((x, h) => x + h.quantity, 0)} món đang được bảo vệ</p></div>
-      <div className="rounded-xl bg-surface-container-low p-4"><p className="font-label-sm text-label-sm uppercase text-outline">Số dư từ sổ cái</p><p className="font-headline-lg text-headline-lg text-tertiary">{sumHand} / {sumRes}</p><p className="font-body-sm text-body-sm text-on-surface-variant">Thực có / đang giữ (cộng dồn bút toán)</p></div>
-      <div className="rounded-xl bg-surface-container-low p-4"><p className="font-label-sm text-label-sm uppercase text-outline">Khớp bộ đếm</p><p className={`font-headline-lg text-headline-lg ${balanced === false ? 'text-error' : 'text-tertiary'}`}>{balanced === null ? '—' : balanced ? 'Khớp' : 'Lệch'}</p><p className="font-body-sm text-body-sm text-on-surface-variant">{balanced === null ? 'Hơn 100 bút toán: chỉ hiển thị 100 gần nhất' : `Bộ đếm: ${p.on_hand_quantity} / ${p.reserved_quantity}`}</p></div>
-      <div className="rounded-xl bg-surface-container-low p-4"><p className="font-label-sm text-label-sm uppercase text-outline">Tỷ lệ bán vượt</p><p className="font-headline-lg text-headline-lg text-primary">0</p><p className="font-body-sm text-body-sm text-on-surface-variant">Ràng buộc DB: giữ ≤ thực có</p></div>
-    </section>
+    <dl className="mb-6 grid grid-cols-1 sm:grid-cols-3 gap-x-8 gap-y-4 rounded-xl bg-surface-container-low p-5">
+      {item('Đang giữ hàng', live.length, `${live.reduce((x, h) => x + h.quantity, 0)} món được giữ cho đơn và phiên đấu giá`, 'text-primary')}
+      {item('Cộng từ lịch sử', `${sumHand} thực tế · ${sumRes} đang giữ`, 'Tổng các lần nhập, bán, giữ và nhả hàng')}
+      {item('Khớp với tồn hiện tại', balanced === null ? '—' : balanced ? 'Khớp' : 'Lệch', balanced === null ? 'Hơn 100 dòng: chỉ hiển thị 100 dòng gần nhất' : `Tồn hiện tại: ${p.on_hand_quantity} thực tế · ${p.reserved_quantity} đang giữ`, balanced === false ? 'text-error' : 'text-tertiary')}
+    </dl>
   );
 }
