@@ -36,7 +36,13 @@ public final class PaymentResponses {
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record RefundRow(UUID id, UUID orderId, String orderNumber, String amount, String reasonCode, String status, Instant requestedAt, Instant processedAt, String failureNote,
-                            UUID requestedBy, UUID approvedBy, UUID caseId, String providerMode) {}
+                            UUID requestedBy, UUID approvedBy, UUID caseId, String providerMode,
+                            String buyerName, String sellerName, String requestedByName, String caseType, String caseDetail, String decision, String decisionNote, java.util.List<String> evidence,
+                            ManualClosure manualClosure) {}
+
+    /** How a refund was closed by hand: the decision, the written evidence it rests on, and who took it. */
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record ManualClosure(String outcome, String evidenceKind, String evidenceRef, String note, String closedByName, Instant closedAt) {}
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record Attempt(UUID id, int attemptNumber, String status, String requestedAmount, String confirmedAmount, String providerTransactionId, Instant verifiedAt) {}

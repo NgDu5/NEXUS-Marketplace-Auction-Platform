@@ -3,6 +3,7 @@ package com.group04.platform.payments.controller;
 import com.group04.platform.payments.service.PaymentService;
 import com.group04.platform.payments.service.RefundService;
 import com.group04.platform.payments.dto.PaymentResponses.RefundRow;
+import com.group04.platform.payments.dto.ManualClosureRequest;
 import com.group04.platform.payments.dto.OutcomeRequest;
 import com.group04.platform.payments.dto.PaymentResponses.EventResult;
 import com.group04.platform.payments.dto.PaymentResponses.ReturnCheck;
@@ -41,6 +42,8 @@ class PaymentController {
     @PostMapping("/operations/refunds/{id}/query") RefundRow refundQuery(@PathVariable UUID id) { return refunds.query(id); }
 
     @PostMapping("/operations/refunds/{id}/reconcile") RefundRow refundReconcile(@PathVariable UUID id, @RequestBody OutcomeRequest body) { return refunds.reconcile(id, body); }
+
+    @PostMapping("/operations/refunds/{id}/manual-close") RefundRow refundManualClose(@PathVariable UUID id, @RequestBody ManualClosureRequest body) { return refunds.manualClose(id, body); }
 
     @PostMapping("/orders/{id}/payments")
     Started start(@PathVariable UUID id, @RequestHeader("Idempotency-Key") String key, @RequestBody(required = false) StartPaymentRequest body) { return payments.start(id, key, (body == null ? new StartPaymentRequest(null) : body).method()); }
