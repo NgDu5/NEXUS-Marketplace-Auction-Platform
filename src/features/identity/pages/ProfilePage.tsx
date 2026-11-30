@@ -8,7 +8,7 @@ export function ProfilePage() {
   const { me } = useSession();
   if (!me) return null;
   return <>
-    <AccountHeader crumb="Hồ sơ cá nhân" title="Hồ sơ nhà sưu tập" />
+    <AccountHeader crumb="Hồ sơ cá nhân" title={me.role === 'BUYER' ? 'Hồ sơ nhà sưu tập' : 'Hồ sơ tài khoản'} />
     <PortalNav current="profile" />
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <ProfileSummary me={me} />

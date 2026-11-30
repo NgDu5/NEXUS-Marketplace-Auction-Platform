@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SessionProvider } from '../../app/providers/SessionProvider';
 import { LoginPage } from './pages/LoginPage';
@@ -36,7 +36,7 @@ const otpBoxes = () => screen.getAllByRole('textbox').filter((b) => b.getAttribu
 const pasteCode = (code: string) => fireEvent.paste(otpBoxes()[0], { clipboardData: { getData: () => code } });
 
 beforeEach(() => { initialize.mockClear(); renderButton.mockClear(); });
-afterEach(() => { vi.unstubAllGlobals(); sessionStorage.clear(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); sessionStorage.clear(); });
 
 describe('sign-in with the e-mail code step', () => {
   it('shows field errors only after leaving a field or submitting, and sends nothing while the form is invalid', async () => {
@@ -165,9 +165,14 @@ describe('buyer sign-up', () => {
     });
     mount(<RegisterPage />, '#/register');
     fill();
+    // nothing is sent until the terms are accepted
+    fireEvent.submit(document.querySelector('form')!);
+    expect(await screen.findByRole('alert')).toHaveTextContent('đồng ý Điều khoản sử dụng');
+    expect(calls).toHaveLength(0);
+    fireEvent.click(screen.getByTestId('accept-terms'));
     fireEvent.submit(document.querySelector('form')!);
     expect(await screen.findByTestId('otp-step')).toBeInTheDocument();
-    expect(calls[0]).toEqual({ path: '/auth/register', body: { fullName: 'Nguyễn Hoàng An', email: 'an@vidu.vn', phone: '0901234567', password: 'Cà phê sữa đá 2026!', accountType: 'BUYER' } });
+    expect(calls[0]).toEqual({ path: '/auth/register', body: { fullName: 'Nguyễn Hoàng An', email: 'an@vidu.vn', phone: '0901234567', password: 'Cà phê sữa đá 2026!', accountType: 'BUYER', acceptTerms: true } });
     expect(sessionStorage.getItem('nexus.session')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Sửa thông tin đăng ký/ }));
     expect(screen.getByLabelText(/Họ và tên đầy đủ/)).toHaveValue('Nguyễn Hoàng An');
@@ -182,6 +187,7 @@ describe('buyer sign-up', () => {
     serve({ '/auth/register': () => ({ body: { id: 'u-1', message: 'Đã tạo tài khoản Người mua. Vui lòng đăng nhập.' } }) });
     mount(<RegisterPage />, '#/register');
     fill();
+    fireEvent.click(screen.getByTestId('accept-terms'));
     fireEvent.submit(document.querySelector('form')!);
     expect(await screen.findByText('Đã tạo tài khoản Người mua')).toBeInTheDocument();
   });
@@ -207,5 +213,71 @@ describe('forgot password', () => {
     expect(calls.map((c) => c.path)).toEqual(['/auth/forgot-password', '/auth/forgot-password/verify', '/auth/reset-password']);
     expect(calls[0].body).toEqual({ email: 'an@vidu.vn' });
     expect(calls[2].body).toEqual({ token: 'reset-token', newPassword: 'Mat khau moi rat dai 2026' });
+  });
+});
+
+describe('AuthVisualPanel 5s Carousel & Badge Removal', () => {
+  it('removes top badges on LoginPage, cross-fades 3 slides every 5s with Ken Burns, and resets timer on indicator click', () => {
+    vi.useFakeTimers();
+    serve({});
+    mount(<LoginPage />, '#/login');
+
+    expect(screen.queryByText(/NEXUS VAULT/i)).toBeNull();
+    expect(screen.queryByText(/Bảo Chứng Độc Bản VIP/i)).toBeNull();
+
+    const panel = screen.getByTestId('auth-visual-panel');
+    const imgs = panel.querySelectorAll('img');
+    expect([...imgs].map((i) => i.getAttribute('src'))).toEqual([
+      '/assets/living-vault/auth-login-1.jpg',
+      '/assets/living-vault/auth-login-2.jpg',
+      '/assets/living-vault/auth-login-3.jpg',
+    ]);
+
+    expect(screen.getByTestId('auth-slide-0')).toHaveAttribute('data-active', 'true');
+    expect(imgs[0].className).toContain('nx-ken-burns');
+
+    // Advances to slide 2 at 5000ms
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(screen.getByTestId('auth-slide-1')).toHaveAttribute('data-active', 'true');
+    expect(screen.getByTestId('auth-slide-0')).toHaveAttribute('data-active', 'false');
+
+    // Clicking indicator pill 3 selects slide 2 immediately and resets the 5s countdown
+    fireEvent.click(screen.getByRole('tab', { name: 'Xem ảnh minh họa 3 trên 3' }));
+    expect(screen.getByTestId('auth-slide-2')).toHaveAttribute('data-active', 'true');
+
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
+    expect(screen.getByTestId('auth-slide-2')).toHaveAttribute('data-active', 'true');
+
+    act(() => {
+      vi.advanceTimersByTime(1100);
+    });
+    expect(screen.getByTestId('auth-slide-0')).toHaveAttribute('data-active', 'true');
+  });
+
+  it('removes top badges and wires the 3 Register artworks on both buyer and seller sign-up modes', () => {
+    serve({});
+    mount(<RegisterPage />, '#/register');
+    expect(screen.queryByText(/NEXUS VAULT/i)).toBeNull();
+    expect(screen.queryByText(/Di Sản Tuyển Chọn/i)).toBeNull();
+
+    let imgs = screen.getByTestId('auth-visual-panel').querySelectorAll('img');
+    expect([...imgs].map((i) => i.getAttribute('src'))).toEqual([
+      '/assets/living-vault/auth-register-1.jpg',
+      '/assets/living-vault/auth-register-2.jpg',
+      '/assets/living-vault/auth-register-3.jpg',
+    ]);
+
+    mount(<RegisterPage />, '#/register?type=seller');
+    const panels = screen.getAllByTestId('auth-visual-panel');
+    imgs = panels[1].querySelectorAll('img');
+    expect([...imgs].map((i) => i.getAttribute('src'))).toEqual([
+      '/assets/living-vault/auth-register-1.jpg',
+      '/assets/living-vault/auth-register-2.jpg',
+      '/assets/living-vault/auth-register-3.jpg',
+    ]);
   });
 });

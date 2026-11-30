@@ -4,7 +4,7 @@ export interface GoogleId {
 }
 declare global { interface Window { google?: { accounts: { id: GoogleId } } } }
 
-const SCRIPT = 'https://accounts.google.com/gsi/client';
+const SCRIPT = 'https://accounts.google.com/gsi/client?hl=vi';
 let loading: Promise<GoogleId> | null = null;
 
 /** Loads Google Identity Services once, only when somebody can actually use it. */

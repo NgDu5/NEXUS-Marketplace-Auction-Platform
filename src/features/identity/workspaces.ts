@@ -7,8 +7,8 @@ export const WORKSPACE_LABEL: Record<Workspace, string> = { buyer: 'Người mua
 export const workspaceOfRole = (role: Role_): Workspace => (role === 'SELLER' ? 'seller' : role === 'SUPPORT' ? 'operations' : role === 'ADMIN' ? 'admin' : 'buyer');
 
 export const homeFor = (role: Role_ | undefined, sellerApproved: boolean | null | undefined): string => {
-  if (role === 'SELLER') return sellerApproved ? 'seller/products' : 'seller-application';
-  if (role === 'SUPPORT') return 'operations';
-  if (role === 'ADMIN') return 'admin/users';
-  return role === 'BUYER' ? 'orders' : 'profile';
+  if (role === 'SELLER') return sellerApproved ? 'seller/dashboard' : 'seller-application';
+  if (role === 'SUPPORT') return 'operations/dashboard';
+  if (role === 'ADMIN') return 'admin/dashboard';
+  return role === 'BUYER' ? 'dashboard' : 'profile';
 };

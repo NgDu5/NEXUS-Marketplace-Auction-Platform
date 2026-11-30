@@ -21,9 +21,9 @@ describe('login errors', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Sai tên đăng nhập hoặc mật khẩu.');
     expect(screen.queryByText(/Mã yêu cầu/)).toBeNull();
   });
-  it('any other failure keeps its own message and request id for support', async () => {
+  it('any other failure keeps its own message and shows no request id', async () => {
     mount(429, { code: 'TOO_MANY_REQUESTS', detail: 'Thử lại sau ít phút.', requestId: 'req-429' });
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Thử lại sau ít phút.'));
-    expect(screen.getByRole('alert')).toHaveTextContent('Mã yêu cầu: req-429');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('req-429');
   });
 });
