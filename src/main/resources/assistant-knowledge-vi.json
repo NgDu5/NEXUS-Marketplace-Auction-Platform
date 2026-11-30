@@ -1,0 +1,135 @@
+[
+  {
+    "id": "cancel-order",
+    "title": "Hủy đơn hàng",
+    "signals": ["huy don", "muon huy", "dat nham", "doi y", "huy don da tra tien", "yeu cau huy"],
+    "paragraphs": [
+      "Đơn chưa thanh toán: bạn bấm Hủy đơn ở trang chi tiết đơn bất cứ lúc nào, hàng giữ được nhả về kho.",
+      "Đơn đã thanh toán nhưng hàng chưa bàn giao cho đơn vị vận chuyển: bạn gửi Yêu cầu hủy đơn kèm lý do (ảnh không bắt buộc, tối đa 5 ảnh). Người bán có thể đồng ý hủy ngay; nếu họ không phản hồi hoặc không đồng ý, nhân viên Nexus quyết định.",
+      "Khi đơn đã thanh toán được hủy trước khi giao, tiền được hoàn tự động về ví Nexus của bạn trong ít phút, không cần chờ ai duyệt.",
+      "Khi hàng đã bàn giao cho đơn vị vận chuyển thì không còn yêu cầu hủy; hãy dùng khiếu nại (hoặc trả hàng) từ trang chi tiết đơn."
+    ]
+  },
+  {
+    "id": "refund-who-approves",
+    "title": "Hoàn tiền: ai duyệt và bao lâu",
+    "signals": ["hoan tien", "tien hoan", "bao gio hoan", "duyet hoan", "ai duyet", "hoan ve dau", "hoan ve vi"],
+    "paragraphs": [
+      "Hủy đơn đã thanh toán khi hàng chưa giao (người bán đồng ý hủy, nhân viên duyệt yêu cầu hủy, hoặc người bán không còn bán / quá hạn bàn giao): tiền được hoàn tự động, không cần quản trị viên duyệt.",
+      "Hoàn tiền sau khi hàng đã giao (khiếu nại được chấp nhận, giao hàng thất bại) và hoàn do đối soát thanh toán: nhân viên quyết định, rồi quản trị viên duyệt. Người đề xuất hoàn không được tự duyệt.",
+      "Khoản hoàn về ví Nexus được cộng ngay khi hoàn xong và chỉ cộng một lần; bạn dùng số dư để mua tiếp hoặc rút về tài khoản ngân hàng đã liên kết.",
+      "Khoản hoàn bằng đúng số tiền bạn đã trả cho đơn. Phần giảm của sàn từ mã giảm giá không hoàn cho ai."
+    ]
+  },
+  {
+    "id": "complaint-evidence",
+    "title": "Khiếu nại và ảnh bằng chứng",
+    "signals": ["khieu nai", "anh bang chung", "hang hu", "hang loi", "khong dung mo ta", "thieu hang", "chua nhan duoc hang"],
+    "paragraphs": [
+      "Khiếu nại mở được khi hàng đã bàn giao cho vận chuyển hoặc đã giao. Chọn loại vấn đề (hư hỏng, không đúng mô tả, thiếu hàng, chưa nhận được hàng, khác), mô tả và đính kèm tối đa 5 ảnh của chính bạn (PNG, JPEG hoặc WebP, mỗi ảnh tối đa 2 MB).",
+      "Khi có khiếu nại, đơn không tự hoàn tất. Nhân viên xem xét trong 48 giờ; người bán được báo và có thể phản hồi kèm ảnh.",
+      "Bạn và người bán đều đọc được toàn bộ hồ sơ (mô tả, phản hồi, ảnh của từng bên, kết quả) nhưng không thấy ghi chú nội bộ của nhân viên.",
+      "Nhân viên có thể từ chối, hoàn tiền không cần trả hàng, hoặc yêu cầu trả hàng rồi hoàn tiền sau khi người bán nhận được hàng."
+    ]
+  },
+  {
+    "id": "return-flow",
+    "title": "Trả hàng",
+    "signals": ["tra hang", "gui tra", "hoan hang"],
+    "paragraphs": [
+      "Khi nhân viên yêu cầu trả hàng, bạn nhận địa chỉ trả hàng trong hồ sơ, gửi hàng và bấm đã gửi trả kèm ghi chú.",
+      "Người bán xác nhận đã nhận hàng trả; sau đó nhân viên kiểm tra và quyết định hoàn tiền. Hàng được nhập lại kho khi chấp nhận trả hàng."
+    ]
+  },
+  {
+    "id": "coupon-campaigns",
+    "title": "Chiến dịch và mã giảm giá",
+    "signals": ["ma giam gia", "chien dich", "khuyen mai", "ma uu dai", "voucher", "freeship", "mien phi van chuyen"],
+    "paragraphs": [
+      "Bạn nhập mã (hoặc bấm Dùng ở danh sách Mã bạn có thể dùng) ở bước đặt hàng. Mỗi đơn mua ngay có tối đa một mã giảm tiền hàng của sàn, một mã giảm tiền hàng của cửa hàng và một mã hỗ trợ vận chuyển.",
+      "Mỗi mã có điều kiện riêng: ngày bắt đầu và ngày kết thúc (chạy trọn ngày, giờ Việt Nam), đơn tối thiểu, mức giảm tối đa, tổng lượt dùng, lượt tối đa mỗi người; mã của cửa hàng có thể chỉ áp dụng cho một sản phẩm; một số mã chỉ cho khách mới.",
+      "Tiền hàng sau giảm còn tối thiểu 1.000 ₫. Mã giảm tiền hàng của cửa hàng được tính trước mã của sàn.",
+      "Đơn bị hủy thì lượt dùng mã được trả lại. Đơn đã giao rồi hoàn tiền thì lượt dùng không trả lại.",
+      "Mã giảm giá chỉ áp dụng cho đơn mua giá cố định, không áp dụng cho lô đấu giá."
+    ]
+  },
+  {
+    "id": "auction-schedule",
+    "title": "Lịch phiên đấu giá và đổi ngày",
+    "signals": ["lich dau gia", "phien dau gia", "thu tu", "thu sau", "doi ngay", "khi nao dau gia", "phien chung"],
+    "paragraphs": [
+      "Phiên đấu giá chung diễn ra vào thứ Tư và thứ Sáu hằng tuần, mỗi phiên kéo dài 24 giờ (từ 0 giờ đến 0 giờ hôm sau, giờ Việt Nam).",
+      "Quản trị viên có thể dời một phiên chưa bắt đầu sang ngày khác. Khi đó mọi người được báo bằng thông báo trong hệ thống, thư điện tử và dòng chữ chạy ở đầu trang; các lô trong phiên dời theo.",
+      "Dùng nút theo dõi lô để nhận nhắc khi lô sắp mở hoặc sắp kết thúc."
+    ]
+  },
+  {
+    "id": "auction-rules",
+    "title": "Quy tắc đặt giá",
+    "signals": ["dat gia", "tra gia", "buoc gia", "gia san", "mua ngay", "gia han", "chong chot sat gio", "dat gia lien tiep"],
+    "paragraphs": [
+      "Mỗi lượt đặt giá phải cao hơn giá hiện tại ít nhất một bước giá. Người đang dẫn đầu không được đặt tiếp cho đến khi người khác trả cao hơn.",
+      "Đặt giá trong phút cuối thì phiên được gia hạn để tránh chốt sát giờ. Hãy theo dõi đồng hồ trên lô.",
+      "Giá sàn là giá thấp nhất người bán chịu bán và được giữ kín: bạn chỉ thấy lô chưa đạt hoặc đã đạt giá sàn. Hết giờ mà giá cao nhất thấp hơn giá sàn thì lô không có người thắng.",
+      "Nút Mua ngay chỉ hiện khi chưa có ai đặt giá hoặc giá cao nhất còn thấp hơn giá sàn; bấm mua ngay thì lô chốt ngay và bạn đi tiếp luồng thanh toán như người thắng.",
+      "Mỗi lô có hạn mức giá trị theo cấp tin cậy của người bán; vượt hạn mức thì lượt đặt giá bị từ chối."
+    ]
+  },
+  {
+    "id": "auction-payment",
+    "title": "Thanh toán lô thắng và uy tín người mua",
+    "signals": ["lo thang", "thanh toan lo", "han thanh toan", "khong tra tien", "diem uy tin", "bi khoa dat gia"],
+    "paragraphs": [
+      "Người thắng cần thanh toán trong 24 giờ kể từ lúc có kết quả. Mở Lô đấu giá đã thắng để thấy đơn và hạn thanh toán.",
+      "Không thanh toán đúng hạn thì đơn bị hủy, bạn bị trừ 10 điểm uy tín; 3 lần trong 30 ngày thì bị khóa đặt giá mới 7 ngày."
+    ]
+  },
+  {
+    "id": "wallet",
+    "title": "Ví Nexus: nạp, dùng và rút",
+    "signals": ["vi nexus", "so du vi", "nap vi", "rut tien ve ngan hang", "rut vi", "lien ket ngan hang"],
+    "paragraphs": [
+      "Mở Ví của tôi để xem số dư và lịch sử. Ví Nexus giữ số dư của bạn: bạn nạp bằng Nạp thêm vào ví (Nạp ví qua VNPAY), dùng để thanh toán đơn đủ điều kiện và nhận tiền hoàn.",
+      "Để rút tiền (dành cho người mua): trong Ví của tôi, Liên kết tài khoản ngân hàng đứng tên bạn, rồi chọn Rút tiền về ngân hàng (có nút Rút hết). Tiền rút được giữ khỏi số dư ngay khi gửi yêu cầu; nếu ngân hàng từ chối, khoản đó được trả lại đúng một lần.",
+      "Trong chế độ thử nghiệm, việc nạp và rút dùng bên thứ ba giả lập, không có tiền thật."
+    ]
+  },
+  {
+    "id": "shipping",
+    "title": "Giao hàng và theo dõi vận đơn",
+    "signals": ["van don", "ma van don", "giao hang", "theo doi don", "don o dau", "phi van chuyen", "bao gio nhan"],
+    "paragraphs": [
+      "Phí vận chuyển hiển thị ở bước đặt hàng theo địa chỉ bạn chọn. Vận đơn xuất hiện sau khi người bán tạo vận đơn và bàn giao cho đơn vị vận chuyển.",
+      "Trạng thái đơn: Chờ thanh toán, Đang chuẩn bị, Đang giao, Đã giao, Hoàn tất, Đã hủy, Đã hoàn tiền. Đơn tự hoàn tất khi bạn xác nhận đã nhận hàng hoặc hết 3 ngày khiếu nại mà không có hồ sơ mở."
+    ]
+  },
+  {
+    "id": "seller-fees",
+    "title": "Người bán: hoa hồng, cấp tin cậy và giữ tiền",
+    "signals": ["hoa hong", "phi san", "cap tin cay", "giu tien", "tien nguoi ban", "goi vip", "goi pro", "han muc"],
+    "paragraphs": [
+      "Hoa hồng tính trên tiền hàng sau mã giảm của cửa hàng, không tính phí vận chuyển: đơn giá cố định 5%; đơn đấu giá 8% với mức tối thiểu 5.000 ₫. Tỷ lệ được chép vào đơn lúc tạo đơn.",
+      "Có bốn cấp tin cậy do hệ thống chấm theo lịch sử bán hàng; cấp càng cao thì hạn mức mỗi lô, doanh số và rút tiền mỗi ngày càng lớn, thời gian giữ tiền sau khi đơn hoàn tất càng ngắn (cấp 1 giữ thêm 2 ngày, cấp 2 trở lên không giữ thêm).",
+      "Tiền chỉ về số dư khả dụng khi đơn hoàn tất và không còn khiếu nại, hoàn tiền hay đối soát đang mở. Đơn từ 20.000.000 ₫ cần nhân viên duyệt giải ngân và có ít nhất một ảnh đóng gói.",
+      "Gói VIP (199.000 ₫) và Pro (499.000 ₫) hiệu lực 30 ngày, mua bằng số dư khả dụng, cho thêm số lô mỗi phiên và số lần tự đăng lại; gói không giảm hoa hồng."
+    ]
+  },
+  {
+    "id": "seller-packing-evidence",
+    "title": "Người bán: ảnh đóng gói và bàn giao",
+    "signals": ["anh dong goi", "ban giao", "tao van don", "qua han ban giao", "chuan bi hang"],
+    "paragraphs": [
+      "Sau khi đơn được thanh toán, người bán chuẩn bị hàng, thêm ảnh đóng gói (tối đa 6 ảnh mỗi bên mỗi đơn) rồi tạo vận đơn và bàn giao cho đơn vị vận chuyển trong thời hạn quy định.",
+      "Quá hạn bàn giao thì hệ thống mở hồ sơ cho nhân viên; nhân viên có thể hủy đơn và hoàn tiền cho người mua hoặc gia hạn thêm thời gian."
+    ]
+  },
+  {
+    "id": "staff-contact",
+    "title": "Gặp nhân viên hỗ trợ",
+    "signals": ["gap nhan vien", "nhan vien", "lien he ho tro", "tong dai"],
+    "paragraphs": [
+      "Bạn có thể gửi tin cho nhân viên từ trợ lý hoặc từ trang chi tiết đơn (có thể đính kèm một đơn của bạn). Mỗi hội thoại do một nhân viên nhận và trả lời.",
+      "Đừng gửi mật khẩu, mã OTP hoặc số thẻ trong tin nhắn."
+    ]
+  }
+]

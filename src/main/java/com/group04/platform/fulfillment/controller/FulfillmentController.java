@@ -9,9 +9,12 @@ import com.group04.platform.fulfillment.dto.FulfillmentResponses.EventApplied;
 import com.group04.platform.fulfillment.dto.FulfillmentResponses.ExceptionRow;
 import com.group04.platform.fulfillment.dto.FulfillmentResponses.OrderEvent;
 import com.group04.platform.fulfillment.dto.FulfillmentResponses.Prepared;
+import com.group04.platform.fulfillment.dto.FulfillmentResponses.ReconciliationPage;
+import com.group04.platform.fulfillment.model.AuditFilter;
 import com.group04.platform.orders.service.OrderService;
 import com.group04.platform.orders.model.ShipmentView;
 import com.group04.platform.platform.idempotency.Payload;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -58,8 +61,20 @@ class FulfillmentController {
 
     @GetMapping("/operations/exceptions") List<ExceptionRow> exceptions(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "100") int size) { return operations.exceptions(page, size); }
 
+    @GetMapping("/operations/reconciliation")
+    ReconciliationPage reconciliation(@RequestParam(defaultValue = "all") String kind, @RequestParam(required = false) String q,
+                                       @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "30") int size) {
+        return operations.reconciliation(kind, q, page, size);
+    }
+
     @GetMapping("/operations/orders/{id}/events") List<OrderEvent> orderEvents(@PathVariable UUID id) { return operations.orderEvents(id); }
 
     @GetMapping("/operations/audit")
-    List<AuditEntry> audit(@RequestParam(required = false) String action, @RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "100") int size) { return operations.audit(action, q, page, size); }
+    List<AuditEntry> audit(@RequestParam(required = false) String action, @RequestParam(required = false) String q,
+                           @RequestParam(required = false) String actor, @RequestParam(required = false) Instant since,
+                           @RequestParam(required = false) Instant until, @RequestParam(required = false) String scopes,
+                           @RequestParam(defaultValue = "false") boolean excludeScopes, @RequestParam(required = false) String labelActions,
+                           @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "100") int size) {
+        return operations.audit(new AuditFilter(action, q, actor, since, until, scopes, excludeScopes, labelActions), page, size);
+    }
 }
