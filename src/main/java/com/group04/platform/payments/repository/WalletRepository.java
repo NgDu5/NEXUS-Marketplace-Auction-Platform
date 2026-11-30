@@ -54,10 +54,26 @@ public class WalletRepository {
     }
 
     public List<LedgerEntry> ledger(UUID user, String source, int page, int size) {
-        return jdbc.query("select l.id,l.entry_type,l.source,l.amount,l.balance_after,l.reference,l.topup_id,l.payment_id,l.refund_id,coalesce(p.order_id,r.order_id) order_id,o.order_number,l.created_at from wallet_ledger l join wallets w on w.id=l.wallet_id "
+        return jdbc.query("select l.id,l.entry_type,l.source,l.amount,l.balance_after,l.reference,l.topup_id,l.payment_id,l.refund_id,l.withdrawal_id,coalesce(p.order_id,r.order_id) order_id,o.order_number,l.created_at from wallet_ledger l join wallets w on w.id=l.wallet_id "
                 + "left join payments p on p.id=l.payment_id left join refunds r on r.id=l.refund_id left join orders o on o.id=coalesce(p.order_id,r.order_id) where w.user_id=? and (?::text is null or l.source=?) order by l.seq desc limit ? offset ?",
             (rs, n) -> new LedgerEntry(Sql.uuid(rs, "id"), rs.getString("entry_type"), rs.getString("source"), Sql.decimal(rs, "amount"), Sql.decimal(rs, "balance_after"), rs.getString("reference"), Sql.uuid(rs, "topup_id"),
-                Sql.uuid(rs, "payment_id"), Sql.uuid(rs, "refund_id"), Sql.uuid(rs, "order_id"), rs.getString("order_number"), Sql.instant(rs, "created_at")), user, source, source, size, page * size);
+                Sql.uuid(rs, "payment_id"), Sql.uuid(rs, "refund_id"), Sql.uuid(rs, "order_id"), rs.getString("order_number"), Sql.instant(rs, "created_at"), Sql.uuid(rs, "withdrawal_id")), user, source, source, size, page * size);
+    }
+
+    /** A ledger entry of a withdrawal: the money leaving when it is requested (negative) or, if the bank refuses, coming back (positive). */
+    public UUID postWithdrawal(WalletAccount wallet, long signed, String source, String operationKey, UUID withdrawal, String reference) {
+        long after = wallet.balance() + signed;
+        if (after < 0) throw Failure.conflict("INSUFFICIENT_WALLET_BALANCE", "Số dư ví không đủ.");
+        UUID id = jdbc.queryForObject("insert into wallet_ledger(wallet_id,entry_type,source,amount,balance_after,operation_key,withdrawal_id,reference) values(?,?,?,?,?,?,?,?) returning id", UUID.class,
+            wallet.id(), signed > 0 ? "CREDIT" : "DEBIT", source, Math.abs(signed), after, operationKey, withdrawal, reference);
+        jdbc.update("update wallets set balance=?,version=version+1,updated_at=clock_timestamp() where id=?", after, wallet.id());
+        return id;
+    }
+
+    public String fullNameOf(UUID user) {
+        var names = jdbc.queryForList("select full_name from users where id=?", String.class, user);
+        if (names.isEmpty()) throw Failure.missing();
+        return names.getFirst();
     }
 
     public Topup topupByKey(UUID wallet, String key) {

@@ -13,6 +13,7 @@ import com.group04.platform.payments.dto.WalletDtos.Topup;
 import com.group04.platform.payments.dto.WalletDtos.Wallet;
 import com.group04.platform.payments.repository.PaymentRepository;
 import com.group04.platform.payments.repository.WalletRepository;
+import com.group04.platform.payments.repository.WalletWithdrawalRepository;
 import com.group04.platform.platform.Failure;
 import com.group04.platform.platform.audit.AuditLog;
 import com.group04.platform.platform.audit.AuditRef;
@@ -38,9 +39,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 @org.springframework.modulith.NamedInterface("api")
 public class WalletService {
-    private static final String NOTICE = "Ví nội bộ để demo, số dư thử nghiệm: không phải tiền thật, không rút được và không chuyển được cho người khác.";
+    private static final String NOTICE = "Ví nội bộ để demo, số dư thử nghiệm: không phải tiền thật và không chuyển được cho người khác. Rút tiền chỉ là mô phỏng: không có tiền thật chuyển tới ngân hàng.";
 
     private final WalletRepository wallets;
+    private final WalletWithdrawalRepository withdrawals;
+    private final long minWithdraw;
+    private final long dailyWithdrawLimit;
     private final PaymentRepository payments;
     private final OrderService orders;
     private final VnpayAdapter vnpay;
@@ -54,9 +58,11 @@ public class WalletService {
     private final long maxTopup;
     private final int windowMinutes;
 
-    WalletService(WalletRepository wallets, PaymentRepository payments, OrderService orders, VnpayAdapter vnpay, Notifier notifier, Access access, AuditLog audit, RequestValidator validator, PlatformTransactionManager manager,
+    WalletService(WalletRepository wallets, WalletWithdrawalRepository withdrawals, PaymentRepository payments, OrderService orders, VnpayAdapter vnpay, Notifier notifier, Access access, AuditLog audit, RequestValidator validator, PlatformTransactionManager manager,
                   PaymentMode mode,
-                  @Value("${nexus.wallet.min-topup:10000}") long minTopup, @Value("${nexus.wallet.max-topup:50000000}") long maxTopup, @Value("${nexus.wallet.topup-window-minutes:15}") int windowMinutes) {
+                  @Value("${nexus.wallet.min-topup:10000}") long minTopup, @Value("${nexus.wallet.max-topup:50000000}") long maxTopup, @Value("${nexus.wallet.topup-window-minutes:15}") int windowMinutes,
+                  @Value("${nexus.wallet.min-withdraw:10000}") long minWithdraw, @Value("${nexus.wallet.daily-withdraw-limit:20000000}") long dailyWithdrawLimit) {
+        this.withdrawals = withdrawals; this.minWithdraw = minWithdraw; this.dailyWithdrawLimit = dailyWithdrawLimit;
         this.wallets = wallets; this.payments = payments; this.orders = orders; this.vnpay = vnpay; this.notifier = notifier; this.access = access; this.audit = audit; this.validator = validator;
         this.tx = new TransactionTemplate(manager); this.mode = mode; this.minTopup = minTopup; this.maxTopup = maxTopup; this.windowMinutes = windowMinutes;
     }
@@ -68,12 +74,12 @@ public class WalletService {
         var actor = access.require("WALLET.VIEW");
         wallets.ensure(actor.id());
         var row = wallets.of(actor.id());
-        return new Wallet(row.id(), "VND", Long.toString(row.balance()), Long.toString(minTopup), Long.toString(maxTopup), mode.sandbox() ? "SANDBOX" : "SIMULATED", true, NOTICE);
+        return new Wallet(row.id(), "VND", Long.toString(row.balance()), Long.toString(minTopup), Long.toString(maxTopup), mode.sandbox() ? "SANDBOX" : "SIMULATED", true, NOTICE, Long.toString(minWithdraw), Long.toString(dailyWithdrawLimit), Long.toString(withdrawals.heldTotal(actor.id())));
     }
 
     public List<LedgerEntry> ledger(String source, int page, int size) {
         var actor = access.require("WALLET.VIEW");
-        if (page < 0 || page > 10000 || size < 1 || size > 100 || (source != null && !Set.of("TOPUP", "ORDER_PAYMENT", "REFUND").contains(source))) throw Failure.invalid("Bộ lọc không hợp lệ.");
+        if (page < 0 || page > 10000 || size < 1 || size > 100 || (source != null && !Set.of("TOPUP", "ORDER_PAYMENT", "REFUND", "WITHDRAWAL", "WITHDRAWAL_RETURN").contains(source))) throw Failure.invalid("Bộ lọc không hợp lệ.");
         return wallets.ledger(actor.id(), source, page, size);
     }
 

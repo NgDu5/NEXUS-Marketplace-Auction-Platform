@@ -1,6 +1,13 @@
 package com.group04.platform.payments.controller;
 
 import com.group04.platform.payments.service.WalletService;
+import com.group04.platform.payments.service.WalletWithdrawalService;
+import com.group04.platform.payments.dto.WalletDtos.BankAccount;
+import com.group04.platform.payments.dto.WalletDtos.BankOption;
+import com.group04.platform.payments.dto.WalletDtos.LinkAccountRequest;
+import com.group04.platform.payments.dto.WalletDtos.WithdrawRequest;
+import com.group04.platform.payments.dto.WalletDtos.Withdrawal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import com.group04.platform.payments.dto.OutcomeRequest;
 import com.group04.platform.payments.dto.PaymentResponses.EventResult;
 import com.group04.platform.payments.dto.WalletDtos.LedgerEntry;
@@ -25,7 +32,23 @@ import org.springframework.web.bind.annotation.RestController;
 class WalletController {
     private final WalletService wallets;
 
-    WalletController(WalletService wallets) { this.wallets = wallets; }
+    private final WalletWithdrawalService withdrawals;
+
+    WalletController(WalletService wallets, WalletWithdrawalService withdrawals) { this.wallets = wallets; this.withdrawals = withdrawals; }
+
+    @GetMapping("/wallet/banks") List<BankOption> banks() { return withdrawals.banks(); }
+
+    @GetMapping("/wallet/bank-accounts") List<BankAccount> accounts() { return withdrawals.accounts(); }
+
+    @PostMapping("/wallet/bank-accounts") BankAccount link(@RequestBody LinkAccountRequest body) { return withdrawals.link(body); }
+
+    @DeleteMapping("/wallet/bank-accounts/{id}") java.util.Map<String, Boolean> unlink(@PathVariable UUID id) { withdrawals.unlink(id); return java.util.Map.of("removed", true); }
+
+    @GetMapping("/wallet/withdrawals") List<Withdrawal> withdrawals() { return withdrawals.mine(); }
+
+    @GetMapping("/wallet/withdrawals/{id}") Withdrawal withdrawal(@PathVariable UUID id) { return withdrawals.one(id); }
+
+    @PostMapping("/wallet/withdrawals") Withdrawal withdraw(@RequestHeader("Idempotency-Key") String key, @RequestBody WithdrawRequest body) { return withdrawals.request(key, body); }
 
     @GetMapping("/wallet") Wallet wallet() { return wallets.wallet(); }
 
