@@ -15,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
 class ProductSkuStockTest extends NexusScenario {
+    /** Category prefix, year and month, running number: CER-2611-0007. */
+    private static final String SKU = "[A-Z]{3}-[0-9]{4}-[0-9]{4,}";
     private Map<String, Object> body(String label, Object... extra) {
         Map<String, Object> m = new LinkedHashMap<>(of("categoryId", category(), "title", "Sku " + label + " " + run, "description", "Mô tả sản phẩm thử " + label, "condition", "NEW", "price", "250000", "image", "/assets/product.svg", "status", "ACTIVE", "saleMode", "FIXED_PRICE"));
         for (int i = 0; i < extra.length; i += 2) m.put((String) extra[i], extra[i + 1]);
@@ -27,12 +29,12 @@ class ProductSkuStockTest extends NexusScenario {
     }
 
     @Test
-    void theServerGeneratesAUniqueNineDigitSkuAndRefusesAnythingTheClientTypes() throws Exception {
+    void theServerGeneratesAUniqueRuleBasedSkuAndRefusesAnythingTheClientTypes() throws Exception {
         var seller = newSeller("sku01");
         var rival = newSeller("sku01-rival");
         JsonNode a = post("/seller/products", seller.token(), body("a"), key());
         JsonNode b = post("/seller/products", rival.token(), body("b"), key());
-        check("SKU01 the SKU is nine digits and stored as text", a.path("sku_code").asString().matches("[0-9]{9}") && b.path("sku_code").asString().matches("[0-9]{9}") && !a.path("sku_code").asString().equals(b.path("sku_code").asString())
+        check("SKU01 the SKU is category prefix, year and month, running number; stored as text and different for each product", a.path("sku_code").asString().matches(SKU) && b.path("sku_code").asString().matches(SKU) && !a.path("sku_code").asString().equals(b.path("sku_code").asString())
             && sql("select data_type from information_schema.columns where table_name='products' and column_name='sku_code'").equals("text"));
         check("SKU01 a SKU typed by the client is refused (whatever its spelling)", raw("POST", "/seller/products", seller.token(), body("c", "sku", "MY-OWN-1"), key(), null).status() == 422 && raw("POST", "/seller/products", seller.token(), body("c", "skuCode", "123456789"), key(), null).status() == 422
             && raw("POST", "/seller/products", seller.token(), body("c", "sku_code", "123456789"), key(), null).status() == 422);
@@ -48,8 +50,10 @@ class ProductSkuStockTest extends NexusScenario {
             for (int i = 0; i < 24; i++) { int n = i; calls.add(() -> { var acct = n % 2 == 0 ? seller : rival; return post("/seller/products", acct.token(), body("race" + n), key()).path("sku_code").asString(); }); }
             for (Future<String> f : pool.invokeAll(calls)) skus.add(f.get());
         } finally { pool.shutdownNow(); }
-        check("SKU01 24 products created at once from two sellers all have distinct valid SKUs", skus.size() == 24 && skus.stream().distinct().count() == 24 && skus.stream().allMatch(s -> s.matches("[0-9]{9}")));
-        check("SKU01 every stored generated code is exactly nine characters (leading zeros are kept)", sql("select count(*) from products where sku_code ~ '^[0-9]{9}$' and length(sku_code)<>9").equals("0"));
+        check("SKU01 24 products created at once from two sellers all have distinct valid SKUs", skus.size() == 24 && skus.stream().distinct().count() == 24 && skus.stream().allMatch(s -> s.matches(SKU)));
+        check("SKU01 the month in the code is the current month and the running numbers of one category are consecutive", a.path("sku_code").asString().substring(4, 8).equals(sql("select to_char(now() at time zone 'Asia/Ho_Chi_Minh','YYMM')"))
+            && skus.stream().map(c -> c.substring(0, 8)).distinct().count() == 1 && skus.stream().mapToInt(c -> Integer.parseInt(c.substring(9))).max().getAsInt() - skus.stream().mapToInt(c -> Integer.parseInt(c.substring(9))).min().getAsInt() == 23);
+        check("SKU01 a code of the new shape that is malformed is not in the data", sql("select count(*) from products where sku_code ~ '^[A-Z]{3}-' and sku_code !~ '^[A-Z]{3}-[0-9]{4}-[0-9]{4,}$'").equals("0"));
         approved(seller.token(), a);
         check("SKU01 buyers can find the approved product by its SKU", get("/products?q=" + a.path("sku_code").asString(), null).toString().contains(a.path("id").asString()));
     }

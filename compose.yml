@@ -49,6 +49,12 @@ services:
       NEXUS_SMTP_SECURITY: ${NEXUS_SMTP_SECURITY:-starttls}
       NEXUS_AUTH_OTP_ENABLED: ${NEXUS_AUTH_OTP_ENABLED:-true}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      NEXUS_ASSISTANT_GEMINI_ENABLED: ${NEXUS_ASSISTANT_GEMINI_ENABLED:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      NEXUS_ASSISTANT_GEMINI_MODEL: ${NEXUS_ASSISTANT_GEMINI_MODEL:-gemini-3.5-flash-lite}
+      NEXUS_ASSISTANT_THINKING_LEVEL: ${NEXUS_ASSISTANT_THINKING_LEVEL:-low}
+      NEXUS_ASSISTANT_CALLS_PER_BUYER_DAY: ${NEXUS_ASSISTANT_CALLS_PER_BUYER_DAY:-30}
+      NEXUS_ASSISTANT_CALLS_PER_DAY: ${NEXUS_ASSISTANT_CALLS_PER_DAY:-400}
       # Carrier: simulator (default) or ghn (Giao Hang Nhanh). ghn needs your own token and shop id; use the staging gateway https://dev-online-gateway.ghn.vn first.
       NEXUS_CARRIER_PROVIDER: ${NEXUS_CARRIER_PROVIDER:-simulator}
       NEXUS_CARRIER_GHN_BASE_URL: ${NEXUS_CARRIER_GHN_BASE_URL:-https://dev-online-gateway.ghn.vn}
@@ -70,6 +76,7 @@ services:
       # Marketplace rules (all optional): auction commission in basis points, its floor, the money-hold day length in seconds
       NEXUS_AUCTION_FEE_BPS: ${NEXUS_AUCTION_FEE_BPS:-800}
       NEXUS_AUCTION_MIN_FEE: ${NEXUS_AUCTION_MIN_FEE:-5000}
+      NEXUS_HOLD_DAY_SECONDS: ${NEXUS_HOLD_DAY_SECONDS:-86400}
       SPRING_PROFILES_ACTIVE: demo
     ports:
       - "127.0.0.1:${BACKEND_PORT:-18080}:8080"

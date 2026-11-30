@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+
 const base = (process.argv[2] ?? 'http://127.0.0.1:38080') + '/api/v1';
 const password = process.argv[3] ?? process.env.NEXUS_DEMO_PASSWORD;
 if (!password) { console.error('Pass the demo password as the 2nd argument or NEXUS_DEMO_PASSWORD.'); process.exit(2); }
@@ -10,6 +12,15 @@ const call = async (method, path, token, body, key) => {
   let json; try { json = JSON.parse(text); } catch { json = text; }
   if (!res.ok) throw new Error(`${method} ${path} -> ${res.status} ${typeof json === 'string' ? json : JSON.stringify(json)}`);
   return json;
+};
+// the platform only accepts pictures a seller uploaded, so the sample pictures of the front end are uploaded first
+const PUBLIC = new URL('../../FE/public', import.meta.url);
+const upload = async (token, image) => {
+  const form = new FormData();
+  form.append('file', new Blob([await readFile(new URL('.' + image, PUBLIC + '/'))], { type: 'image/webp' }), image.split('/').pop());
+  const res = await fetch(base + '/seller/media', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: form });
+  if (!res.ok) throw new Error(`upload ${image} -> ${res.status} ${await res.text()}`);
+  return (await res.json()).url;
 };
 const login = async (who) => (await call('POST', '/auth/login', null, { email: who + '@nexus-demo.invalid', password })).token;
 
@@ -30,7 +41,9 @@ const tokens = {};
 for (const [i, [seller, title, cat, description, condition, price, qty, image]] of LISTINGS.entries()) {
   tokens[seller] ??= await login(seller);
   const key = 'seed-demo-listing-' + (i + 1);
-  const p = await call('POST', '/seller/products', tokens[seller], { categoryId: category(cat), title, description, condition, price, image, status: 'ACTIVE', saleMode: 'FIXED_PRICE', initialQuantity: qty }, key);
+  tokens[seller + ':titles'] ??= new Set((await call('GET', '/seller/products', tokens[seller])).map((x) => x.title));
+  if (tokens[seller + ':titles'].has(title)) { console.log('exists, skipped:', title); continue; }
+  const p = await call('POST', '/seller/products', tokens[seller], { categoryId: category(cat), title, description, condition, price, image: await upload(tokens[seller], image), status: 'ACTIVE', saleMode: 'FIXED_PRICE', initialQuantity: qty }, key);
   if (p.moderation_status === 'DRAFT') await call('POST', `/seller/products/${p.id}/submit`, tokens[seller]).catch((e) => console.warn('submit:', e.message));
   console.log(`${p.sku_code}  ${title}  (${seller}, stock ${qty})`);
 }
