@@ -1,5 +1,6 @@
 package com.group04.platform.catalog.service;
 
+import com.group04.platform.catalog.model.SavedSearchCriteria;
 import com.group04.platform.catalog.model.OwnListing;
 import com.group04.platform.catalog.model.ProductSnapshot;
 
@@ -11,6 +12,7 @@ import com.group04.platform.catalog.dto.CreateProductRequest;
 import com.group04.platform.catalog.dto.ModerationDecisionRequest;
 import com.group04.platform.catalog.dto.ProductResponse;
 import com.group04.platform.catalog.dto.ProductResponses.ModerationRow;
+import com.group04.platform.catalog.dto.ShopResponse;
 import com.group04.platform.catalog.dto.UpdateProductRequest;
 import com.group04.platform.catalog.repository.ProductRepository;
 import com.group04.platform.media.service.MediaService;
@@ -21,11 +23,14 @@ import com.group04.platform.platform.audit.AuditRef;
 import com.group04.platform.platform.auth.Access;
 import com.group04.platform.platform.idempotency.IdempotencyKey;
 import com.group04.platform.platform.idempotency.Payload;
+import com.group04.platform.platform.validation.Attributes;
 import com.group04.platform.platform.validation.RequestValidator;
 import com.group04.platform.platform.validation.Text;
 import com.group04.platform.platform.validation.Vnd;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.StringJoiner;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,21 +47,76 @@ public class CatalogService {
     private final Notifier notifier;
     private final MediaService media;
     private final boolean estimateRequired;
+    private final boolean uploadedImageRequired;
 
     CatalogService(ProductRepository products, Access access, AuditLog audit, RequestValidator validator, Notifier notifier, MediaService media,
-                   @org.springframework.beans.factory.annotation.Value("${nexus.marketplace.require-estimate:true}") boolean estimateRequired) {
-        this.products = products; this.access = access; this.audit = audit; this.validator = validator; this.notifier = notifier; this.media = media; this.estimateRequired = estimateRequired;
+                   @org.springframework.beans.factory.annotation.Value("${nexus.marketplace.require-estimate:true}") boolean estimateRequired,
+                   @org.springframework.beans.factory.annotation.Value("${nexus.marketplace.require-uploaded-image:true}") boolean uploadedImageRequired) {
+        this.products = products; this.access = access; this.audit = audit; this.validator = validator; this.notifier = notifier; this.media = media; this.estimateRequired = estimateRequired; this.uploadedImageRequired = uploadedImageRequired;
     }
 
     public List<CategoryResponse> categories() { return products.activeCategories(); }
 
-    public List<ProductResponse> search(String text, UUID category, int page, String sort, Long minPrice, Long maxPrice, boolean inStock) {
-        if (text.length() > 200 || page < 0 || page > 10000 || !SORTS.contains(sort)) throw Failure.invalid("Bộ lọc không hợp lệ.");
-        if ((minPrice != null && minPrice < 0) || (maxPrice != null && maxPrice < 0) || (minPrice != null && maxPrice != null && minPrice > maxPrice)) throw Failure.invalid("Khoảng giá không hợp lệ.");
-        return products.search(text, category, page, sort, minPrice, maxPrice, inStock);
+    /** Builds a preview from the current listing fields and the active category schema. */
+    public String descriptionDraft(UUID categoryId, String title, String condition, Map<String, String> attributes) {
+        var category = categories().stream().filter(c -> c.id().equals(categoryId)).findFirst()
+            .orElseThrow(() -> Failure.invalid("Chọn một danh mục đang hoạt động."));
+        var values = checkAttributes(category.attributeSchema(), Attributes.clean(attributes), false);
+        var draft = new StringJoiner("\n");
+        draft.add(singleLine(title));
+        draft.add("Danh mục: " + singleLine(category.name()));
+        if (!values.containsKey("freshness")) {
+            if ("NEW".equals(condition)) draft.add("Tình trạng: Mới");
+            if ("USED".equals(condition)) draft.add("Tình trạng: Đã qua sử dụng");
+        }
+        for (var field : category.attributeSchema()) {
+            String value = values.get(field.key());
+            if (value != null) draft.add(singleLine(field.label()) + ": " + singleLine(value));
+        }
+        return draft.toString();
+    }
+
+    private static String singleLine(String value) { return value.strip().replaceAll("\\s+", " "); }
+
+    public List<ProductResponse> search(SavedSearchCriteria filters, int page, String sort, UUID seller) {
+        if (page < 0 || page > 10000 || !SORTS.contains(sort)) throw Failure.invalid("Bộ lọc không hợp lệ.");
+        filters.validate();
+        return products.search(filters, page, sort, seller);
+    }
+
+    public long count(SavedSearchCriteria filters, UUID seller) {
+        filters.validate();
+        return products.count(filters, seller);
     }
 
     public ProductResponse publicProduct(UUID id) { return products.findPublic(id); }
+
+    public List<ProductResponse> recentlyViewed(List<UUID> ids) {
+        if (ids.size() > 20) throw Failure.invalid("Chỉ có thể tải tối đa 20 sản phẩm đã xem.");
+        return products.publicProducts(ids.stream().distinct().toList());
+    }
+
+    public ShopResponse shop(UUID seller) { return products.shop(seller); }
+
+    public List<ShopResponse> followedShops() {
+        return products.followedShops(access.require("CART.MANAGE").id());
+    }
+
+    @Transactional
+    public List<ShopResponse> followShop(UUID seller) {
+        UUID buyer = access.writing("CART.MANAGE").id();
+        if (buyer.equals(seller)) throw Failure.invalid("Bạn không thể theo dõi cửa hàng của mình.");
+        products.shop(seller);
+        products.followShop(buyer, seller);
+        return products.followedShops(buyer);
+    }
+
+    @Transactional
+    public List<ShopResponse> unfollowShop(UUID seller) {
+        UUID buyer = access.writing("CART.MANAGE").id();
+        products.unfollowShop(buyer, seller);
+        return products.followedShops(buyer);
+    }
 
     public List<OwnListing> ownListings() { return products.listingsOf(access.require("PRODUCT.CREATE").id()); }
 
@@ -77,16 +137,19 @@ public class CatalogService {
             if (!hash.equals(products.creationHash(previous))) throw Failure.conflict("IDEMPOTENCY_CONFLICT", "Khóa tạo sản phẩm đã dùng cho dữ liệu khác.");
             return products.find(previous);
         }
+        requireShopContact(actor.id());
         UUID category = Text.uuid(req.categoryId());
         products.requireActiveCategory(category);
         requireOwnImage(req.image(), actor.id());
         boolean auctionOnly = "AUCTION".equals(req.saleMode());
         var schema = products.categorySchema(category);
         var attributes = checkAttributes(schema, req.attributes(), auctionOnly);
+        var documents = checkDocuments(req.documents(), attributes, auctionOnly, actor.id());
+        var gallery = checkGallery(req.gallery(), java.util.List.of(), actor.id());
         Long estimate = auctionOnly && (estimateRequired || req.estimatedValue() != null) ? requireEstimate(req.estimatedValue(), req.estimateBasis(), schema.isEmpty()) : null;
         if (estimate == null && req.price() == null) throw Failure.invalid("Giá bán là bắt buộc cho sản phẩm bán ngay.");
         long price = estimate != null ? estimate : Vnd.parse(req.price());
-        UUID id = products.insertGenerated(actor.id(), category, req.title(), req.description(), req.condition(), price, req.image(), req.status(), req.saleMode(), key, hash, req.initialQuantity(), estimate, auctionOnly ? req.estimateBasis() : null, attributes);
+        UUID id = products.insertGenerated(actor.id(), category, req.title(), req.description(), req.condition(), price, req.image(), req.status(), req.saleMode(), key, hash, req.initialQuantity(), estimate, auctionOnly ? req.estimateBasis() : null, attributes, documents, gallery);
         audit.record("product:" + id, actor.id(), "PRODUCT.CREATE", id + (req.initialQuantity() > 0 ? " opening stock " + req.initialQuantity() : ""), AuditRef.none().product(id));
         return products.find(id);
     }
@@ -97,7 +160,6 @@ public class CatalogService {
         validator.check(req);
         UUID category = Text.uuid(req.categoryId());
         products.requireActiveCategory(category);
-        requireOwnImage(req.image(), actor.id());
         products.lockOwned(id, actor.id());
         Boolean fixed = null, auction = null;
         if (req.saleMode() != null) {
@@ -106,6 +168,7 @@ public class CatalogService {
             if (!auction && products.hasOpenAuction(id)) throw Failure.conflict("SALE_MODE_LOCKED", "Sản phẩm đang có phiên đấu giá chưa kết thúc; chưa thể tắt hình thức đấu giá.");
         }
         var current = products.find(id);
+        if (!req.image().equals(current.mainImageRef())) requireOwnImage(req.image(), actor.id());
         boolean willAuction = auction != null ? auction : Boolean.TRUE.equals(current.auctionEnabled());
         boolean willFixed = fixed != null ? fixed : Boolean.TRUE.equals(current.fixedSaleEnabled());
         Long estimate = null; String basis = null;
@@ -113,6 +176,8 @@ public class CatalogService {
         // the edit form always sends the fields; an API client that leaves them out keeps the stored ones (when the category is unchanged)
         var sent = req.attributes().isEmpty() && category.equals(current.categoryId()) ? (current.attributes() == null ? java.util.Map.<String, String>of() : current.attributes()) : req.attributes();
         var attributes = checkAttributes(schema, sent, willAuction);
+        var documents = checkDocuments(req.documents() == null ? current.documents() : req.documents(), attributes, willAuction, actor.id());
+        var gallery = checkGallery(req.gallery() == null ? current.gallery() : req.gallery(), current.gallery(), actor.id());
         if (willAuction) {
             String estimateText = req.estimatedValue() != null ? req.estimatedValue() : current.estimatedValue();
             basis = req.estimateBasis() != null ? req.estimateBasis() : current.estimateBasis();
@@ -121,7 +186,7 @@ public class CatalogService {
         if (willFixed && req.price() == null) throw Failure.invalid("Giá bán là bắt buộc cho sản phẩm bán ngay.");
         long price = req.price() != null ? Vnd.parse(req.price()) : estimate != null && willAuction && !willFixed ? estimate : Vnd.parse(current.priceAmount());
         String condition = req.condition() != null ? req.condition() : current.condition();
-        int changed = products.update(id, category, req.title(), req.description(), condition, price, req.image(), req.status(), fixed, auction, req.version(), estimate, basis, attributes);
+        int changed = products.update(id, category, req.title(), req.description(), condition, price, req.image(), req.status(), fixed, auction, req.version(), estimate, basis, attributes, documents, gallery);
         if (changed == 0) throw Failure.conflict("VERSION_CONFLICT", "Sản phẩm đã được sửa. Hãy tải lại.");
         audit.record("product-edit:" + UUID.randomUUID(), actor.id(), "PRODUCT.UPDATE", id.toString(), AuditRef.none().product(id));
         return products.find(id);
@@ -169,10 +234,16 @@ public class CatalogService {
     public ProductResponse submitForReview(UUID id) {
         var actor = access.writing("PRODUCT.UPDATE");
         products.lockOwned(id, actor.id());
+        requireShopContact(actor.id());
         if (products.submit(id, actor.id()) > 0) audit.record("product-submit:" + id + ":" + UUID.randomUUID(), actor.id(), "PRODUCT.SUBMITTED", "Submitted for moderation", AuditRef.none().product(id).because("Gửi duyệt sản phẩm"));
         var current = products.find(id);
         if (current.moderationStatus().equals("APPROVED")) throw Failure.conflict("ALREADY_APPROVED", "Sản phẩm đã được duyệt.");
         return current;
+    }
+
+    private void requireShopContact(UUID seller) {
+        if (products.lacksShopContact(seller))
+            throw Failure.conflict("SHOP_CONTACT_REQUIRED", "Hãy nhập địa chỉ và số điện thoại cửa hàng (mục Địa điểm lấy hàng) trước khi đăng bán.");
     }
 
     public List<ModerationRow> moderationQueue(String status) {
@@ -233,8 +304,26 @@ public class CatalogService {
         return products.category(id);
     }
 
+    private static final String MEDIA_PREFIX = "/api/v1/media/";
+    private static final String WITH_PAPERS = "Có giấy tờ kèm theo";
+
     private void requireOwnImage(String image, UUID seller) {
+        if (uploadedImageRequired && !image.startsWith(MEDIA_PREFIX)) throw Failure.invalid("Hãy tải ảnh sản phẩm lên từ máy của bạn; ảnh có sẵn và liên kết ngoài không được dùng.");
         if (!media.usableBy(image, seller)) throw Failure.invalid("Ảnh sản phẩm phải là ảnh bạn đã tải lên, ảnh có sẵn (/assets/) hoặc liên kết HTTPS.");
+    }
+
+    /** The other photos of a product follow the same rule as its cover; photos it already has stay as they are. */
+    private List<String> checkGallery(List<String> gallery, List<String> kept, UUID seller) {
+        if (gallery == null) return java.util.List.of();
+        for (String ref : gallery) if (kept == null || !kept.contains(ref)) requireOwnImage(ref, seller);
+        return gallery;
+    }
+
+    /** The photos of the papers that come with the product: uploaded by the seller, and required when an auction product says it has papers. */
+    private List<String> checkDocuments(List<String> documents, java.util.Map<String, String> attributes, boolean auction, UUID seller) {
+        for (String ref : documents) if (!ref.startsWith(MEDIA_PREFIX) || !media.usableBy(ref, seller)) throw Failure.invalid("Ảnh giấy tờ phải là ảnh bạn đã tải lên.");
+        if (auction && WITH_PAPERS.equals(attributes.get("papers")) && documents.isEmpty()) throw Failure.invalid("Sản phẩm có giấy tờ kèm theo: hãy tải lên ít nhất một ảnh giấy tờ (hóa đơn, giấy chứng nhận, giấy giám định...), hoặc chọn \"Không có giấy tờ\".");
+        return documents;
     }
 
     public ProductSnapshot snapshot(UUID id, boolean forUpdate) { return products.snapshot(id, forUpdate); }
