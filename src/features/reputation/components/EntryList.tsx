@@ -9,7 +9,7 @@ function Line({ e, all }: { e: ReputationEntry; all: readonly ReputationEntry[] 
   const reversed = isReversed(e, all);
   return <li className="rounded-lg bg-surface-container p-4 flex flex-wrap items-start justify-between gap-3" data-entry-type={e.entry_type}>
     <div className="flex flex-col gap-1">
-      <p className="font-label-md text-label-md">{e.entry_type === 'NO_PAYMENT_PENALTY' ? 'Quá hạn thanh toán lô thắng' : 'Đảo phạt'}{reversed && <span className="nx-chip ml-2 bg-surface-container-high text-on-surface-variant">Đã được đảo</span>}</p>
+      <p className="font-label-md text-label-md">{e.entry_type === 'NO_PAYMENT_PENALTY' ? 'Quá hạn thanh toán phiên thắng' : 'Đảo phạt'}{reversed && <span className="nx-chip ml-2 bg-surface-container-high text-on-surface-variant">Đã được đảo</span>}</p>
       <p className="font-body-sm text-body-sm text-on-surface-variant">{time(e.created_at)}{e.reason ? ' · ' + e.reason : ''}</p>
       {e.order_id && <Link to={'orders/' + e.order_id} className="font-body-sm text-body-sm underline">Xem đơn liên quan</Link>}
     </div>

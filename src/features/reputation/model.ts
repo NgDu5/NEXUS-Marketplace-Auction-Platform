@@ -22,7 +22,7 @@ export function violationsInWindow(entries: readonly ReputationEntry[], serverTi
 
 export const isReversed = (entry: ReputationEntry, entries: readonly ReputationEntry[]) => entry.entry_type === 'NO_PAYMENT_PENALTY' && entries.some((e) => e.reverses_entry_id === entry.id);
 
-export const RULE_TEXT = `Quá hạn thanh toán lô thắng (đã đối soát, không còn khoản chờ/không rõ kết quả) bị trừ ${PENALTY} điểm. ${THRESHOLD} lần trong ${WINDOW_DAYS} ngày liên tiếp sẽ khóa đặt giá MỚI trong ${BLOCK_DAYS} ngày; vẫn thanh toán được các đơn cũ.`;
+export const RULE_TEXT = `Quá hạn thanh toán phiên thắng (đã đối soát, không còn khoản chờ/không rõ kết quả) bị trừ ${PENALTY} điểm. ${THRESHOLD} lần trong ${WINDOW_DAYS} ngày liên tiếp sẽ khóa đặt giá MỚI trong ${BLOCK_DAYS} ngày; vẫn thanh toán được các đơn cũ.`;
 
 export type WinPaymentState = 'PAY' | 'RECONCILING' | 'OVERDUE';
 export function winPaymentState(o: { status: string; payment_status: string | null; payment_review_status: string; payment_due_at: string }, now = Date.now()): WinPaymentState {

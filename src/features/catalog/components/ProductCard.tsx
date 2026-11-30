@@ -2,6 +2,7 @@ import { canQuickBuy, conditionLabel } from '../model';
 import type { QuickBuy } from '../hooks/useQuickBuy';
 import type { Product } from '../types';
 import { vnd } from '../../../shared/lib/format';
+import { flyToCart } from '../../../shared/lib/flyToCart';
 import { ErrorMessage } from '../../../shared/ui/Feedback';
 import { Icon } from '../../../shared/ui/Icon';
 import { Link } from '../../../shared/ui/Link';
@@ -52,7 +53,7 @@ export function ProductCard({ product, quick }: { product: Product; quick: Quick
         <div>
           <div className="flex items-center gap-1.5 text-xs text-[#c3a47b] mb-1">
             <Icon name="verified" className="text-[14px]" />
-            <span className="font-medium truncate">{product.seller_name}</span>
+            <Link to={'shops/' + product.seller_id} className="font-medium truncate hover:underline focus-visible:outline-2 focus-visible:outline-[#dbc39c]" ariaLabel={`Xem cửa hàng ${product.seller_name}`}>{product.seller_name}</Link>
           </div>
           <Link to={'products/' + id}>
             <h3 className="font-serif text-2xl text-[#f4f5f1] group-hover:text-[#dbc39c] transition-colors line-clamp-1 font-normal leading-snug">
@@ -74,13 +75,16 @@ export function ProductCard({ product, quick }: { product: Product; quick: Quick
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <Link
-              to={'products/' + id}
-              className="inline-flex items-center justify-center gap-1.5 h-10 rounded-full bg-white/5 hover:bg-white/15 text-white/90 text-xs font-medium border border-white/10 transition-colors"
+            <button
+              type="button"
+              disabled={!canBuy || quick.busy !== null}
+              onClick={(e) => { const card = e.currentTarget.closest('[data-testid="product-card"]'); void quick.run(product, false).then((ok) => { if (ok) flyToCart(card?.querySelector('img'), product.main_image_ref); }); }}
+              className="inline-flex items-center justify-center gap-1.5 h-10 rounded-full bg-white/5 hover:bg-white/15 text-white/90 text-xs font-medium border border-white/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              title={!quick.allowed(product) ? 'Chỉ tài khoản Người mua mới mua được' : available > 0 ? undefined : 'Hết hàng khả dụng'}
             >
-              <Icon name="visibility" className="text-[16px]" />
-              Chi tiết
-            </Link>
+              <Icon name="add_shopping_cart" className="text-[16px]" />
+              {quick.busy === id + ':cart' ? 'Đang thêm…' : 'Thêm vào giỏ'}
+            </button>
             <button
               type="button"
               disabled={!canBuy || quick.busy !== null}
