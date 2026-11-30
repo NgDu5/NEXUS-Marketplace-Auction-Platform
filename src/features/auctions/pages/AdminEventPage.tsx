@@ -50,7 +50,7 @@ export function AdminEventPage() {
   };
 
   return <>
-    <OpsHeader title="Mở phiên đấu giá chung" lead="Mở một phiên chung ngoài lịch thứ Tư và thứ Sáu, với thời lượng và giờ bắt đầu do bạn chọn. Seller chọn phiên này khi tạo lô, Buyer đặt giá trong lúc phiên diễn ra." />
+    <OpsHeader title="Mở phiên đấu giá chung" lead="Mở phiên ngoài lịch thứ Tư và thứ Sáu. Người bán chọn phiên này khi đăng sản phẩm đấu giá. Người mua đặt giá trong thời gian phiên diễn ra." />
     <form className="rounded-xl bg-surface-container-low p-5 md:p-6 flex flex-col gap-6" onSubmit={submit} data-testid="event-form">
       <fieldset className="flex flex-col gap-3 min-w-0">
         <legend className="font-label-lg text-label-lg mb-2">Thời lượng phiên</legend>
@@ -77,7 +77,7 @@ export function AdminEventPage() {
       </fieldset>
       <div className="rounded-lg bg-surface-container p-4 font-body-md text-body-md" data-testid="event-preview" aria-live="polite">
         {valid ? <>Phiên sẽ diễn ra từ <strong>{time(new Date(startMs).toISOString())}</strong> đến <strong>{time(new Date(endMs).toISOString())}</strong> ({length(minutes)}).</> : 'Nhập thời lượng và giờ bắt đầu hợp lệ để xem giờ diễn ra.'}
-        <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">Phiên chỉ nhận thêm lô trong lúc còn mở, nên tạo xong hãy cho Seller công bố lô ngay.</p>
+        <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">Phiên chỉ nhận thêm sản phẩm trong lúc còn mở, nên tạo xong hãy báo người bán công bố sản phẩm ngay.</p>
       </div>
       <ErrorMessage error={action.error} />
       {created && !action.isPending && <Notice tone="ok" title="Đã mở phiên">

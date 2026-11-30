@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { auctionEventsQuery, auctionsQuery } from '../api';
 import { auctionKeys } from '../keys';
 import { AuctionGrid } from '../components/AuctionGrid';
-import { EventsBand } from '../components/EventsBand';
+import { AuctionSchedule } from '../components/AuctionSchedule';
 import { AuctionsHeader } from '../components/AuctionsHeader';
 import { FeaturedAuction } from '../components/FeaturedAuction';
 import { discovery, type DiscoveryTab } from '../model';
@@ -18,9 +18,9 @@ export function AuctionsPage() {
   const all = auctions.data ?? [];
   const { live, soon, ended, featured, grid } = discovery(all, tab);
   return <div className="max-w-[1240px] mx-auto px-gutter-mobile md:px-gutter py-space-lg flex flex-col gap-8">
-    <AuctionsHeader tab={tab} setTab={setTab} counts={{ all: all.length, live: live.length, soon: soon.length, ended: ended.length }} />
-    <EventsBand events={events.data ?? []} />
-    <QueryState pending={auctions.isPending} error={auctions.error} empty={!all.length} emptyText="Chưa có phiên đấu giá nào được lên lịch.">
+    <AuctionSchedule events={events.data ?? []} />
+    <QueryState pending={auctions.isPending} error={auctions.error} empty={!all.length} emptyText="Chưa có sản phẩm nào được đưa lên đấu giá.">
+      <AuctionsHeader tab={tab} setTab={setTab} counts={{ all: all.length, live: live.length, soon: soon.length, ended: ended.length }} />
       {featured && tab !== 'ended' && <FeaturedAuction featured={featured} />}
       <AuctionGrid tab={tab} grid={grid} />
     </QueryState>

@@ -1,3 +1,4 @@
+import { Participants } from './Participants';
 import { nextMinimum } from '../model';
 import type { Auction } from '../types';
 import { CountdownBlocks } from './CountdownBlocks';
@@ -16,6 +17,7 @@ export function FeaturedAuction({ featured }: { featured: Auction }) {
             <div><p className="font-label-sm text-label-sm uppercase text-on-surface-variant flex items-center gap-1 mb-2"><Icon name="timer" className="text-[16px]" />Thời gian còn lại</p><CountdownBlocks deadline={featured.ends_at} /></div>
             <div className="flex justify-between font-body-sm text-body-sm"><span className="text-on-surface-variant">Giá khởi điểm phiên:</span><span className="text-on-surface-variant tabular-nums">{vnd(featured.starting_price)}</span></div>
             <div className="rounded-lg bg-surface-container p-4 flex items-center justify-between"><div><p className="font-label-sm text-label-sm uppercase text-secondary">Giá hiện tại cao nhất</p><p className="font-headline-lg text-headline-lg text-primary tabular-nums">{vnd(featured.highest_amount ?? featured.starting_price)}</p></div>{featured.highest_amount ? <span className="nx-chip bg-primary text-on-primary">Dẫn đầu</span> : <span className="nx-chip bg-surface-container-highest text-on-surface-variant">Chưa có lượt</span>}</div>
+            <Participants a={featured} compact />
             <div className="flex justify-between font-body-sm text-body-sm"><span className="text-on-surface-variant">Bước giá tối thiểu (+{vnd(featured.bid_increment)}):</span><span className="text-on-surface tabular-nums">{vnd(nextMinimum(featured))}</span></div>
             <Link to={'auctions/' + featured.id} className="nx-btn h-12 uppercase tracking-wider"><Icon name="gavel" className="text-[18px]" />Tham gia đấu giá trực tiếp</Link>
             </div>

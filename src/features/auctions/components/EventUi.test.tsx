@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { AuctionDetail, AuctionEvent, EventQuota } from '../types';
 import { EventPicker } from './EventPicker';
-import { EventsBand } from './EventsBand';
+import { AuctionSchedule } from './AuctionSchedule';
 import { ExtensionHistory } from './ExtensionHistory';
 
 const ev = (id: string, kind: AuctionEvent['kind'], phase: AuctionEvent['phase'], extra: Partial<AuctionEvent> = {}): AuctionEvent => ({
@@ -57,16 +57,25 @@ describe('event picker and the 3-lot quota', () => {
   });
 });
 
-describe('events band', () => {
-  it('keeps an event whose base window ended visible while lots are still being extended', () => {
-    render(<EventsBand events={[ev('wed', 'WEDNESDAY', 'BASE_ENDED', { lot_count: 3, running_lots: 2 })]} />);
-    expect(screen.getByText('Hết giờ cơ sở')).toBeInTheDocument();
-    expect(screen.getByText(/2 đang diễn ra/)).toBeInTheDocument();
-    expect(screen.getByText(/còn sản phẩm đang được gia hạn/)).toBeInTheDocument();
+describe('auction schedule announcement', () => {
+  it('lists the days of the running and coming events, marks the running one, and shows no session card or lot count', () => {
+    render(<AuctionSchedule events={[
+      ev('old', 'WEDNESDAY', 'BASE_ENDED', { starts_at: '2026-10-20T17:00:00Z', base_ends_at: '2026-10-21T17:00:00Z' }),
+      ev('b', 'FRIDAY', 'UPCOMING', { starts_at: '2026-10-29T17:00:00Z', base_ends_at: '2026-10-30T17:00:00Z' }),
+      ev('a', 'WEDNESDAY', 'RUNNING', { starts_at: '2026-10-27T17:00:00Z', base_ends_at: '2026-10-28T17:00:00Z' }),
+    ]} />);
+    const days = screen.getAllByRole('listitem').map((li) => li.textContent);
+    expect(days).toHaveLength(2);
+    expect(days[0]).toMatch(/Thứ Tư.*28\/10.*đang diễn ra/);
+    expect(days[1]).toMatch(/Thứ Sáu.*30\/10/);
+    expect(screen.queryByText(/sản phẩm$/)).toBeNull();
+    expect(screen.queryByText(/21\/10/)).toBeNull();
   });
-  it('renders nothing without events', () => {
-    const { container } = render(<EventsBand events={[]} />);
-    expect(container).toBeEmptyDOMElement();
+  it('adds the hours for a short event opened by hand and says so when nothing is announced', () => {
+    const { rerender } = render(<AuctionSchedule events={[ev('c', 'CUSTOM' as never, 'UPCOMING', { starts_at: '2026-10-28T07:00:00Z', base_ends_at: '2026-10-28T07:30:00Z' })]} />);
+    expect(screen.getByRole('listitem').textContent).toMatch(/28\/10, 14:00 đến 14:30/);
+    rerender(<AuctionSchedule events={[]} />);
+    expect(screen.getByText('Sàn chưa công bố ngày đấu giá mới.')).toBeInTheDocument();
   });
 });
 

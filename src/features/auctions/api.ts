@@ -6,7 +6,7 @@ import { catalogKeys } from '../catalog/api';
 import { inventoryKeys } from '../inventory/api';
 import { orderKeys } from '../orders/api';
 import { auctionKeys } from './keys';
-import type { Auction, AuctionCandidate, AuctionDetail, AuctionEditBody, AuctionEvent, BidAccepted, EventQuota, SellerAuction } from './types';
+import type { Auction, AuctionCandidate, AuctionDetail, AuctionEditBody, AuctionEvent, AuctionMonthResult, BidAccepted, EventQuota, SellerAuction } from './types';
 
 export { auctionKeys };
 
@@ -26,6 +26,10 @@ export const auctionCandidatesQuery = (enabled = true) => queryOptions({ queryKe
 export const auctionEventsQuery = (refetchInterval?: number | (() => number)) => queryOptions({ queryKey: auctionKeys.events, queryFn: () => api<AuctionEvent[]>('/auction-events'), refetchInterval, staleTime: 0 });
 
 export const createAuctionEvent = (durationMinutes: number, startsInSeconds: number) => command<AuctionEvent>('/operations/auction-events/demo', { durationMinutes, startsInSeconds });
+
+export const openAuctionMonth = (year: number, month: number) => command<AuctionMonthResult>('/operations/auction-events/month', { year, month });
+
+export const moveAuctionEvent = (id: string, date: string, reason: string) => command<AuctionEvent>('/operations/auction-events/' + id + '/move', { date, reason });
 
 export const sellerQuotaQuery = (enabled = true) => queryOptions({ queryKey: auctionKeys.quota, queryFn: () => api<EventQuota[]>('/seller/auction-quota'), enabled, staleTime: 0 });
 
