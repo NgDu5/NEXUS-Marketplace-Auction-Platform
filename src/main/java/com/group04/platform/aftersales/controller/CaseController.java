@@ -29,6 +29,16 @@ class CaseController {
 
     @PostMapping("/orders/{id}/complaints") Detail complaint(@PathVariable UUID id, @RequestBody Complaint body) { return cases.openComplaint(id, body); }
 
+    @PostMapping(value = "/orders/{id}/complaint-evidence", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    java.util.Map<String, String> evidence(@PathVariable UUID id, @RequestParam("file") org.springframework.web.multipart.MultipartFile file) throws java.io.IOException { return java.util.Map.of("url", cases.uploadEvidence(id, file.getBytes())); }
+
+    @GetMapping("/cases/{id}") Detail mine(@PathVariable UUID id) { return cases.mine(id); }
+
+    @GetMapping("/cases") List<Summary> buyerCases() { return cases.buyerCases(); }
+
+    @PostMapping(value = "/seller/cases/{id}/evidence", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    java.util.Map<String, String> sellerEvidence(@PathVariable UUID id, @RequestParam("file") org.springframework.web.multipart.MultipartFile file) throws java.io.IOException { return java.util.Map.of("url", cases.uploadSellerEvidence(id, file.getBytes())); }
+
     @PostMapping("/orders/{id}/cancel-request") Detail cancelRequest(@PathVariable UUID id, @RequestBody CancelRequest body) { return cases.openCancelRequest(id, body); }
 
     @GetMapping("/orders/{id}/cases") List<Summary> ofOrder(@PathVariable UUID id) { return cases.ofOrder(id); }
@@ -45,7 +55,8 @@ class CaseController {
 
     @GetMapping("/operations/cases")
     List<Summary> queue(@RequestParam(defaultValue = "active") String state, @RequestParam(required = false) String type, @RequestParam(defaultValue = "any") String owner,
-                        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "30") int size) { return cases.queue(state, type, owner, page, size); }
+                        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "30") int size,
+                        @RequestParam(required = false) UUID caseId) { return cases.queue(state, type, owner, page, size, caseId); }
 
     @GetMapping("/operations/cases/{id}") Detail detail(@PathVariable UUID id) { return cases.detail(id); }
 
