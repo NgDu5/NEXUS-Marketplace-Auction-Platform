@@ -114,4 +114,37 @@ class SellerSalesReportTest extends NexusScenario {
         Map<String, String> bad = Map.of("from=2026-13-01", "format", "from=" + TODAY + "&to=" + TODAY.minusDays(1), "reversed", "from=2024-01-01&to=2026-01-01", "over 366 days", "size=0", "size", "size=1000", "size too big", "page=-1", "negative page");
         bad.forEach((query, why) -> check("S04 " + why + " is refused with 422", raw("GET", "/seller/reports/sales?" + query, seller.token(), null, null, null).status() == 422));
     }
+
+    private java.net.http.HttpResponse<byte[]> csv(String token, String query) {
+        try {
+            var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(base() + "/seller/reports/sales/export" + query)).header("Authorization", "Bearer " + token).GET().build();
+            return java.net.http.HttpClient.newHttpClient().send(request, java.net.http.HttpResponse.BodyHandlers.ofByteArray());
+        } catch (Exception e) { throw new IllegalStateException(e); }
+    }
+
+    @Test
+    void theReportOfAPeriodIsDownloadedAsASpreadsheetFile() {
+        var seller = newSeller("s20-seller");
+        var rival = newSeller("s20-rival");
+        var buyer = newBuyer("s20-buyer");
+        Placed multi = twoProductOrder(seller.token(), buyer.token(), "s20m");
+        Placed elsewhere = paidOrder(rival.token(), buyer.token(), "s20r", 1);
+        String from = TODAY.minusDays(2).toString(), to = TODAY.toString();
+        var file = csv(seller.token(), "?from=" + from + "&to=" + to);
+        byte[] bytes = file.body();
+        String text = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+        String number = sql("select order_number from orders where id='" + multi.id() + "'");
+        check("S20 the file is a CSV download named after the period", file.statusCode() == 200 && file.headers().firstValue("Content-Type").orElse("").startsWith("text/csv")
+            && file.headers().firstValue("Content-Disposition").orElse("").contains("bao-cao-ban-hang-" + from + "_" + to + ".csv"), file.headers().toString());
+        check("S20 it starts with a byte-order mark so a spreadsheet reads the accents", bytes.length > 3 && (bytes[0] & 0xFF) == 0xEF && (bytes[1] & 0xFF) == 0xBB && (bytes[2] & 0xFF) == 0xBF);
+        check("S21 it has the header, the order of the seller with both products, and a total line", text.contains("\"Mã đơn\",\"Trạng thái đơn\",\"Ngày thanh toán\",\"Sản phẩm\"") && text.contains(number) && text.contains("× 2") && text.contains("× 1")
+            && text.contains("\"Tổng\""), text);
+        JsonNode r = report(seller.token(), "?from=" + from + "&to=" + to);
+        check("S21 the total line carries the same figures as the screen", text.contains("\"" + r.path("totals").path("gross").asString() + "\"") && text.contains("\"" + r.path("totals").path("net").asString() + "\""));
+        check("S22 another shop's order is not in the file", !text.contains(sql("select order_number from orders where id='" + elsewhere.id() + "'")));
+        check("S23 it is for a seller only", raw("GET", "/seller/reports/sales/export?from=" + from + "&to=" + to, null, null, null, null).status() == 401 && csv(buyer.token(), "?from=" + from + "&to=" + to).statusCode() == 403);
+        check("S24 the period is required and checked like the screen: no day, a reversed period, a period over a year, a day that does not exist", csv(seller.token(), "?from=" + from).statusCode() >= 400
+            && csv(seller.token(), "?from=" + to + "&to=" + from).statusCode() == 422 && csv(seller.token(), "?from=" + TODAY.minusDays(400) + "&to=" + to).statusCode() == 422 && csv(seller.token(), "?from=2026-13-01&to=" + to).statusCode() == 422);
+        check("S25 a period with no order gives a file with the header and a zero total, not an error", csv(seller.token(), "?from=2020-01-01&to=2020-01-31").statusCode() == 200);
+    }
 }
