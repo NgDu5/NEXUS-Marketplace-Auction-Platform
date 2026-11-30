@@ -7,7 +7,9 @@ import { time } from '../../shared/lib/format';
 import { go } from '../../shared/lib/navigation';
 import { useAction } from '../../shared/hooks/useAction';
 import { ActionButton } from '../../shared/ui/Actions';
+import { Checkbox } from '../../shared/ui/Checkbox';
 import { ErrorMessage, QueryState } from '../../shared/ui/Feedback';
+import { Pager } from '../../shared/ui/Pager';
 
 export function NotificationsPage() {
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -19,7 +21,7 @@ export function NotificationsPage() {
     <AccountHeader crumb="Thông báo" title="Hộp thông báo" lead="Thông báo trong ứng dụng về đơn hàng, đấu giá, khiếu nại và hồ sơ của bạn." />
     <PortalNav current="notifications" />
     <div className="flex flex-wrap items-center gap-3 mb-4">
-      <label className="flex items-center gap-2 font-body-sm text-body-sm"><input type="checkbox" checked={unreadOnly} onChange={(e) => { setUnreadOnly(e.target.checked); setPage(0); }} />Chỉ chưa đọc</label>
+      <label className="flex cursor-pointer items-center gap-2.5 font-body-sm text-body-sm"><Checkbox checked={unreadOnly} onChange={(e) => { setUnreadOnly(e.target.checked); setPage(0); }} />Chỉ chưa đọc</label>
       <ActionButton className="nx-btn-secondary" refresh={[notificationKeys.all]} work={markAllRead} successText={null}>Đánh dấu đã đọc tất cả</ActionButton>
     </div>
     <ErrorMessage error={open.error} />
@@ -32,7 +34,7 @@ export function NotificationsPage() {
           {!n.read_at && <button type="button" className="nx-btn-ghost" onClick={() => open.mutate(() => markRead(n.id))}>Đánh dấu đã đọc</button>}
         </div>
       </li>; })}</ul>
-      <div className="flex justify-between mt-4"><button type="button" className="nx-btn-secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Trang trước</button><button type="button" className="nx-btn-secondary" disabled={rows.length < INBOX_PAGE} onClick={() => setPage(page + 1)}>Trang sau</button></div>
+      <Pager className="mt-4" page={page} hasNext={rows.length >= INBOX_PAGE} onPage={setPage} />
     </QueryState>
   </>;
 }
