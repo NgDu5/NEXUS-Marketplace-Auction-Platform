@@ -42,10 +42,10 @@ class EstimateAndSearchTest extends NexusScenario {
         check("E01 a start price under 10 % of the estimate is refused (ESTIMATE_RANGE)", tooLow.code().equals("ESTIMATE_RANGE"), tooLow.status() + " " + tooLow.code());
         Resp tooHigh = raw("POST", "/seller/auctions", seller.token(), of("productId", productId, "eventId", ev, "startingPrice", "1200000", "increment", "200000"), key(), null);
         check("E01 a start price above the estimate is refused (the laundering pattern: cheap item, huge start)", tooHigh.code().equals("ESTIMATE_RANGE"));
-        Resp bin = raw("POST", "/seller/auctions", seller.token(), of("productId", productId, "eventId", ev, "startingPrice", "500000", "increment", "50000", "buyNowPrice", "1600000"), key(), null);
-        check("E01 a buy-it-now above 150 % of the estimate is refused", bin.code().equals("ESTIMATE_RANGE") || bin.code().equals("LOT_CAP_EXCEEDED"), bin.code());
-        Resp fine = raw("POST", "/seller/auctions", seller.token(), of("productId", productId, "eventId", ev, "startingPrice", "500000", "increment", "50000", "buyNowPrice", "1200000"), key(), null);
-        check("E01 a start of 50 % and a buy-it-now of 120 % of the estimate is accepted", fine.status() == 200, fine.status() + " " + fine.code() + " " + fine.body().path("detail").asString());
+        Resp bin = raw("POST", "/seller/auctions", seller.token(), of("productId", productId, "eventId", ev, "startingPrice", "500000", "increment", "50000", "reservePrice", "1600000"), key(), null);
+        check("E01 a reserve above 150 % of the estimate is refused", bin.code().equals("ESTIMATE_RANGE") || bin.code().equals("LOT_CAP_EXCEEDED"), bin.code());
+        Resp fine = raw("POST", "/seller/auctions", seller.token(), of("productId", productId, "eventId", ev, "startingPrice", "500000", "increment", "50000", "buyNowPrice", "1600000"), key(), null);
+        check("E01 a buy-it-now has no ceiling against the estimate: 160 % is accepted", fine.status() == 200, fine.status() + " " + fine.code() + " " + fine.body().path("detail").asString());
         JsonNode edited = patch("/seller/products/" + productId, seller.token(), new LinkedHashMap<String, Object>(of("categoryId", category(), "title", "Tranh e1d", "description", "Tranh son dau e1d", "image", "/assets/product.svg", "status", "ACTIVE",
             "version", versionOf(seller.token(), productId), "estimatedValue", "2000000", "estimateBasis", "Tham dinh moi cua nguoi ban 2026")));
         check("E01 changing the estimate of an approved product sends it back to the reviewer", edited.path("moderation_status").asString().equals("PENDING") && edited.path("estimated_value").asString().equals("2000000"));
@@ -69,5 +69,16 @@ class EstimateAndSearchTest extends NexusScenario {
         for (JsonNode n : all) if (n.path("id").asString().equals(soldOut.id())) allHasSoldOut = true;
         for (JsonNode n : inStock) { if (n.path("id").asString().equals(soldOut.id())) stockHasSoldOut = true; if (n.path("id").asString().equals(p.id())) stockHasItem = true; }
         check("E02 the in-stock facet hides a sold-out product and keeps the available one", allHasSoldOut && !stockHasSoldOut && stockHasItem);
+    }
+
+    @Test
+    void theSearchIgnoresVietnameseDiacriticsAndCase() {
+        var seller = newSeller("e2-accent");
+        var p = product(seller.token(), category(), "Đồng hồ cổ e2accent", 2);
+        for (String q : new String[] {"dong ho co e2accent", "ĐỒNG HỒ CỔ E2ACCENT", "đồng hồ", "Dong Ho"}) {
+            boolean found = false;
+            for (JsonNode n : get("/products?q=" + java.net.URLEncoder.encode(q, java.nio.charset.StandardCharsets.UTF_8), null)) if (n.path("id").asString().equals(p.id())) found = true;
+            check("E02 the search finds \"Đồng hồ cổ\" with the query \"" + q + "\"", found);
+        }
     }
 }
