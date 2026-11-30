@@ -28,7 +28,7 @@ export const pickupQuery = () => queryOptions({ queryKey: inventoryKeys.pickup, 
 export const adjustStock = (productId: string, delta: number, reason: string) => retryCommand('/seller/products/' + productId + '/adjustments', { delta, reason });
 
 export const savePickup = (body: Pick<PickupBody, 'label' | 'contactName' | 'contactPhone' | 'provinceCode' | 'wardCode' | 'streetLine'> & { active?: boolean }, id?: string) =>
-  command<PickupAddress>(id ? '/me/pickup-addresses/' + id : '/me/pickup-addresses', body, id ? 'PATCH' : 'POST');
+  api<PickupAddress>(id ? '/me/pickup-addresses/' + id : '/me/pickup-addresses', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(60000) });
 
 export const makeDefaultPickup = (id: string) => command('/me/pickup-addresses/' + id + '/default', undefined, 'PUT');
 
