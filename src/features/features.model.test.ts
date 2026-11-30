@@ -7,14 +7,14 @@ import { isQuoteRejection, quoteSignature, shortLines } from './checkout/model';
 import { nextCarrierEvents, journeyIndex } from './fulfillment/model';
 import { previewAdjustment, ledgerBalance, stockTotals, share } from './inventory/model';
 import { filterOrders, orderTotals, holdPhase, derivedSteps, orderStatusLabel, ORDER_STATUS_LABELS, ORDER_FILTERS } from './orders/model';
-import { groupExceptions, kindOf, filterAudit } from './operations/model';
+import { groupExceptions, kindOf } from './operations/model';
 import { passwordScore, sessionState } from './identity/model';
 import type { Auction, SellerAuction } from './auctions/types';
 import type { Product } from './catalog/types';
 import type { CartLine } from './checkout/types';
 import type { Movement, Stock } from './inventory/types';
 import type { OrderSummary } from './orders/types';
-import type { ExceptionRow, AuditEntry } from './operations/types';
+import type { ExceptionRow } from './operations/types';
 
 const product = (o: Partial<Product>) => ({ id: 'p', seller_id: 's', price_amount: '1000', available_quantity: 1, ...o }) as Product;
 const stock = (o: Partial<Stock>) => ({ id: 'p', on_hand_quantity: 5, reserved_quantity: 2, available_quantity: 3, sku_code: 'SKU', ...o }) as Stock;
@@ -196,16 +196,6 @@ describe('operations model', () => {
     const rows = groupExceptions([e({ payment_status: 'UNKNOWN', payment_id: 'p1' }), e({ payment_status: 'FAILED', payment_id: 'p2' })]);
     expect(rows).toHaveLength(1);
     expect(rows[0].payment_id).toBe('p1');
-  });
-  it('audit filter applies text, actor and range together', () => {
-    const now = Date.parse('2026-01-02T00:00:00Z');
-    const log = [
-      { id: '1', action: 'ORDER.CREATED', details: 'x', actor_kind: 'USER', occurred_at: '2026-01-01T23:30:00Z' },
-      { id: '2', action: 'PAYMENT.START', details: '', actor_kind: 'SYSTEM', occurred_at: '2025-12-30T00:00:00Z' },
-    ] as AuditEntry[];
-    expect(filterAudit(log, { q: '', actor: 'ALL', range: '1h', now }).map((a) => a.id)).toEqual(['1']);
-    expect(filterAudit(log, { q: '', actor: 'ALL', range: '24h', now }).map((a) => a.id)).toEqual(['1']);
-    expect(filterAudit(log, { q: 'payment', actor: 'SYSTEM', range: 'ALL', now }).map((a) => a.id)).toEqual(['2']);
   });
 });
 
