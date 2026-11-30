@@ -1,7 +1,18 @@
 import type { ReactNode } from 'react';
-import { Icon } from './Icon';
 
+/** Page title for staff and admin screens: the heading, one line of context and, when a page has them, a few figures on the right. */
 export function OpsHeader({ title, lead, stats, cols = 3 }: { title: string; lead?: string; stats?: ReactNode; cols?: 3 | 4 }) {
-  return <section className="rounded-xl bg-surface-container-low p-6 md:p-8 mb-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center"><div className="lg:col-span-7"><div className="flex flex-wrap gap-2 font-label-sm text-label-sm"><span className="nx-chip bg-primary/15 text-primary"><span className="w-1.5 h-1.5 rounded-full bg-primary" />Vận hành sáu flow</span><span className="nx-chip bg-tertiary/10 text-tertiary"><Icon name="shield" className="text-[12px]" />Không lộ audit thô / bí mật</span></div><h1 className="font-headline-lg text-headline-lg md:font-headline-xl md:text-headline-xl mt-2">{title}</h1>{lead && <p className="font-body-md text-body-md text-on-surface-variant mt-1">{lead}</p>}</div>{stats && <div className={`lg:col-span-5 grid gap-3 ${cols === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>{stats}</div>}</section>;
+  return <section className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div className="min-w-0">
+      <h1 className="font-headline-lg text-headline-lg md:font-headline-xl md:text-headline-xl text-balance">{title}</h1>
+      {lead && <p className="font-body-md text-body-md text-on-surface-variant mt-1 max-w-2xl">{lead}</p>}
+    </div>
+    {stats && <dl className={`grid shrink-0 gap-x-8 gap-y-3 ${cols === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>{stats}</dl>}
+  </section>;
 }
-export const Stat = ({ label, value, sub, tone = 'text-primary' }: { label: string; value: number; sub: string; tone?: string }) => <div className="rounded-lg bg-surface-container p-4 text-center"><p className="font-label-sm text-label-sm uppercase text-outline">{label}</p><p className={`font-headline-lg text-headline-lg ${tone}`}>{String(value).padStart(2, '0')}</p><p className="font-label-sm text-label-sm text-on-surface-variant">{sub}</p></div>;
+
+export const Stat = ({ label, value, sub, tone = 'text-primary' }: { label: string; value: number; sub: string; tone?: string }) => <div>
+  <dt className="font-label-sm text-label-sm text-outline">{label}</dt>
+  <dd className={`font-headline-md text-headline-md tabular-nums ${tone}`}>{value}</dd>
+  <dd className="font-label-sm text-label-sm text-on-surface-variant">{sub}</dd>
+</div>;

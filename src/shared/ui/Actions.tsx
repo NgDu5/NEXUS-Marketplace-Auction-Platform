@@ -14,7 +14,7 @@ export function ActionForm({ children, label = 'Lưu', icon, onSubmit, onChange,
   </form>;
 }
 
-export function ActionButton({ children, work, refresh, className = 'nx-btn', icon, confirm, successText = 'Đã xử lý.' }: { children: ReactNode; work: () => Promise<unknown>; refresh: readonly QueryKey[]; className?: string; icon?: string; confirm?: string; successText?: string | null }) {
+export function ActionButton({ children, work, refresh, className = 'nx-btn', icon, confirm, successText = 'Đã xử lý.', disabled = false }: { children: ReactNode; work: () => Promise<unknown>; refresh: readonly QueryKey[]; className?: string; icon?: string; confirm?: string; successText?: string | null; disabled?: boolean }) {
   const action = useAction(refresh);
   const [asking, setAsking] = useState(false);
   const run = () => { setAsking(false); action.mutate(work); };
@@ -23,7 +23,7 @@ export function ActionButton({ children, work, refresh, className = 'nx-btn', ic
       <span className="font-body-sm text-body-sm text-on-surface">{confirm}</span>
       <button type="button" className="nx-btn h-9 px-3" onClick={run}>Xác nhận</button>
       <button type="button" className="nx-btn-ghost" onClick={() => setAsking(false)}>Không</button>
-    </div> : <button type="button" className={className} disabled={action.isPending} onClick={() => (confirm ? setAsking(true) : run())}>{icon && <Icon name={icon} className="text-[18px]" />}{action.isPending ? 'Đang xử lý…' : children}</button>}
+    </div> : <button type="button" className={className} disabled={disabled || action.isPending} onClick={() => (confirm ? setAsking(true) : run())}>{icon && <Icon name={icon} className="text-[18px]" />}{action.isPending ? 'Đang xử lý…' : children}</button>}
     <ErrorMessage error={action.error} />
     {action.isSuccess && successText && <small className="text-tertiary font-label-sm text-label-sm" role="status">{successText}</small>}
   </div>;
