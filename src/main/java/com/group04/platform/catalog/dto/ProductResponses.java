@@ -10,5 +10,5 @@ public final class ProductResponses {
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record ModerationRow(UUID id, UUID sellerId, String sellerName, String categoryName, String skuCode, String title, String description, String condition, String priceAmount,
-                                String mainImageRef, String moderationStatus, String moderationReason, Instant submittedAt, Instant moderatedAt, String saleMode, String estimatedValue, String estimateBasis, java.util.Map<String, String> attributes) {}
+                                String mainImageRef, String moderationStatus, String moderationReason, Instant submittedAt, Instant moderatedAt, String saleMode, String estimatedValue, String estimateBasis, java.util.Map<String, String> attributes, java.util.List<String> documents, String categoryCode, java.util.List<String> gallery) {}
 }
