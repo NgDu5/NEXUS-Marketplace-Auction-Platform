@@ -12,7 +12,8 @@ export const holdLabel: Record<HoldPhase, string> = { HELD: 'Đang giữ chờ t
 export const latestPayment = (o: Pick<OrderDetail, 'payments'>): PaymentAttempt | undefined => o.payments[o.payments.length - 1];
 export const unresolvedPayments = (o: Pick<OrderDetail, 'payments'>) => o.payments.filter((p) => UNRESOLVED.includes(p.status));
 
-export const goodsAmount = (o: Pick<OrderDetail | OrderSummary, 'total_amount' | 'shipping_fee'>) => big(o.total_amount) - big(o.shipping_fee);
+/** The goods at their full price; with a platform coupon the order total is lower, but the goods the seller sold are not. */
+export const goodsAmount = (o: Pick<OrderDetail | OrderSummary, 'total_amount' | 'shipping_fee'> & { goods_amount?: string }) => (o.goods_amount ? big(o.goods_amount) : big(o.total_amount) - big(o.shipping_fee));
 
 export const viewFor = (w: Workspace | null): OrderListView => (w === 'seller' ? 'sell' : w === 'operations' || w === 'admin' ? 'operations' : 'buy');
 
