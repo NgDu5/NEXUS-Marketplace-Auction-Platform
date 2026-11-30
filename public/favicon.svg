@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="nx-ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#DFC092"/>
+      <stop offset="50%" stop-color="#D4B483"/>
+      <stop offset="100%" stop-color="#9E7D52"/>
+    </linearGradient>
+    <radialGradient id="nx-bg" cx="50%" cy="38%" r="65%">
+      <stop offset="0%" stop-color="#232B23"/>
+      <stop offset="65%" stop-color="#141A17"/>
+      <stop offset="100%" stop-color="#0B0F0D"/>
+    </radialGradient>
+    <linearGradient id="nx-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EFE0C3"/>
+      <stop offset="55%" stop-color="#D4B483"/>
+      <stop offset="100%" stop-color="#B39260"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#nx-bg)" stroke="url(#nx-ring)" stroke-width="2.5"/>
+  <g transform="translate(15.5 14) scale(1.5)" fill="url(#nx-gold)">
+    <path d="M11 1.3c-2.1 0-3.95 1.2-4.75 2.95C3.95 4.55 2.3 6.25 2.3 8.35c0 2.3 1.9 4.2 4.3 4.2h8.8c2.4 0 4.3-1.9 4.3-4.2 0-2.1-1.65-3.8-4-4.1C14.95 2.5 13.1 1.3 11 1.3Z"/>
+    <path d="M9.6 12.55h2.8v4.2c1.35.3 2.45 1.15 3.15 2.4-1.35.4-2.4.15-3.15-.4v4.15H9.6v-4.15c-.75.55-1.8.8-3.15.4.7-1.25 1.8-2.1 3.15-2.4v-4.2Z"/>
+  </g>
+</svg>

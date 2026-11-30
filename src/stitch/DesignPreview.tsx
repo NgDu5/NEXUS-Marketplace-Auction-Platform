@@ -49,7 +49,7 @@ export function DesignPreviewPage({ id }: { id: string }) {
   const map = SCREEN_MAP[id];
   const [wide, setWide] = useState(() => window.innerWidth >= 640);
   useEffect(() => { const on = () => setWide(window.innerWidth >= 640); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
-  useEffect(() => { document.title = `Xem trước · ${entry?.label ?? id} — NEXUS`; }, [entry, id]);
+  useEffect(() => { document.title = `Xem trước · ${entry?.label ?? id} — NEXUS Living Vault`; }, [entry, id]);
   if (!entry) return <div className="dark min-h-screen bg-surface text-on-surface p-10 break-words"><p className="break-all">Không có mục thiết kế "{id}".</p><Link to="design-preview" className="text-primary">Về danh mục thiết kế</Link></div>;
   const index = MANIFEST.indexOf(entry);
   const prev = MANIFEST[index - 1], next = MANIFEST[index + 1];
@@ -82,11 +82,11 @@ export function DesignGalleryPage() {
     return !q || (m.label + ' ' + m.id).toLowerCase().includes(q.toLowerCase());
   }), [filter, q]);
   const counts = { html: MANIFEST.filter((m) => m.kind === 'html').length, image: MANIFEST.filter((m) => m.kind === 'image').length };
-  useEffect(() => { document.title = 'Danh mục thiết kế Stitch — NEXUS'; }, []);
+  useEffect(() => { document.title = 'Danh mục thiết kế Stitch — NEXUS Living Vault'; }, []);
   return <div className="dark bg-surface-container-lowest min-h-screen text-on-surface font-body-md text-body-md">
     <div className="max-w-[1240px] mx-auto px-gutter-mobile md:px-gutter py-10">
       <Link to="" className="inline-flex items-center gap-1 text-on-surface-variant hover:text-primary font-label-md text-label-md"><Icon name="arrow_back" className="text-[18px]" />Về sàn NEXUS</Link>
-      <p className="nx-eyebrow mt-6">Bộ xuất Stitch · Midnight Auction</p>
+      <p className="nx-eyebrow mt-6">Bộ xuất Stitch · Living Vault</p>
       <h1 className="font-headline-xl text-headline-xl mt-2">Danh mục thiết kế ({MANIFEST.length} mục)</h1>
       <p className="mt-2 text-on-surface-variant max-w-3xl">{counts.html} màn HTML được chuyển thành component React (Tailwind build, không CDN/iframe) và {counts.image} ảnh tài sản. Mục “Chỉ xem trước” là giao diện giữ nguyên, chưa có nghiệp vụ/API; nút trong bản xem trước không thực hiện thao tác.</p>
       <div className="mt-6 flex flex-wrap items-center gap-3">
