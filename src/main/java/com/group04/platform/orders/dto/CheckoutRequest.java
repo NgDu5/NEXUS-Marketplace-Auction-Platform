@@ -13,10 +13,11 @@ import java.util.List;
 public record CheckoutRequest(
     @NotNull(message = "Đơn phải có 1–50 dòng hàng.") @Size(min = 1, max = 50, message = "Đơn phải có 1–50 dòng hàng.") List<@NotNull(message = "Dòng hàng không hợp lệ.") @Valid Line> items,
     @Required @Pattern(regexp = Messages.UUID_TEXT, message = "Hãy chọn địa chỉ nhận hàng.") String addressId,
-    String quoteReference) {
+    String quoteReference,
+    @Size(max = 3, message = "Mỗi đơn dùng tối đa một mã của sàn, một mã của cửa hàng và một mã miễn phí vận chuyển.") List<String> couponCodes) {
 
     public CheckoutRequest {
-        addressId = strip(addressId); quoteReference = strip(quoteReference);
+        addressId = strip(addressId); quoteReference = strip(quoteReference); couponCodes = couponCodes == null ? List.of() : couponCodes;
     }
 
     public record Line(

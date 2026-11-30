@@ -13,17 +13,18 @@ public final class OrderResponses {
     private OrderResponses() {}
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-    public record CartLine(UUID id, UUID productId, Integer quantity, String title, String priceAmount, String mainImageRef, UUID sellerId, String status, Integer availableQuantity) {}
+    public record CartLine(UUID id, UUID productId, Integer quantity, String title, String priceAmount, String mainImageRef, UUID sellerId, String status, Integer availableQuantity, String sellerName) {}
 
     public record Removed(UUID id) {}
 
-    public record Quote(String quoteReference, Instant expiresAt, String totalAmount, String shippingFee, PickupAddress pickup, String mode) {}
+    public record Quote(String quoteReference, Instant expiresAt, String totalAmount, String shippingFee, PickupAddress pickup, String mode, String goodsAmount, String discountAmount, String shippingDiscount,
+                        java.util.List<com.group04.platform.orders.dto.CouponDtos.AppliedView> coupons, String sellerDiscount) {}
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record OrderSummary(UUID id, String orderNumber, UUID buyerId, UUID sellerId, String sellerNameSnapshot, String source, UUID auctionId, String status,
                                String paymentReviewStatus, String totalAmount, String shippingFee, Instant createdAt, Instant paymentDueAt, Instant paidAt, Instant completedAt,
                                String recipientName, String firstTitle, String firstImage, String firstSku, String itemCount, String deliveryStatus, String shipmentRequestStatus,
-                               String trackingCode, String paymentStatus) {}
+                               String trackingCode, String paymentStatus, String goodsAmount, String discountAmount, String shippingDiscount, String sellerDiscount) {}
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record OrderRow(UUID id, String orderNumber, UUID buyerId, UUID sellerId, String source, UUID auctionId, String checkoutKey, String requestHash, String status,
@@ -31,11 +32,12 @@ public final class OrderResponses {
                            Instant paymentDueAt, String recipientName, String recipientPhone, String deliveryAddress, String deliveryCountry, UUID pickupAddressId,
                            String pickupContactNameSnapshot, String pickupContactPhoneSnapshot, String pickupAddressSnapshot, Instant paidAt, Instant completedAt, Instant cancelledAt,
                            String cancelReason, Integer version, Instant createdAt, String sellerNameSnapshot,
-                           Instant deliveredAt, Instant receiptDueAt, Instant handoffDueAt, Instant refundedAt) {
+                           Instant deliveredAt, Instant receiptDueAt, Instant handoffDueAt, Instant refundedAt, String goodsAmount, String discountAmount, String shippingDiscount,
+                           String sellerDiscount, String sellerShippingDiscount) {
         public OrderRow withoutRecipient() {
             return new OrderRow(id, orderNumber, buyerId, sellerId, source, auctionId, checkoutKey, requestHash, status, paymentReviewStatus, paymentReviewReason, paymentReviewOpenedAt, totalAmount, shippingFee,
                 shippingQuoteReference, paymentDueAt, "•••", "•••", "•••", deliveryCountry, pickupAddressId, pickupContactNameSnapshot, pickupContactPhoneSnapshot, pickupAddressSnapshot, paidAt, completedAt, cancelledAt,
-                cancelReason, version, createdAt, sellerNameSnapshot, deliveredAt, receiptDueAt, handoffDueAt, refundedAt);
+                cancelReason, version, createdAt, sellerNameSnapshot, deliveredAt, receiptDueAt, handoffDueAt, refundedAt, goodsAmount, discountAmount, shippingDiscount, sellerDiscount, sellerShippingDiscount);
         }
     }
 
@@ -54,7 +56,8 @@ public final class OrderResponses {
     public record OrderDetail(@JsonUnwrapped OrderRow order, List<OrderItem> items, List<PaymentAttempt> payments, ShipmentView shipment, Invoice invoice) {}
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-    public record InvoiceOrder(String orderNumber, String totalAmount, String shippingFee, String recipientName, String recipientPhone, String deliveryAddress, String pickupAddressSnapshot) {}
+    public record InvoiceOrder(String orderNumber, String totalAmount, String shippingFee, String recipientName, String recipientPhone, String deliveryAddress,
+                               String pickupAddressSnapshot, String discountAmount, String sellerDiscount, String shippingDiscount, String sellerShippingDiscount) {}
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record InvoiceLine(String skuSnapshot, String productTitleSnapshot, Integer quantity, String unitPriceSnapshot) {}

@@ -29,9 +29,21 @@ public class DeliveryAddressRepository {
 
     public List<Ward> wards(String province) { return jdbc.query("select code,name from admin_wards where province_code=? and listed order by name", (rs, n) -> new Ward(rs.getString("code"), rs.getString("name")), province); }
 
+    /** Province and ward names for a pair of codes, or null when they do not belong together. */
+    public String[] geoNames(String provinceCode, String wardCode) {
+        var rows = jdbc.query("select p.name, w.name from admin_wards w join admin_provinces p on p.code=w.province_code where w.code=? and w.province_code=?",
+            (rs, n) -> new String[] {rs.getString(1), rs.getString(2)}, wardCode, provinceCode);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
     public boolean supportedProvince(String code) { return jdbc.queryForObject("select count(*) from admin_provinces where code=? and supported", Integer.class, code) > 0; }
 
     public boolean wardInProvince(String ward, String province) { return jdbc.queryForObject("select count(*) from admin_wards where code=? and province_code=?", Integer.class, ward, province) > 0; }
+
+    public boolean currentWard(String ward, String province) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+            "select exists(select 1 from admin_wards where code=? and province_code=? and listed)", Boolean.class, ward, province));
+    }
 
     public List<Address> ofUser(UUID user) { return jdbc.query(SELECT + "where a.user_id=? order by a.is_active desc,a.is_default desc,a.created_at", ROW, user); }
 

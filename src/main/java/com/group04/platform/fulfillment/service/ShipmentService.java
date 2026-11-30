@@ -43,6 +43,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @org.springframework.modulith.NamedInterface("api")
 public class ShipmentService {
     private static final String CARRIER = "NEXUS_CARRIER_SIMULATOR";
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ShipmentService.class);
 
     private final ShipmentRepository shipments;
     private final OrderService orders;
@@ -166,15 +167,29 @@ public class ShipmentService {
         if (!order.sellerId().equals(actor.id()) && !orders.isOperations(actor.id())) throw Failure.missing();
         var old = shipments.findByOrder(orderId);
         if (old != null) {
-            if (!old.requestHash().equals(hash)) throw Failure.conflict("IDEMPOTENCY_CONFLICT", "Đơn đã có yêu cầu vận đơn khác; dùng kết quả hiện tại.");
-            return old;
+            if (old.requestHash().equals(hash)) return old;
+            boolean sameCarrier = old.carrierCode().equals(carrierCode) && old.providerMode().equals(providerMode);
+            // a refusal is final for that attempt only: the seller may try again. The carrier reference stays, so there is never a second carrier order.
+            if (sameCarrier && old.requestStatus().equals("FAILED")) {
+                requireShippable(orderId, order.status(), order.reviewOpen());
+                shipments.reopen(old.id(), hash);
+                audit.record("shipment-retry:" + hash, actor.id(), "SHIPMENT.REQUESTED", "Label attempt repeated after a refusal", AuditRef.order(orderId, "FAILED", "INITIATED").shipment(old.id()).because("Tạo lại vận đơn sau khi bị từ chối"));
+                return shipments.find(old.id());
+            }
+            // an answer GHN never gave is asked again under the same reference (GHN deduplicates on it)
+            if (sameCarrier && carrierCode.equals("GHN") && old.requestStatus().equals("UNKNOWN")) return old;
+            throw Failure.conflict("IDEMPOTENCY_CONFLICT", "Đơn đã có yêu cầu vận đơn khác; dùng kết quả hiện tại.");
         }
-        if (!Set.of("PAID", "PREPARING").contains(order.status()) || order.reviewOpen()) throw Failure.conflict("INVALID_STATE", "Vận đơn cần đơn đã trả tiền, không bị giữ đối soát.");
-        payoutControl.requirePackingEvidence(orderId);
+        requireShippable(orderId, order.status(), order.reviewOpen());
         UUID id = UUID.randomUUID();
         var created = shipments.insertInitiated(id, orderId, "NX-S-" + id, hash, carrierCode, providerMode);
         audit.record("shipment-request:" + id, actor.id(), "SHIPMENT.REQUESTED", "SIMULATED label intent committed before adapter call", AuditRef.order(orderId, null, "INITIATED").shipment(id).because("Yêu cầu vận đơn mô phỏng"));
         return created;
+    }
+
+    private void requireShippable(UUID orderId, String status, boolean reviewOpen) {
+        if (!Set.of("PAID", "PREPARING").contains(status) || reviewOpen) throw Failure.conflict("INVALID_STATE", "Vận đơn cần đơn đã trả tiền, không bị giữ đối soát.");
+        payoutControl.requirePackingEvidence(orderId);
     }
 
     private ShipmentView applyLabel(UUID shipmentId, String signature, LabelResult result) {
@@ -186,8 +201,8 @@ public class ShipmentService {
             if (!current.requestReference().equals(result.reference())) throw Failure.invalid("Vận đơn không khớp reference.");
             if (current.requestStatus().equals("SUCCEEDED") || current.requestStatus().equals(result.outcome())) return current;
             String outcome = result.outcome();
-            shipments.updateLabel(shipmentId, outcome, outcome.equals("SUCCEEDED") ? result.tracking() : null);
-            audit.record("label:" + shipmentId + ":" + outcome, access.actor().id(), "SHIPMENT.VERIFIED_LABEL", "SIMULATED " + outcome,
+            shipments.updateLabel(shipmentId, outcome, outcome.equals("SUCCEEDED") ? result.tracking() : null, null);
+            audit.record(labelEvent(current, outcome), access.actor().id(), "SHIPMENT.VERIFIED_LABEL", "SIMULATED " + outcome,
                 AuditRef.order(orderId, current.requestStatus(), outcome).shipment(shipmentId).because(outcome.equals("SUCCEEDED") ? "Đã có mã vận đơn mô phỏng" : outcome.equals("UNKNOWN") ? "Kết quả tạo vận đơn chưa rõ; cần đối soát cùng reference" : "Tạo vận đơn thất bại xác định"));
             return shipments.find(shipmentId);
         });
@@ -210,29 +225,44 @@ public class ShipmentService {
             var pickup = order.pickupStreet() == null || order.pickupWard() == null || order.pickupProvince() == null ? null
                 : new GhnApi.Pickup(order.pickupName(), order.pickupPhone(), order.pickupStreet(), order.pickupWard(), order.pickupProvince());
             var created = ghn.create(parcel, pickup);
-            var done = finishGhn(intent.id(), "SUCCEEDED", created.orderCode());
+            var done = finishGhn(intent.id(), "SUCCEEDED", created.orderCode(), null);
             if (demoAuto && ghnProviderMode.equals("SANDBOX")) {
                 try { demoAdvance(done.id()); done = shipments.find(done.id()); } catch (RuntimeException later) { /* the job tries again on its next tick */ }
             }
             return done;
         } catch (GhnApi.Rejected rejected) {
-            return finishGhn(intent.id(), "FAILED", null);
+            String why = reasonText(rejected.getMessage());
+            LOG.warn("GHN refused shipment {} (HTTP {}): {}", intent.id(), rejected.httpStatus, why);
+            return finishGhn(intent.id(), "FAILED", null, why);
         } catch (Failure notConfigured) {
             throw notConfigured;
         } catch (RuntimeException unknown) {
-            return finishGhn(intent.id(), "UNKNOWN", null);
+            LOG.warn("GHN gave no answer for shipment {}: {}", intent.id(), unknown.getMessage());
+            return finishGhn(intent.id(), "UNKNOWN", null, null);
         }
     }
 
-    private ShipmentView finishGhn(UUID shipmentId, String outcome, String tracking) {
+    /** The carrier's own words, on one line and short enough to store and show. */
+    private static String reasonText(String message) {
+        String text = message == null ? "" : message.replaceAll("[\\p{Cntrl}\\s]+", " ").strip();
+        if (text.isEmpty()) return "GHN từ chối yêu cầu mà không nêu lý do.";
+        return text.length() <= 300 ? text : text.substring(0, 299) + "…";
+    }
+
+    /** One audit entry per attempt and outcome: a repeated attempt has its own hash, so its result is not swallowed by the first one. */
+    private static String labelEvent(ShipmentView current, String outcome) {
+        return "label:" + current.id() + ":" + current.requestHash().substring(0, 16) + ":" + outcome;
+    }
+
+    private ShipmentView finishGhn(UUID shipmentId, String outcome, String tracking, String failureReason) {
         return tx.execute(s -> {
             UUID orderId = shipments.orderOf(shipmentId);
             orders.lock(orderId);
             var current = shipments.lock(shipmentId);
             if (current.requestStatus().equals("SUCCEEDED") || current.requestStatus().equals(outcome)) return current;
-            shipments.updateLabel(shipmentId, outcome, outcome.equals("SUCCEEDED") ? tracking : null);
-            audit.record("label:" + shipmentId + ":" + outcome, access.actor().id(), "SHIPMENT.VERIFIED_LABEL", "GHN " + outcome + (tracking == null ? "" : " " + tracking),
-                AuditRef.order(orderId, current.requestStatus(), outcome).shipment(shipmentId).because(outcome.equals("SUCCEEDED") ? "Đã tạo vận đơn GHN" : outcome.equals("UNKNOWN") ? "GHN chưa trả lời; thử lại cùng khóa để hỏi lại" : "GHN từ chối tạo vận đơn"));
+            shipments.updateLabel(shipmentId, outcome, outcome.equals("SUCCEEDED") ? tracking : null, failureReason);
+            audit.record(labelEvent(current, outcome), access.actor().id(), "SHIPMENT.VERIFIED_LABEL", "GHN " + outcome + (tracking == null ? "" : " " + tracking),
+                AuditRef.order(orderId, current.requestStatus(), outcome).shipment(shipmentId).because(outcome.equals("SUCCEEDED") ? "Đã tạo vận đơn GHN" : outcome.equals("UNKNOWN") ? "GHN chưa trả lời; thử lại cùng khóa để hỏi lại" : failureReason == null ? "GHN từ chối tạo vận đơn" : "GHN từ chối tạo vận đơn: " + failureReason));
             return shipments.find(shipmentId);
         });
     }
@@ -279,12 +309,12 @@ public class ShipmentService {
 
     /**
      * Demo only (nexus.carrier.demo-auto, SANDBOX shipments only): GHN's staging orders never move, so the platform plays the carrier. A shipment is picked up at once,
-     * in transit after demo-transit-seconds and delivered after demo-delivered-seconds counted from its creation, through the same path as a real GHN event.
+     * in transit after demo-transit-seconds and delivered after demo-delivered-seconds counted from the pickup (not from the request: a request refused and repeated later must not skip the journey), through the same path as a real GHN event.
      */
     public void demoAdvance(UUID shipmentId) {
         var shipment = shipments.find(shipmentId);
         if (!"GHN".equals(shipment.carrierCode()) || !"SANDBOX".equals(shipment.providerMode()) || shipment.trackingCode() == null) return;
-        long age = Instant.now().getEpochSecond() - shipment.createdAt().getEpochSecond();
+        long age = Instant.now().getEpochSecond() - (shipment.handedOverAt() != null ? shipment.handedOverAt() : shipment.createdAt()).getEpochSecond();
         String status = switch (shipment.deliveryStatus()) {
             case "AWAITING_HANDOFF" -> "picked";
             case "HANDED_OVER" -> age >= demoTransitSeconds ? "delivering" : null;

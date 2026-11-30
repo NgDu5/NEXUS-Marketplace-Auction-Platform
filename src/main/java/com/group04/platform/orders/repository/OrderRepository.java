@@ -31,18 +31,19 @@ public class OrderRepository {
         rs.getString("recipient_name"), rs.getString("recipient_phone"), rs.getString("delivery_address"), rs.getString("delivery_country"), Sql.uuid(rs, "pickup_address_id"),
         rs.getString("pickup_contact_name_snapshot"), rs.getString("pickup_contact_phone_snapshot"), rs.getString("pickup_address_snapshot"), Sql.instant(rs, "paid_at"), Sql.instant(rs, "completed_at"),
         Sql.instant(rs, "cancelled_at"), rs.getString("cancel_reason"), Sql.integer(rs, "version"), Sql.instant(rs, "created_at"), rs.getString("seller_name_snapshot"),
-        Sql.instant(rs, "delivered_at"), Sql.instant(rs, "receipt_due_at"), Sql.instant(rs, "handoff_due_at"), Sql.instant(rs, "refunded_at"));
+        Sql.instant(rs, "delivered_at"), Sql.instant(rs, "receipt_due_at"), Sql.instant(rs, "handoff_due_at"), Sql.instant(rs, "refunded_at"),
+        Sql.decimal(rs, "goods_amount"), Sql.decimal(rs, "discount_amount"), Sql.decimal(rs, "shipping_discount"), Sql.decimal(rs, "seller_discount"), Sql.decimal(rs, "seller_shipping_discount"));
     private static final RowMapper<OrderSummary> SUMMARY_ROW = (rs, n) -> new OrderSummary(Sql.uuid(rs, "id"), rs.getString("order_number"), Sql.uuid(rs, "buyer_id"), Sql.uuid(rs, "seller_id"),
         rs.getString("seller_name_snapshot"), rs.getString("source"), Sql.uuid(rs, "auction_id"), rs.getString("status"), rs.getString("payment_review_status"), Sql.decimal(rs, "total_amount"),
         Sql.decimal(rs, "shipping_fee"), Sql.instant(rs, "created_at"), Sql.instant(rs, "payment_due_at"), Sql.instant(rs, "paid_at"), Sql.instant(rs, "completed_at"), rs.getString("recipient_name"),
         rs.getString("first_title"), rs.getString("first_image"), rs.getString("first_sku"), rs.getString("item_count"), rs.getString("delivery_status"), rs.getString("shipment_request_status"),
-        rs.getString("tracking_code"), rs.getString("payment_status"));
+        rs.getString("tracking_code"), rs.getString("payment_status"), Sql.decimal(rs, "goods_amount"), Sql.decimal(rs, "discount_amount"), Sql.decimal(rs, "shipping_discount"), Sql.decimal(rs, "seller_discount"));
     private static final RowMapper<ShipmentView> SHIPMENT_ROW = (rs, n) -> new ShipmentView(Sql.uuid(rs, "id"), Sql.uuid(rs, "order_id"), rs.getString("carrier_code"), rs.getString("provider_mode"),
         rs.getString("request_reference"), rs.getString("request_hash"), rs.getString("tracking_code"), rs.getString("request_status"), rs.getString("delivery_status"), Sql.instant(rs, "carrier_event_at"),
-        Sql.instant(rs, "last_synced_at"), Sql.instant(rs, "handed_over_at"), Sql.instant(rs, "delivered_at"), Sql.integer(rs, "version"), Sql.instant(rs, "created_at"), Sql.instant(rs, "updated_at"), rs.getString("carrier_status"));
+        Sql.instant(rs, "last_synced_at"), Sql.instant(rs, "handed_over_at"), Sql.instant(rs, "delivered_at"), Sql.integer(rs, "version"), Sql.instant(rs, "created_at"), Sql.instant(rs, "updated_at"), rs.getString("carrier_status"), rs.getString("failure_reason"));
     private static final RowMapper<Invoice> INVOICE_ROW = (rs, n) -> new Invoice(Sql.uuid(rs, "id"), Sql.uuid(rs, "order_id"), rs.getString("invoice_number"), rs.getString("document_kind"),
         Sql.instant(rs, "issued_at"), rs.getString("seller_name_snapshot"), rs.getString("buyer_name_snapshot"), rs.getString("seller_address_snapshot"), rs.getString("buyer_address_snapshot"));
-    private static final String SUMMARY = "select o.id,o.order_number,o.buyer_id,o.seller_id,o.seller_name_snapshot,o.source,o.auction_id,o.status,o.payment_review_status,o.total_amount,o.shipping_fee,o.created_at,o.payment_due_at,o.paid_at,o.completed_at,o.recipient_name,(select i.product_title_snapshot from order_items i where i.order_id=o.id order by i.line_number limit 1) first_title,(select i.image_ref_snapshot from order_items i where i.order_id=o.id order by i.line_number limit 1) first_image,(select i.sku_snapshot from order_items i where i.order_id=o.id order by i.line_number limit 1) first_sku,(select coalesce(sum(i.quantity),0) from order_items i where i.order_id=o.id) item_count,s.delivery_status,s.request_status shipment_request_status,s.tracking_code,(select p.status from payments p where p.order_id=o.id order by p.attempt_number desc limit 1) payment_status from orders o left join shipments s on s.order_id=o.id where ";
+    private static final String SUMMARY = "select o.id,o.order_number,o.buyer_id,o.seller_id,o.seller_name_snapshot,o.source,o.auction_id,o.status,o.payment_review_status,o.total_amount,o.shipping_fee,o.goods_amount,o.discount_amount,o.shipping_discount,o.seller_discount,o.created_at,o.payment_due_at,o.paid_at,o.completed_at,o.recipient_name,(select i.product_title_snapshot from order_items i where i.order_id=o.id order by i.line_number limit 1) first_title,(select i.image_ref_snapshot from order_items i where i.order_id=o.id order by i.line_number limit 1) first_image,(select i.sku_snapshot from order_items i where i.order_id=o.id order by i.line_number limit 1) first_sku,(select coalesce(sum(i.quantity),0) from order_items i where i.order_id=o.id) item_count,s.delivery_status,s.request_status shipment_request_status,s.tracking_code,(select p.status from payments p where p.order_id=o.id order by p.attempt_number desc limit 1) payment_status from orders o left join shipments s on s.order_id=o.id where ";
 
     private final JdbcTemplate jdbc;
 
@@ -59,7 +60,7 @@ public class OrderRepository {
         }
         if (status != null) { sql.append(" and o.status=?"); args.add(status); }
         if (q != null) {
-            sql.append(" and (o.order_number ilike ? or exists(select 1 from order_items i where i.order_id=o.id and i.product_title_snapshot ilike ?)");
+            sql.append(" and (o.order_number ilike ? or exists(select 1 from order_items i where i.order_id=o.id and unaccent(i.product_title_snapshot) ilike unaccent(?))");
             args.add("%" + q + "%"); args.add("%" + q + "%");
             if (scope.equals("all")) { sql.append(" or exists(select 1 from users b where b.id=o.buyer_id and b.email ilike ?)"); args.add("%" + q + "%"); }
             sql.append(")");
@@ -87,9 +88,11 @@ public class OrderRepository {
     public Invoice invoice(UUID order) { return nullable(jdbc.query("select * from invoices where order_id=?", INVOICE_ROW, order)); }
 
     public InvoiceOrder invoiceOrder(UUID order) {
-        return one(jdbc.query("select order_number,total_amount,shipping_fee,recipient_name,recipient_phone,delivery_address,pickup_address_snapshot from orders where id=?",
+        return one(jdbc.query("select order_number,total_amount,shipping_fee,recipient_name,recipient_phone,delivery_address,pickup_address_snapshot,"
+                + "discount_amount,seller_discount,shipping_discount,seller_shipping_discount from orders where id=?",
             (rs, n) -> new InvoiceOrder(rs.getString("order_number"), Sql.decimal(rs, "total_amount"), Sql.decimal(rs, "shipping_fee"), rs.getString("recipient_name"), rs.getString("recipient_phone"),
-                rs.getString("delivery_address"), rs.getString("pickup_address_snapshot")), order));
+                rs.getString("delivery_address"), rs.getString("pickup_address_snapshot"), Sql.decimal(rs, "discount_amount"), Sql.decimal(rs, "seller_discount"),
+                Sql.decimal(rs, "shipping_discount"), Sql.decimal(rs, "seller_shipping_discount")), order));
     }
 
     public List<InvoiceLine> invoiceLines(UUID order) {
@@ -107,11 +110,12 @@ public class OrderRepository {
     }
 
     public void insertHeader(UUID id, UUID buyer, UUID seller, String sellerName, UUID auction, String checkoutKey, String requestHash, long total, long shippingFee, String quoteReference, Instant paymentDue,
-                             DeliveryTarget delivery, UUID pickupId, String pickupName, String pickupPhone, String pickupAddress, int platformFeeBps, int platformFeeMin) {
-        jdbc.update("insert into orders(id,order_number,buyer_id,seller_id,seller_name_snapshot,source,auction_id,checkout_key,request_hash,status,payment_review_status,total_amount,shipping_fee,shipping_quote_reference,payment_due_at,recipient_name,recipient_phone,delivery_address,delivery_country,delivery_address_id,delivery_province_code,delivery_province_name,delivery_ward_code,delivery_ward_name,pickup_address_id,pickup_contact_name_snapshot,pickup_contact_phone_snapshot,pickup_address_snapshot,platform_fee_bps,platform_fee_min) values(?,?,?,?,?,?,?,?,?,'AWAITING_PAYMENT','NONE',?,?,?,?,?,?,?,'VN',?,?,?,?,?,?,?,?,?,?,?)",
+                             DeliveryTarget delivery, UUID pickupId, String pickupName, String pickupPhone, String pickupAddress, int platformFeeBps, int platformFeeMin,
+                             long discount, long shippingDiscount, long sellerDiscount, long sellerShippingDiscount) {
+        jdbc.update("insert into orders(id,order_number,buyer_id,seller_id,seller_name_snapshot,source,auction_id,checkout_key,request_hash,status,payment_review_status,total_amount,shipping_fee,shipping_quote_reference,payment_due_at,recipient_name,recipient_phone,delivery_address,delivery_country,delivery_address_id,delivery_province_code,delivery_province_name,delivery_ward_code,delivery_ward_name,pickup_address_id,pickup_contact_name_snapshot,pickup_contact_phone_snapshot,pickup_address_snapshot,platform_fee_bps,platform_fee_min,discount_amount,shipping_discount,seller_discount,seller_shipping_discount) values(?,?,?,?,?,?,?,?,?,'AWAITING_PAYMENT','NONE',?,?,?,?,?,?,?,'VN',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             id, "NX-" + id.toString().substring(0, 12).toUpperCase(java.util.Locale.ROOT), buyer, seller, sellerName, auction == null ? "FIXED_PRICE" : "AUCTION", auction, checkoutKey, requestHash, total, shippingFee, quoteReference,
             Timestamp.from(paymentDue), delivery.recipientName(), delivery.recipientPhone(), delivery.fullText(), delivery.addressId(), delivery.provinceCode(), delivery.provinceName(), delivery.wardCode(), delivery.wardName(),
-            pickupId, pickupName, pickupPhone, pickupAddress, platformFeeBps, platformFeeMin);
+            pickupId, pickupName, pickupPhone, pickupAddress, platformFeeBps, platformFeeMin, discount, shippingDiscount, sellerDiscount, sellerShippingDiscount);
     }
 
     public UUID insertLine(UUID order, UUID product, int lineNumber, int quantity, String sku, String title, String description, String condition, String image, long unitPrice, int productVersion) {
