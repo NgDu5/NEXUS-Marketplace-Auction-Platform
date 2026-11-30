@@ -32,10 +32,11 @@ public class GoogleSignInService {
     private final AuditLog audit;
     private final PasswordEncoder passwords;
     private final OtpService otp;
+    private final ConsentService consents;
     private final SecureRandom random = new SecureRandom();
 
-    GoogleSignInService(GoogleIdTokenVerifier verifier, UserRepository users, UserIdentityRepository identities, SessionIssuer issuer, AuthThrottle throttle, AuditLog audit, PasswordEncoder passwords, OtpService otp) {
-        this.verifier = verifier; this.users = users; this.identities = identities; this.issuer = issuer; this.throttle = throttle; this.audit = audit; this.passwords = passwords; this.otp = otp;
+    GoogleSignInService(GoogleIdTokenVerifier verifier, UserRepository users, UserIdentityRepository identities, SessionIssuer issuer, AuthThrottle throttle, AuditLog audit, PasswordEncoder passwords, OtpService otp, ConsentService consents) {
+        this.consents = consents; this.verifier = verifier; this.users = users; this.identities = identities; this.issuer = issuer; this.throttle = throttle; this.audit = audit; this.passwords = passwords; this.otp = otp;
     }
 
     public Providers providers() { return new Providers(new Providers.Google(verifier.enabled(), verifier.enabled() ? verifier.clientId() : null), new Providers.Otp(otp.enabled(), OtpService.CODE_LENGTH)); }
@@ -60,6 +61,8 @@ public class GoogleSignInService {
                 user = users.insert(google.email(), displayName(google), "", passwords.encode(unusablePassword()), null, BUYER, true);
                 identities.link(PROVIDER, google.subject(), user, google.email());
                 audit.record("google-register:" + user, user, "USER.REGISTER", "BUYER account created from a verified Google identity");
+                // the sign-in page says that continuing with Google accepts these two documents
+                consents.record(user, "TERMS", "PRIVACY");
             } else {
                 if (!existing.status().equals("ACTIVE")) throw new Failure(403, "ACCOUNT_UNAVAILABLE", "Tài khoản này hiện không thể đăng nhập. Vui lòng liên hệ hỗ trợ.");
                 if (!existing.role().equals(BUYER)) throw new Failure(403, "GOOGLE_BUYER_ONLY", "Email này thuộc tài khoản không phải Người mua. Hãy đăng nhập bằng email và mật khẩu.");

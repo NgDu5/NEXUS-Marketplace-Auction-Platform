@@ -44,9 +44,11 @@ public class AccountService {
     private final SellerApplicationService sellers;
     private final OtpService otp;
     private final SessionIssuer issuer;
+    private final ConsentService consents;
 
     AccountService(UserRepository users, AuthSessionRepository sessions, Access access, AuditLog audit, RequestValidator validator, PasswordEncoder passwords, AuthThrottle throttle, SellerApplicationService sellers,
-                   OtpService otp, SessionIssuer issuer) {
+                   OtpService otp, SessionIssuer issuer, ConsentService consents) {
+        this.consents = consents;
         this.users = users; this.sessions = sessions; this.access = access; this.audit = audit; this.validator = validator; this.passwords = passwords; this.throttle = throttle; this.sellers = sellers;
         this.otp = otp; this.issuer = issuer;
         this.unknownAccountHash = passwords.encode(UUID.randomUUID().toString());
@@ -60,6 +62,7 @@ public class AccountService {
         RegisterRequest req = body.as(RegisterRequest.class);
         validator.check(req);
         String type = req.accountType() == null ? "BUYER" : req.accountType();
+        if (consents.registrationRequired() && !Boolean.TRUE.equals(req.acceptTerms())) throw Failure.invalid("Bạn cần đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư để đăng ký.");
         if (type.equals("SELLER") && req.application() == null) throw Failure.invalid("Đăng ký bán hàng cần thông tin hồ sơ người bán.");
         if (type.equals("BUYER") && req.application() != null) throw Failure.invalid("Tài khoản mua hàng không có hồ sơ bán hàng.");
         String email = req.email().toLowerCase(Locale.ROOT);
@@ -87,6 +90,8 @@ public class AccountService {
     private Registered createAccount(PendingRegistration pending, boolean emailVerified) {
         UUID id = users.insert(pending.email(), pending.fullName(), pending.phone(), pending.passwordHash(), null, pending.accountType(), emailVerified);
         audit.record("register:" + id, id, "USER.REGISTER", pending.accountType() + " account provisioned" + (emailVerified ? ", e-mail verified" : ""));
+        // the form was refused without the agreement, so an account that gets this far agreed on it
+        if (consents.registrationRequired()) consents.record(id, pending.seller() ? new String[] {"TERMS", "PRIVACY", "SELLER"} : new String[] {"TERMS", "PRIVACY"});
         if (pending.seller()) {
             sellers.createFor(id, pending.application());
             return Registered.created(id, "Đã tạo tài khoản Người bán và gửi hồ sơ. Bạn đăng nhập được ngay để theo dõi hồ sơ; chỉ bán hàng được sau khi nhân viên duyệt.");

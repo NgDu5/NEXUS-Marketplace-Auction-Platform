@@ -42,9 +42,17 @@ class InventoryController {
 
     @GetMapping("/me/pickup-addresses") List<PickupAddress> addresses() { return inventory.addresses(); }
 
-    @PostMapping("/me/pickup-addresses") PickupAddress add(@RequestBody AddressRequest body) { return inventory.addAddress(body); }
+    @PostMapping("/me/pickup-addresses")
+    PickupAddress add(@RequestBody AddressRequest body) {
+        inventory.requireCarrierAccepts(body);
+        return inventory.addAddress(body);
+    }
 
-    @PatchMapping("/me/pickup-addresses/{id}") PickupAddress edit(@PathVariable UUID id, @RequestBody AddressRequest body) { return inventory.editAddress(id, body); }
+    @PatchMapping("/me/pickup-addresses/{id}")
+    PickupAddress edit(@PathVariable UUID id, @RequestBody AddressRequest body) {
+        inventory.requireCarrierAccepts(body);
+        return inventory.editAddress(id, body);
+    }
 
     @PutMapping("/me/pickup-addresses/{id}/default") AddressSelected makeDefault(@PathVariable UUID id) { return inventory.makeDefault(id); }
 }

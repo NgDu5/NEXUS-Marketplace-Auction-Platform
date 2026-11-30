@@ -37,7 +37,7 @@ class SecurityConfiguration {
                 "/api/v1/auth/reset-password", "/api/v1/auth/otp/resend", "/api/v1/auth/providers", "/api/v1/auth/google", "/api/v1/integrations/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                 .requestMatchers("/ws/live").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/products/**", "/api/v1/categories", "/api/v1/auctions/**", "/api/v1/auction-events", "/api/v1/geo/**", "/api/v1/media/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/products/**", "/api/v1/shops/**", "/api/v1/categories", "/api/v1/auctions/**", "/api/v1/auction-events", "/api/v1/announcements", "/api/v1/geo/**", "/api/v1/media/**").permitAll()
                 .requestMatchers("/api/v1/**").authenticated().anyRequest().denyAll())
             .exceptionHandling(e -> e.authenticationEntryPoint((req, res, x) -> {
                 res.setStatus(401);

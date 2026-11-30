@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 
 @Tag(name = "Hồ sơ đăng ký bán hàng")
 @RestController
@@ -30,6 +33,14 @@ class SellerApplicationController {
     @GetMapping("/me/seller-application") List<View> mine() { return applications.mine(); }
 
     @GetMapping("/operations/seller-applications") List<QueueRow> queue(@RequestParam(required = false) String status) { return applications.queue(status); }
+
+    @GetMapping("/operations/seller-applications/{id}/documents/{document}")
+    ResponseEntity<byte[]> document(@PathVariable UUID id, @PathVariable UUID document) {
+        var stored = applications.document(id, document);
+        // identity papers: never cached by a shared proxy, never interpreted as anything but the image they are
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(stored.contentType())).header("X-Content-Type-Options", "nosniff")
+            .header("Content-Security-Policy", "default-src 'none'").cacheControl(CacheControl.noStore()).body(stored.data());
+    }
 
     @PostMapping("/operations/seller-applications/{id}/approve") Decision approve(@PathVariable UUID id) { return applications.approve(id); }
 

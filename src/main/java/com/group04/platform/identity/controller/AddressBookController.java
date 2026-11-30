@@ -31,9 +31,17 @@ class AddressBookController {
 
     @GetMapping("/me/addresses") List<Address> list() { return book.list(); }
 
-    @PostMapping("/me/addresses") Address create(@RequestBody DeliveryAddressRequest body) { return book.create(body); }
+    @PostMapping("/me/addresses")
+    Address create(@RequestBody DeliveryAddressRequest body) {
+        book.requireCarrierAccepts(body);
+        return book.create(body);
+    }
 
-    @PatchMapping("/me/addresses/{id}") Address update(@PathVariable UUID id, @RequestBody DeliveryAddressRequest body) { return book.update(id, body); }
+    @PatchMapping("/me/addresses/{id}")
+    Address update(@PathVariable UUID id, @RequestBody DeliveryAddressRequest body) {
+        book.requireCarrierAccepts(body);
+        return book.update(id, body);
+    }
 
     @PutMapping("/me/addresses/{id}/default") Address makeDefault(@PathVariable UUID id) { return book.makeDefault(id); }
 

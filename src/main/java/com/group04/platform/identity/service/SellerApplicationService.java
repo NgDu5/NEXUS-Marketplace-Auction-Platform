@@ -18,6 +18,8 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.group04.platform.media.service.MediaService;
+import com.group04.platform.identity.dto.SellerApplicationResponses.DocumentContent;
 
 @Service
 public class SellerApplicationService {
@@ -42,19 +44,24 @@ public class SellerApplicationService {
     void validate(SellerApplicationRequest req) {
         validator.check(req);
         requireTypeFields(req);
+        photos(req);
     }
 
     View createFor(UUID user, SellerApplicationRequest req) {
         validate(req);
         if (users.sellerApproved(user)) throw Failure.conflict("ALREADY_SELLER", "Tài khoản người bán đã được duyệt.");
-        String hash = Hashing.sha256(String.join("|", req.applicantType(), req.shopName(), String.valueOf(req.legalName()), String.valueOf(req.taxCode()), String.valueOf(req.identityNumber()), req.contactName(),
-            req.contactPhone(), req.pickupAddress(), req.payoutBank(), req.payoutAccountName(), req.payoutAccountNumber(), String.valueOf(req.note())));
+        var photos = photos(req);
+        String hash = Hashing.sha256(String.join("|", req.applicantType(), req.shopName(), String.valueOf(req.legalName()), String.valueOf(req.taxCode()), String.valueOf(req.identityNumber()), String.valueOf(req.contactName()),
+            String.valueOf(req.contactPhone()), String.valueOf(req.pickupAddress()), req.payoutBank(), req.payoutAccountName(), req.payoutAccountNumber(), String.valueOf(req.note()),
+            photos.stream().map((p) -> p.kind() + ":" + Hashing.sha256Bytes(p.data())).collect(java.util.stream.Collectors.joining(","))));
         var pending = applications.pendingOf(user);
         if (pending != null) {
             if (pending.requestHash().equals(hash)) return applications.find(pending.id());
             throw Failure.conflict("APPLICATION_PENDING", "Bạn đã có hồ sơ đang chờ duyệt; chờ kết quả trước khi gửi hồ sơ khác.");
         }
-        UUID id = applications.insert(user, req, hash);
+        var account = users.contact(user);
+        UUID id = applications.insert(user, req, req.contactName() == null ? account.fullName() : req.contactName(), req.contactPhone() == null ? account.phone() : req.contactPhone(), hash);
+        for (int i = 0; i < photos.size(); i++) applications.insertDocument(id, i + 1, photos.get(i).kind(), photos.get(i).contentType(), photos.get(i).data());
         audit.record("seller-application:" + id, user, "SELLER_APPLICATION.SUBMITTED", req.applicantType());
         return applications.find(id);
     }
@@ -76,11 +83,12 @@ public class SellerApplicationService {
         if (app.userId().equals(actor.id())) throw Failure.conflict("SELF_REVIEW_FORBIDDEN", "Không được tự duyệt hồ sơ của chính mình.");
         users.lock(app.userId());
         if (!users.isActive(app.userId())) throw Failure.conflict("APPLICANT_INACTIVE", "Tài khoản người nộp hồ sơ không còn hoạt động.");
+        if (applications.documentCount(id) == 0) throw Failure.conflict("DOCUMENTS_REQUIRED", "Hồ sơ chưa có ảnh giấy tờ hoặc ảnh cửa hàng nên chưa thể duyệt. Hãy từ chối và yêu cầu nộp lại kèm ảnh.");
         if (users.approveSeller(app.userId()) == 0) throw Failure.conflict("APPLICANT_NOT_SELLER", "Hồ sơ này thuộc tài khoản không phải tài khoản Người bán nên không thể duyệt.");
-        inventory.provisionFirstPickup(app.userId(), app.shopName(), app.contactName(), app.contactPhone(), app.pickupAddress());
+        if (app.pickupAddress() != null) inventory.provisionFirstPickup(app.userId(), app.shopName(), app.contactName(), app.contactPhone(), app.pickupAddress());
         applications.decide(id, true, actor.id(), null);
         audit.record("seller-application-decision:" + id, actor.id(), "SELLER_APPLICATION.APPROVED", "User " + app.userId());
-        notifier.notify(app.userId(), "SELLER_APPLICATION_APPROVED", "SELLER_APPLICATION", id, "Hồ sơ bán hàng đã được duyệt", "Shop " + app.shopName() + " đã được duyệt. Bạn có thể đăng sản phẩm (qua bước duyệt hàng) và nhận đơn.", "seller-application:" + id + ":decision");
+        notifier.notify(app.userId(), "SELLER_APPLICATION_APPROVED", "SELLER_APPLICATION", id, "Hồ sơ bán hàng đã được duyệt", "Shop " + app.shopName() + " đã được duyệt. " + (app.pickupAddress() == null ? "Hãy nhập địa chỉ và số điện thoại cửa hàng ở mục Địa điểm lấy hàng, rồi đăng sản phẩm (qua bước duyệt hàng)." : "Bạn có thể đăng sản phẩm (qua bước duyệt hàng) và nhận đơn."), "seller-application:" + id + ":decision");
         return new Decision(id, "APPROVED", app.userId());
     }
 
@@ -96,6 +104,38 @@ public class SellerApplicationService {
         audit.record("seller-application-decision:" + id, actor.id(), "SELLER_APPLICATION.REJECTED", reason.strip());
         notifier.notify(app.userId(), "SELLER_APPLICATION_REJECTED", "SELLER_APPLICATION", id, "Hồ sơ bán hàng bị từ chối", "Lý do: " + reason.strip() + ". Bạn có thể chỉnh sửa và nộp lại hồ sơ.", "seller-application:" + id + ":decision");
         return new Decision(id, "REJECTED", app.userId());
+    }
+
+    /** The photo of one document, for a reviewer. */
+    public DocumentContent document(UUID application, UUID document) {
+        access.require("SELLER_APPLICATION.REVIEW");
+        var stored = applications.document(application, document);
+        if (stored == null) throw Failure.missing();
+        return new DocumentContent(stored.contentType(), stored.data());
+    }
+
+    private record Photo(String kind, String contentType, byte[] data) {}
+
+    private static final int MAX_PHOTOS = 4, MAX_PHOTO_BYTES = 700 * 1024;
+
+    /** Decodes and checks the photos: one to four real images, and the business registration for a household or a company. */
+    private static List<Photo> photos(SellerApplicationRequest r) {
+        if (r.documents().isEmpty()) throw Failure.invalid("Gửi kèm ít nhất một ảnh giấy tờ hoặc ảnh cửa hàng để được duyệt.");
+        if (r.documents().size() > MAX_PHOTOS) throw Failure.invalid("Tối đa " + MAX_PHOTOS + " ảnh hồ sơ.");
+        var photos = new java.util.ArrayList<Photo>();
+        for (var d : r.documents()) {
+            if (d == null || d.data() == null || !("PAPER".equals(d.kind()) || "SHOP".equals(d.kind()))) throw Failure.invalid("Ảnh hồ sơ không hợp lệ.");
+            byte[] bytes;
+            try { bytes = java.util.Base64.getDecoder().decode(d.data().substring(d.data().indexOf(',') + 1)); }
+            catch (IllegalArgumentException broken) { throw Failure.invalid("Ảnh hồ sơ không đọc được."); }
+            if (bytes.length > MAX_PHOTO_BYTES) throw Failure.invalid("Mỗi ảnh hồ sơ tối đa 700 KB.");
+            String type = MediaService.sniff(bytes);
+            if (type == null) throw Failure.invalid("Ảnh hồ sơ chỉ nhận PNG, JPEG hoặc WebP.");
+            photos.add(new Photo(d.kind(), type, bytes));
+        }
+        if (!r.applicantType().equals("INDIVIDUAL") && photos.stream().noneMatch((p) -> p.kind().equals("PAPER")))
+            throw Failure.invalid("Hộ kinh doanh/doanh nghiệp cần ảnh giấy đăng ký kinh doanh.");
+        return photos;
     }
 
     private static void requireTypeFields(SellerApplicationRequest r) {

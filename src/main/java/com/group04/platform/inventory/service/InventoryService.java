@@ -13,6 +13,8 @@ import com.group04.platform.inventory.dto.InventoryResponses.Stock;
 import com.group04.platform.inventory.repository.PickupAddressRepository;
 import com.group04.platform.inventory.repository.StockRepository;
 import com.group04.platform.platform.Failure;
+import com.group04.platform.platform.audit.AuditLog;
+import com.group04.platform.platform.audit.AuditRef;
 import com.group04.platform.platform.auth.Access;
 import com.group04.platform.platform.crypto.Hashing;
 import com.group04.platform.platform.idempotency.Canonical;
@@ -23,6 +25,9 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.group04.platform.platform.integration.carrier.CarrierFees;
+import com.group04.platform.platform.integration.carrier.GhnApi;
+import com.group04.platform.platform.validation.VietnamAddress;
 
 @Service
 @org.springframework.modulith.NamedInterface("api")
@@ -32,9 +37,12 @@ public class InventoryService {
     private final CatalogService catalog;
     private final Access access;
     private final RequestValidator validator;
+    private final AuditLog audit;
+    private final CarrierFees carrier;
 
-    InventoryService(StockRepository stock, PickupAddressRepository addresses, CatalogService catalog, Access access, RequestValidator validator) {
-        this.stock = stock; this.addresses = addresses; this.catalog = catalog; this.access = access; this.validator = validator;
+    InventoryService(StockRepository stock, PickupAddressRepository addresses, CatalogService catalog, Access access, RequestValidator validator, AuditLog audit, CarrierFees carrier) {
+        this.carrier = carrier;
+        this.stock = stock; this.addresses = addresses; this.catalog = catalog; this.access = access; this.validator = validator; this.audit = audit;
     }
 
     public List<Stock> stock() { return stock.stockOf(access.require("INVENTORY.ADJUST").id()); }
@@ -61,12 +69,34 @@ public class InventoryService {
         if (delta == 0 || Math.abs((long) delta) > 1_000_000) throw Failure.invalid("Điều chỉnh khác 0 và tối đa 1.000.000 đơn vị.");
         String operationKey = "adjust:" + actor.id() + ":" + IdempotencyKey.require(idempotencyKey);
         String hash = Hashing.sha256(productId + ":" + Canonical.json(body.raw()));
-        if (!stock.operationExists(operationKey) && (long) product.onHandQuantity() + delta < product.reservedQuantity())
+        boolean replay = stock.operationExists(operationKey);
+        long nextQuantity = (long) product.onHandQuantity() + delta;
+        if (!replay && nextQuantity < product.reservedQuantity()) {
             throw Failure.conflict("OUT_OF_STOCK", "Không được giảm tồn xuống dưới số đang giữ.");
-        return new MovementCreated(stock.adjust(productId, delta, operationKey, hash, actor.id(), req.reason()));
+        }
+        if (!replay && nextQuantity > Integer.MAX_VALUE) {
+            throw Failure.invalid("Tồn kho vượt quá mức hệ thống hỗ trợ.");
+        }
+        UUID movementId = stock.adjust(productId, delta, operationKey, hash, actor.id(), req.reason());
+        if (!replay) {
+            audit.record("inventory-adjust:" + movementId, actor.id(), "INVENTORY.ADJUSTED",
+                "Phiếu " + movementId,
+                AuditRef.none().product(productId).states(String.valueOf(product.onHandQuantity()), String.valueOf(nextQuantity)).because(req.reason()));
+        }
+        return new MovementCreated(movementId);
     }
 
     public List<PickupAddress> addresses() { return addresses.ofUser(access.require("PRODUCT.CREATE").id()); }
+
+    /** Asked before the saving transaction starts: will the carrier collect parcels at this point? */
+    public void requireCarrierAccepts(AddressRequest req) {
+        access.require("PRODUCT.CREATE");
+        validator.check(req);
+        var geo = geo(req);
+        if (geo.ward() == null || !req.activeFlag()) return;
+        String[] names = addresses.geoNames(geo.province(), geo.ward());
+        carrier.requireCollectableFrom(new GhnApi.Pickup(req.contactName(), req.contactPhone(), geo.street(), names[1], names[0]));
+    }
 
     @Transactional
     public PickupAddress addAddress(AddressRequest req) {
@@ -82,7 +112,10 @@ public class InventoryService {
     private Geo geo(AddressRequest req) {
         if (req.structured()) {
             String street = req.streetLine();
-            if (street == null || street.length() < 5 || !street.matches(".*[A-Za-zÀ-ỹ].*")) throw Failure.invalid("Số nhà, tên đường cần ít nhất 5 ký tự và có chữ cái.");
+            String problem = VietnamAddress.nameProblem(req.contactName());
+            if (problem == null) problem = VietnamAddress.phoneProblem(req.contactPhone());
+            if (problem == null) problem = VietnamAddress.streetProblem(street);
+            if (problem != null) throw Failure.invalid(problem);
             String[] names = addresses.geoNames(req.provinceCode(), req.wardCode());
             if (names == null) throw Failure.invalid("Tỉnh/thành và phường/xã không khớp danh mục hành chính.");
             return new Geo(street + ", " + names[1] + ", " + names[0], req.provinceCode(), req.wardCode(), street);

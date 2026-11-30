@@ -1,6 +1,8 @@
 package com.group04.platform.orders.controller;
 
 import com.group04.platform.orders.dto.SellerProgramDtos.BuyPackage;
+import com.group04.platform.orders.dto.SellerProgramDtos.DescriptionDraft;
+import com.group04.platform.orders.dto.SellerProgramDtos.DescriptionDraftInput;
 import com.group04.platform.orders.dto.SellerProgramDtos.Overview;
 import com.group04.platform.orders.dto.SellerProgramDtos.PackageBought;
 import com.group04.platform.orders.dto.SellerProgramDtos.Review;
@@ -29,6 +31,8 @@ class SellerProgramController {
     @GetMapping("/seller/program") Overview mine() { return program.mine(); }
 
     @PostMapping("/seller/program/packages") PackageBought buy(@RequestHeader("Idempotency-Key") String key, @RequestBody BuyPackage body) { return program.buy(key, body); }
+
+    @PostMapping("/seller/program/description-draft") DescriptionDraft descriptionDraft(@RequestBody DescriptionDraftInput body) { return program.descriptionDraft(body); }
 
     @GetMapping("/operations/sellers")
     List<SellerRow> queue(@RequestParam(required = false) String status, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) { return program.queue(status, page, size); }

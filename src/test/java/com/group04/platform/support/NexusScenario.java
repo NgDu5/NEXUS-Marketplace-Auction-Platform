@@ -50,8 +50,12 @@ public abstract class NexusScenario extends AcceptanceTestBase {
 
     protected Map<String, Object> applicationBody(String label) {
         return map("applicantType", "INDIVIDUAL", "shopName", "Shop " + label, "identityNumber", "012345678901", "contactName", "Fake " + label, "contactPhone", "0900000020",
-            "pickupAddress", "Fake pickup of " + label + ", Viet Nam", "payoutBank", "Demo Bank", "payoutAccountName", "FAKE " + label.toUpperCase(), "payoutAccountNumber", "9704123456789012");
+            "pickupAddress", "Fake pickup of " + label + ", Viet Nam", "payoutBank", "Demo Bank", "payoutAccountName", "FAKE " + label.toUpperCase(), "payoutAccountNumber", "9704123456789012",
+            "documents", java.util.List.of(map("kind", "PAPER", "data", TINY_PNG)));
     }
+
+    /** A 1x1 PNG standing in for the photo of a paper. */
+    protected static final String TINY_PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
     protected Account newSeller(String label) {
         Account seller = newUnapprovedSeller(label);
@@ -70,8 +74,12 @@ public abstract class NexusScenario extends AcceptanceTestBase {
     protected Account newSeller(String ignoredAdmin, String label) { return newSeller(label); }
 
     protected Account newBuyer(String label) {
+        return newBuyer(label, "HCM-001");
+    }
+
+    protected Account newBuyer(String label, String ward) {
         Account account = newBuyerWithoutAddress(label);
-        addAddress(account.token(), "Nhà " + label, "HCM", "HCM-001", "12 Lê Lợi", true);
+        addAddress(account.token(), "Nhà " + label, "HCM", ward, "12 Lê Lợi", true);
         return account;
     }
 
