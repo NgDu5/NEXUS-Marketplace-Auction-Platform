@@ -7,8 +7,9 @@ import { defaultEventId } from '../model';
 import type { AuctionCandidate, AuctionDraftBody, AuctionEvent, EventQuota, SellerAuction } from '../types';
 import { AUCTION_CREATE_URL } from '../api';
 import { go } from '../../../shared/lib/navigation';
+import { MAX_BUY_NOW_AMOUNT, MAX_MONEY_AMOUNT } from '../../../shared/ui/MoneyInput';
 
-export interface EditorProduct { title: string; sku_code: string; main_image_ref: string; available_quantity: number | string; description: string }
+export interface EditorProduct { title: string; sku_code: string; main_image_ref: string; available_quantity: number | string; description: string; estimated_value?: string | null }
 
 export const isCandidateEligible = (c: AuctionCandidate) => Boolean(c.eligible && c.sale_type !== 'DIRECT_SALE');
 
@@ -24,6 +25,7 @@ export function useAuctionEditor({
   initialIncrement,
   events,
   quota,
+  sellerProducts,
 }: {
   userId: string | undefined;
   draft: SellerAuction | undefined;
@@ -34,6 +36,7 @@ export function useAuctionEditor({
   initialIncrement?: string;
   events: readonly AuctionEvent[];
   quota: readonly EventQuota[];
+  sellerProducts?: readonly { id: string; estimated_value?: string | null }[];
 }) {
   const client = useQueryClient();
   const eligible = candidates.filter(isCandidateEligible);
@@ -50,7 +53,9 @@ export function useAuctionEditor({
   const [busy, setBusy] = useState<'draft' | 'schedule' | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const live = candidates.find((c) => c.product_id === productId);
-  const product: EditorProduct | undefined = live ? { title: live.title, sku_code: live.sku_code, main_image_ref: live.main_image_ref, available_quantity: live.available_quantity, description: '' } : (draft ? { title: draft.product_title_snapshot, sku_code: draft.sku_snapshot, main_image_ref: draft.image_ref_snapshot, available_quantity: '—', description: draft.product_description_snapshot } : undefined);
+  const sellerProduct = sellerProducts?.find((p) => p.id === productId);
+  const estimatedValue = live?.estimated_value ?? sellerProduct?.estimated_value ?? draft?.estimated_value ?? null;
+  const product: EditorProduct | undefined = live ? { title: live.title, sku_code: live.sku_code, main_image_ref: live.main_image_ref, available_quantity: live.available_quantity, description: '', estimated_value: estimatedValue } : (draft ? { title: draft.product_title_snapshot, sku_code: draft.sku_snapshot, main_image_ref: draft.image_ref_snapshot, available_quantity: '—', description: draft.product_description_snapshot, estimated_value: estimatedValue } : undefined);
   const refresh = () => Promise.all(auctionEffects.map((queryKey) => client.invalidateQueries({ queryKey })));
   const submit = async (schedule: boolean, id?: string) => {
     if (!userId) return;
@@ -59,6 +64,12 @@ export function useAuctionEditor({
       if (!eventId) throw new Error('Chọn một phiên chung còn nhận sản phẩm.');
       const digits = (v: string) => v.replace(/\D/g, '');
       const body: AuctionDraftBody = { productId, eventId, startingPrice: digits(price), increment: digits(inc), reservePrice: digits(reserve) || undefined, buyNowPrice: digits(buyNowPrice) || undefined, autoRelist };
+      if ([body.startingPrice, body.increment, body.reservePrice].some((v) => Boolean(v) && BigInt(v!) > BigInt(MAX_MONEY_AMOUNT))) {
+        throw new Error('Giá khởi điểm, bước giá và giá sàn tối đa 100.000.000 ₫.');
+      }
+      if (body.buyNowPrice && BigInt(body.buyNowPrice) > BigInt(MAX_BUY_NOW_AMOUNT)) {
+        throw new Error('Giá mua ngay tối đa 130.000.000 ₫.');
+      }
       let result: CreateResult;
       if (id) {
         await updateAuctionDraft(id, { eventId: body.eventId, startingPrice: body.startingPrice, increment: body.increment, reservePrice: body.reservePrice, buyNowPrice: body.buyNowPrice, autoRelist: body.autoRelist });
