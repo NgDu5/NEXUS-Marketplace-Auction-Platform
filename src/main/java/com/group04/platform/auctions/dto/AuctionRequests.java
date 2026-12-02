@@ -4,6 +4,7 @@ import static com.group04.platform.platform.validation.Text.strip;
 
 import com.group04.platform.platform.validation.Messages;
 import com.group04.platform.platform.validation.Required;
+import com.group04.platform.platform.validation.Vnd;
 import com.group04.platform.platform.validation.VndAmount;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -18,7 +19,7 @@ public final class AuctionRequests {
         @Required @VndAmount String startingPrice,
         @Required @VndAmount String increment,
         @VndAmount String reservePrice,
-        @VndAmount String buyNowPrice,
+        @VndAmount(max = Vnd.BUY_NOW_MAX) String buyNowPrice,
         @Min(0) @Max(20) Integer autoRelist) {
         public Create {
             productId = strip(productId); eventId = strip(eventId); startingPrice = strip(startingPrice); increment = strip(increment);
@@ -27,7 +28,7 @@ public final class AuctionRequests {
     }
 
     public record Edit(@Pattern(regexp = "(?i)(" + Messages.UUID_TEXT + ")?", message = Messages.ID) String eventId, @Required @VndAmount String startingPrice, @Required @VndAmount String increment,
-                       @VndAmount String reservePrice, @VndAmount String buyNowPrice, @Min(0) @Max(20) Integer autoRelist) {
+                       @VndAmount String reservePrice, @VndAmount(max = Vnd.BUY_NOW_MAX) String buyNowPrice, @Min(0) @Max(20) Integer autoRelist) {
         public Edit {
             eventId = strip(eventId); startingPrice = strip(startingPrice); increment = strip(increment); reservePrice = blank(reservePrice); buyNowPrice = blank(buyNowPrice);
         }
