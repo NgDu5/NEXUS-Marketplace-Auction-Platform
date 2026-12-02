@@ -16,7 +16,7 @@ export function WalletPage() {
   const q = useQuery(walletQuery(can('WALLET.VIEW')));
   const w = q.data;
   return <div className="flex flex-col gap-6">
-    <header className="flex flex-col gap-1"><h1 className="font-headline-lg text-headline-lg md:font-headline-xl md:text-headline-xl text-on-surface">Ví của tôi</h1>
+    <header className="flex flex-col gap-1"><h1 className="nx-page-title">Ví của tôi</h1>
       <p className="font-body-md text-body-md text-on-surface-variant">Số dư ví dùng để thanh toán đơn hàng, nhận tiền hoàn và rút về tài khoản ngân hàng.</p></header>
     <QueryState pending={q.isPending} error={q.error}>{w && <>
       <section className="rounded-xl bg-surface-container-low p-6 flex flex-wrap items-center justify-between gap-4" aria-label="Số dư ví">

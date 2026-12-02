@@ -170,7 +170,7 @@ export function BuyerDashboardPage() {
           <p className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-[#D4B483]">
             Không gian nhà sưu tầm • Living Vault
           </p>
-          <h1 className="mt-1.5 font-serif text-[30px] leading-tight tracking-[-0.015em] text-[#F4F5F1] sm:text-[38px]">
+          <h1 className="mt-1.5 nx-page-title">
             SỔ BỘ TỔNG QUAN
           </h1>
           <p className="mt-1 text-[13.5px] text-white/65">

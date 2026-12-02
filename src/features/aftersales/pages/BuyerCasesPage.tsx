@@ -35,7 +35,7 @@ export function BuyerCasesPage() {
   return <div className="space-y-6">
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div className="space-y-1">
-        <h1 className="font-headline-lg text-headline-lg">Khiếu nại, hủy đơn và hoàn tiền</h1>
+        <h1 className="nx-page-title">Khiếu nại, hủy đơn và hoàn tiền</h1>
         <p className="font-body-md text-body-md text-on-surface-variant">Gửi yêu cầu cho một đơn ở bên dưới, hoặc chọn hồ sơ để xem tiến độ và kết quả hoàn tiền.</p>
       </div>
       <Link to="orders" className="nx-btn-secondary">Đơn hàng của tôi</Link>

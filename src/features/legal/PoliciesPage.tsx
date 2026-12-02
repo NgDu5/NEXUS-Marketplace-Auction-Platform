@@ -26,7 +26,7 @@ export function PoliciesPage({ slug }: { slug?: string }) {
   return (
     <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-6 px-4 pb-20 pt-6 sm:px-6">
       <header className="flex flex-col gap-2">
-        <h1 className="font-headline-lg text-headline-lg text-on-surface">Chính sách và quy định</h1>
+        <h1 className="nx-page-title">Chính sách và quy định</h1>
         <p className="max-w-2xl font-body-md text-body-md text-on-surface-variant">Phiên bản {LEGAL_VERSION}, hiệu lực từ {LEGAL_EFFECTIVE}. Áp dụng cho mọi người dùng sàn NEXUS.</p>
       </header>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

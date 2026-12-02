@@ -39,7 +39,7 @@ export function CatalogPage() {
   return <div className="max-w-[1440px] mx-auto w-full px-gutter-mobile md:px-margin py-space-xl flex flex-col gap-space-xl">
     <nav className="flex flex-wrap items-center gap-space-xs font-label-md text-label-md text-on-surface-variant" aria-label="Đường dẫn trang"><Link to="" className="hover:text-primary transition-colors">Trang chủ</Link><Icon name="chevron_right" className="text-[14px] text-outline" /><Link to="catalog" className="hover:text-primary transition-colors">Danh mục sản phẩm</Link><Icon name="chevron_right" className="text-[14px] text-outline" /><span className="text-on-surface font-medium">{categoryName ? String(categoryName) : 'Tất cả sản phẩm đang mở bán'}</span></nav>
     <div className="flex flex-col md:flex-row md:items-end justify-between gap-space-md pb-space-lg">
-      <div className="flex flex-col gap-space-xs max-w-3xl"><h1 className="font-display-lg-mobile text-display-lg-mobile md:font-headline-xl md:text-headline-xl text-on-surface tracking-tight text-balance">Bộ sưu tập giám tuyển</h1><p className="font-body-md text-body-md text-on-surface-variant">Sản phẩm mua ngay với giá cố định. Bấm tên người bán để xem cửa hàng của họ.</p></div>
+      <div className="flex flex-col gap-space-xs max-w-3xl"><h1 className="nx-page-title lg:text-5xl text-balance">Bộ sưu tập</h1><p className="font-body-md text-body-md text-on-surface-variant">Sản phẩm mua ngay với giá cố định. Bấm tên người bán để xem cửa hàng của họ.</p></div>
       <div className="flex flex-wrap gap-x-5 gap-y-1">
         <Link to="recently-viewed" className={utilityLinkCls}>
           <Icon name="history" className="text-[18px] leading-none" /><span>Sản phẩm đã xem</span>

@@ -11,7 +11,7 @@ export function ReputationPage() {
   const r = q.data;
   const block = activeSuspension(r);
   return <div className="flex flex-col gap-6">
-    <header className="flex flex-col gap-1"><h1 className="font-headline-lg text-headline-lg md:font-headline-xl md:text-headline-xl text-on-surface">Uy tín của tôi</h1>
+    <header className="flex flex-col gap-1"><h1 className="nx-page-title">Uy tín của tôi</h1>
       <p className="font-body-md text-body-md text-on-surface-variant">{RULE_TEXT}</p></header>
     <QueryState pending={q.isPending} error={q.error}>{r && <>
       {block && <SuspensionNotice s={block} serverTime={r.server_time} />}
