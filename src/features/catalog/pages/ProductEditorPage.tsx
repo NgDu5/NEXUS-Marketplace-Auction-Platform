@@ -21,10 +21,7 @@ export function ProductEditorPage({ id }: { id?: string }) {
   return <>
     <ProductEditorForm key={id ?? 'new'} current={current} mode={query.get('mode') === 'auction' ? 'auction' : 'sale'} categories={categories.data ?? []} onSaved={async (p) => {
       await Promise.all([catalogKeys.sellerProducts, catalogKeys.lists, catalogKeys.product(p.id)].map((queryKey) => client.invalidateQueries({ queryKey })));
-      const edit = 'seller/products/' + p.id + '/edit';
-      if (id) go(edit + '?saved=1');
-      else if (supportsDossier(categoryCode(p.category_id))) go(edit + '?dossier=1');
-      else go('seller/products?saved=' + p.id);
+      go('seller/products?saved=' + p.id);
     }} />
     {id && current && supportsDossier(selectedCode) && <DossierEditor key={id} id={id} camera={selectedCode === 'CAMERAS'}
       published={current.status === 'ACTIVE' && current.moderation_status === 'APPROVED'} focus={query.get('dossier') === '1'} />}

@@ -49,6 +49,7 @@ export function ProductEditorForm({ current, categories, onSaved, mode }: { curr
   const [amount, setAmount] = useState(String((auction ? current?.estimated_value : current?.price_amount) ?? ''));
   const [agreed, setAgreed] = useState(false);
   const schema = categories.find((c) => c.id === categoryId)?.attribute_schema ?? [];
+  const visibleSchema = schema.filter((f) => f.key !== 'freshness');
   const showDocuments = schema.some((f) => f.key === 'papers') && papers === WITH_PAPERS;
   const dropError = (name: string) => setErrors((all) => { if (!all[name]) return all; const rest = { ...all }; delete rest[name]; return rest; });
 
@@ -105,6 +106,15 @@ export function ProductEditorForm({ current, categories, onSaved, mode }: { curr
     if (!agreed) found.rules = 'Đọc quy định đăng bán và đánh dấu cam đoan trước khi lưu.';
     setErrors(found); setError(null);
     if (Object.keys(found).length > 0) { requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()); return; }
+    const freshness = schema.find((f) => f.key === 'freshness');
+    if (auction && freshness && !form['attr.freshness'] && freshness.options.length > 0) {
+      const existing = current?.attributes?.freshness;
+      form['attr.freshness'] = existing && freshness.options.includes(existing)
+        ? existing
+        : form.condition === 'USED'
+          ? (freshness.options.find((o) => o.toLowerCase().includes('đã qua sử dụng')) ?? freshness.options[freshness.options.length - 1])
+          : freshness.options[0];
+    }
     setBusy(true);
     // an auction product always sends its evidence photos; a fixed-price one only when its category says there are papers
     const body = toProductBody(form, image, current, auction || showDocuments ? documents : [], images.slice(1));
@@ -143,7 +153,7 @@ export function ProductEditorForm({ current, categories, onSaved, mode }: { curr
     {current && current.moderation_status === 'REJECTED' && <Notice tone="error" title="Sản phẩm bị từ chối" className="mb-6">{current.moderation_reason || 'Nhân viên không nêu lý do.'} Chỉnh sửa rồi gửi duyệt lại.</Notice>}
     {current && current.moderation_status === 'PENDING' && <Notice tone="info" title="Đang chờ nhân viên duyệt" className="mb-6">Sản phẩm chưa hiển thị công khai. Sửa nội dung hoặc ảnh sẽ đưa sản phẩm về trạng thái chờ duyệt.</Notice>}
     {current && current.moderation_status === 'APPROVED' && <Notice tone="ok" className="mb-6">Đã được duyệt. Sửa tên, mô tả, giá, ảnh hoặc danh mục sẽ phải duyệt lại.</Notice>}
-    {query.get('saved') === '1' && <Notice tone="ok" title={`Đã lưu sản phẩm (phiên bản v${current?.version})`} className="mb-6">{current?.ever_stocked === false ? 'Sản phẩm chưa nhập tồn: vào Tồn kho để nhập số lượng trước khi bán hoặc tạo phiên đấu giá. ' : ''}Bước tiếp theo: {current?.moderation_status === 'DRAFT' || current?.moderation_status === 'REJECTED' ? 'gửi duyệt ở Danh sách sản phẩm; sản phẩm chỉ hiển thị công khai sau khi nhân viên duyệt.' : 'theo dõi trạng thái duyệt ở Danh sách sản phẩm.'}</Notice>}
+    {query.get('saved') === '1' && <Notice tone="ok" className="mb-6"><span className="font-label-lg text-label-lg text-on-surface">Lưu thành công</span></Notice>}
     {!current && <Notice tone="info" title="Sản phẩm hiển thị sau khi được duyệt" className="mb-6">Sau khi lưu, hãy gửi duyệt ở Danh sách sản phẩm. Nhân viên kiểm tra rồi mới đưa sản phẩm lên sàn; bạn không cần chọn trạng thái xuất bản.</Notice>}
     {auction && <Notice tone="info" title="Lưu ý khi đăng sản phẩm đấu giá" className="mb-6">Mỗi phiên đấu giá một sản phẩm độc bản. Ảnh và mô tả phải đúng với hàng thật, người bán chịu trách nhiệm về tính xác thực. Không đăng hàng cấm, bảo vật quốc gia hoặc di vật, cổ vật thuộc sở hữu nhà nước. Nhân viên kiểm duyệt xem ảnh, mô tả, giá trị ước tính và căn cứ trước khi sản phẩm được lên phiên; giá trị mỗi phiên bị giới hạn theo cấp tin cậy của người bán, xem mục Cấp tin cậy & gói.</Notice>}
     <ErrorMessage error={error} className="mb-6" />
@@ -171,8 +181,8 @@ export function ProductEditorForm({ current, categories, onSaved, mode }: { curr
             </div>}
           </section>}
         </div>)}
-        {schema.length > 0 && section('Thông tin theo danh mục', <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" data-testid="category-fields">
-          {schema.map((f) => { const name = 'attr.' + f.key; return <label key={categoryId + f.key} className="nx-label">{f.label}{f.required && auction ? ' *' : ''}
+        {visibleSchema.length > 0 && section('Thông tin theo danh mục', <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" data-testid="category-fields">
+          {visibleSchema.map((f) => { const name = 'attr.' + f.key; return <label key={categoryId + f.key} className="nx-label">{f.label}{f.required && auction ? ' *' : ''}
             {f.type === 'select'
               ? <select name={name} {...(f.key === 'papers' ? { value: papers, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => setPapers(e.target.value) } : { defaultValue: current?.attributes?.[f.key] ?? '' })} className="nx-input h-11" {...bad(name)}><option value="">Chọn…</option>{f.options.map((o) => <option key={o} value={o}>{o}</option>)}</select>
               : <input name={name} maxLength={f.type === 'number' ? 4 : 120} inputMode={f.type === 'number' ? 'numeric' : undefined} defaultValue={current?.attributes?.[f.key] ?? ''} className="nx-input h-11" {...bad(name)} />}

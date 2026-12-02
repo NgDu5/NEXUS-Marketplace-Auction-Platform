@@ -4,6 +4,7 @@ import { useRoute, withQuery } from '../../../shared/lib/router';
 import { sellerProductsQuery } from '../api';
 import { SellerProductStats } from '../components/SellerProductStats';
 import { SellerProductTable } from '../components/SellerProductTable';
+import { ListingGuideHint } from '../components/ListingGuideHint';
 import { countByStatus, filterSellerProducts, sortSellerProducts, type SellerKind, type SellerSort, type SortDir } from '../model';
 import type { ProductStatus } from '../types';
 import { go } from '../../../shared/lib/navigation';
@@ -27,11 +28,10 @@ export function SellerProductsPage() {
   const products = useQuery(sellerProductsQuery());
   const all = useMemo(() => products.data ?? [], [products.data]);
   const list = sortSellerProducts(filterSellerProducts(all, status, text, kind), sort, dir);
-  const savedProduct = saved ? all.find((p) => p.id === saved) : undefined;
   return <>
-    <SellerHeader crumb="Danh sách sản phẩm" title="Quản lý sản phẩm & niêm yết"
+    <SellerHeader crumb="Danh sách sản phẩm" title="Quản lý sản phẩm & niêm yết" titleAside={<ListingGuideHint />}
       actions={<><Link to="seller/products/new?mode=sale" className="nx-btn-secondary"><Icon name="add" className="text-[18px]" />Đăng bán</Link><Link to="seller/products/new?mode=auction" className="nx-btn"><Icon name="gavel" className="text-[18px]" />Đăng đấu giá</Link></>} />
-    {saved && <Notice tone="ok" title="Đã tạo sản phẩm" className="mb-6">{savedProduct ? <>“{savedProduct.title}” đã được lưu{savedProduct.moderation_status === 'DRAFT' ? '. Bước tiếp theo: bấm Gửi duyệt để nhân viên kiểm duyệt' : ''}{savedProduct.ever_stocked === false ? '; nhập tồn trong mục Tồn kho trước khi bán hoặc tạo phiên đấu giá' : ''}.</> : 'Sản phẩm đã được lưu.'}</Notice>}
+    {saved && <Notice tone="ok" className="mb-6"><span className="font-label-lg text-label-lg text-on-surface">Lưu thành công</span></Notice>}
     <SellerProductStats all={all} />
     <section className="rounded-xl bg-surface-container-low p-4 mb-6 flex flex-col gap-3">
       <div className="flex gap-2 overflow-x-auto" role="tablist" aria-label="Loại hàng" data-testid="kind-tabs">{KIND_TABS.map(([k, l]) => <button key={k || 'all'} type="button" role="tab" aria-selected={kind === k} onClick={() => go(withQuery('seller/products', { status: status || undefined, kind: k || undefined }))} className={kind === k ? 'nx-btn h-9 px-4' : 'nx-btn-secondary h-9 px-4'}>{l}</button>)}</div>
