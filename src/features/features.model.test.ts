@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ApiError } from '../shared/api/client';
-import { nextMinimum, discovery, sellerGroups, bidAccess, defaultEventId, slotsLeft, joinableEvents } from './auctions/model';
+import { nextMinimum, discovery, sellerGroups, bidAccess, defaultEventId, slotsLeft, joinableEvents, otherLiveAuctions } from './auctions/model';
 import type { AuctionEvent, EventQuota } from './auctions/types';
 import { sortProducts, canQuickBuy, relatedProducts, toProductBody } from './catalog/model';
 import { isQuoteRejection, quoteSignature, shortLines } from './checkout/model';
@@ -164,6 +164,17 @@ describe('auctions model', () => {
     expect(bidAccess(detail, { id: 'other' }, () => true).canBid).toBe(true);
     expect(bidAccess(detail, { id: 'other' }, () => false).canBid).toBe(false);
     expect(bidAccess(detail, undefined, () => true).canBid).toBe(false);
+  });
+  it('otherLiveAuctions filters only ACTIVE lots excluding the current auction, sorted soonest first', () => {
+    const list = [
+      a({ id: 'current', status: 'ACTIVE', ends_at: '2030-01-01T00:00:00Z' }),
+      a({ id: 'later', status: 'ACTIVE', ends_at: '2030-01-03T00:00:00Z' }),
+      a({ id: 'soonest', status: 'ACTIVE', ends_at: '2030-01-02T00:00:00Z' }),
+      a({ id: 'scheduled', status: 'SCHEDULED', ends_at: '2030-01-01T12:00:00Z' }),
+      a({ id: 'ended', status: 'WON', ends_at: '2030-01-01T06:00:00Z' }),
+    ];
+    expect(otherLiveAuctions(list, 'current').map((x) => x.id)).toEqual(['soonest', 'later']);
+    expect(otherLiveAuctions(list, 'current', 1).map((x) => x.id)).toEqual(['soonest']);
   });
   it('seller desk groups cancelled auctions with the ended ones', () => {
     const g = sellerGroups([a({ status: 'DRAFT' }), a({ status: 'CANCELLED' }), a({ status: 'WON' })] as SellerAuction[]);
