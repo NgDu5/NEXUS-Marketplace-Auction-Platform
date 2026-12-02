@@ -152,10 +152,13 @@ describe('auctions model', () => {
     expect(nextMinimum(a({}))).toBe(1000n);
     expect(nextMinimum(a({ highest_amount: '1500' }))).toBe(1600n);
   });
-  it('discovery features the live auction that ends first', () => {
-    const d = discovery([a({ id: '1', ends_at: '2030-02-01T00:00:00Z' }), a({ id: '2', ends_at: '2030-01-01T00:00:00Z' }), a({ id: '3', status: 'SCHEDULED' }), a({ id: '4', status: 'WON' })], 'all');
-    expect(d.featured.id).toBe('2');
-    expect(d.grid.map((x) => x.id)).toEqual(['1', '3', '4']);
+  it('discovery features the hottest live auction (most bids, tie-broken by soonest end)', () => {
+    const dTie = discovery([a({ id: '1', bid_count: '2', ends_at: '2030-02-01T00:00:00Z' }), a({ id: '2', bid_count: '2', ends_at: '2030-01-01T00:00:00Z' }), a({ id: '3', status: 'SCHEDULED' }), a({ id: '4', status: 'WON' })], 'all');
+    expect(dTie.featured.id).toBe('2');
+    expect(dTie.grid.map((x) => x.id)).toEqual(['1', '3', '4']);
+    const dHot = discovery([a({ id: 'soon', bid_count: '1', ends_at: '2030-01-01T00:00:00Z' }), a({ id: 'hot', bid_count: '5', ends_at: '2030-02-01T00:00:00Z' })], 'all');
+    expect(dHot.featured.id).toBe('hot');
+    expect(dHot.grid.map((x) => x.id)).toEqual(['soon']);
     expect(discovery([a({ id: '3', status: 'SCHEDULED' })], 'all').featured.id).toBe('3');
   });
   it('sellers cannot bid on their own auction and need AUCTION.BID', () => {
