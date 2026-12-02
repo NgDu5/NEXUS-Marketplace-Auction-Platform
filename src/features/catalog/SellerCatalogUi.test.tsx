@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SessionContext, type SessionState } from '../identity/hooks/useSession';
 import { ProductEditorPage } from './pages/ProductEditorPage';
@@ -79,12 +79,13 @@ function wrap(node: React.ReactNode) {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   window.location.hash = '';
 });
 
 describe('Seller product editor and listing UI updates', () => {
-  it('hides Độ mới in category fields, skips validating it, and redirects to seller/products after saving', async () => {
+  it('hides Độ mới, shows save-success popup with countdown, and allows returning immediately', async () => {
     expect(
       validateProduct(
         {
@@ -126,8 +127,70 @@ describe('Seller product editor and listing UI updates', () => {
     fireEvent.click(screen.getByTestId('listing-agree'));
     fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/i }));
 
-    await waitFor(() => expect(window.location.hash).toBe('#/seller/products?saved=prod-1'));
+    const dialog = await screen.findByTestId('save-success-dialog');
     expect(savedBody).not.toBeNull();
+    expect(dialog).toHaveTextContent('Lưu thành công');
+    expect(dialog).toHaveTextContent(/Tự động trở về Danh mục sản phẩm sau 5 giây/);
+    expect(window.location.hash).toBe('#/seller/products/prod-1/edit');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /Trở về ngay/i }));
+    expect(window.location.hash).toBe('#/seller/products?saved=prod-1');
+  });
+
+  it('auto-redirects after countdown finishes and lets user cancel redirect cleanly', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes('/categories')) return json(categories);
+        if (url.includes('/seller/products/prod-1') && init?.method === 'PATCH') {
+          return json({ ...existingProduct, version: 7 });
+        }
+        if (url.includes('/seller/products')) return json([existingProduct]);
+        if (url.includes('/seller/program')) return json({ limits: null });
+        return json({});
+      }),
+    );
+
+    window.location.hash = '#/seller/products/prod-1/edit';
+    wrap(<ProductEditorPage id="prod-1" />);
+    await screen.findByTestId('category-fields');
+
+    vi.useFakeTimers();
+
+    // First save: user cancels auto-return
+    fireEvent.click(screen.getByTestId('listing-agree'));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/i }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    const dialog1 = screen.getByTestId('save-success-dialog');
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(dialog1).toHaveTextContent(/sau 4 giây/);
+
+    fireEvent.click(within(dialog1).getByRole('button', { name: /Hủy trở về/i }));
+    expect(screen.queryByTestId('save-success-dialog')).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(6000);
+    });
+    expect(window.location.hash).toBe('#/seller/products/prod-1/edit');
+
+    // Second save: let countdown complete to 0
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/i }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId('save-success-dialog')).toHaveTextContent(/sau 5 giây/);
+    for (let i = 0; i < 5; i += 1) {
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+    }
+    expect(window.location.hash).toBe('#/seller/products?saved=prod-1');
   });
 
   it('auto-populates hidden freshness from condition when saving an auction product in a schema category', async () => {
@@ -168,11 +231,13 @@ describe('Seller product editor and listing UI updates', () => {
     fireEvent.click(screen.getByTestId('listing-agree'));
     fireEvent.click(screen.getByRole('button', { name: /Đăng sản phẩm đấu giá/i }));
 
-    await waitFor(() => expect(window.location.hash).toBe('#/seller/products?saved=prod-auc'));
+    const dialog = await screen.findByTestId('save-success-dialog');
     expect((postedBody as { attributes?: Record<string, string> } | null)?.attributes?.freshness).toBe('Đã qua sử dụng (dưới 80%)');
+    fireEvent.click(within(dialog).getByRole('button', { name: /Trở về ngay/i }));
+    await waitFor(() => expect(window.location.hash).toBe('#/seller/products?saved=prod-auc'));
   });
 
-  it('shows only "Lưu thành công" notice, renders "?" hover guide, and left-aligns "Gửi duyệt" under "Chưa gửi duyệt"', async () => {
+  it('shows balanced "?" hover guide, nx-page-title heading, and left-aligned "Gửi duyệt" button', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
@@ -188,10 +253,14 @@ describe('Seller product editor and listing UI updates', () => {
     const notice = await screen.findByRole('status');
     expect(notice).toHaveTextContent('Lưu thành công');
     expect(notice).not.toHaveTextContent('Đã tạo sản phẩm');
-    expect(notice).not.toHaveTextContent('Bước tiếp theo');
+
+    const heading = screen.getByRole('heading', { level: 1, name: 'Quản lý sản phẩm & niêm yết' });
+    expect(heading.className).toContain('nx-page-title');
 
     const trigger = screen.getByTestId('listing-guide-trigger');
     expect(trigger).toHaveTextContent('?');
+    expect(trigger.className).toContain('size-8');
+    expect(trigger.className).toContain('sm:size-10');
     expect(screen.queryByTestId('listing-guide-tooltip')).toBeNull();
     fireEvent.mouseEnter(trigger);
     const tooltip = await screen.findByTestId('listing-guide-tooltip');
