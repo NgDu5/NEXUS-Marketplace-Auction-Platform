@@ -120,6 +120,9 @@ const RULES: Rule[] = [
   fixed('Demo auction reserve', 'Giữ hàng cho phiên đấu giá'),
   fixed('Demo settlement transfer, not OUT', 'Chuyển hàng đã giữ cho đơn của người thắng'),
   fixed('Demo open auction', 'Giữ hàng cho phiên đang mở'),
+  fixed('Fake data only; payments and shipping SIMULATED, no real funds or carrier', 'Dữ liệu mẫu khởi tạo; thanh toán và vận chuyển đang ở chế độ mô phỏng'),
+  fixed('Handoff inferred from verified carrier event; handed_over_at is evidence time, not exact physical handoff time', 'Ghi nhận bàn giao từ sự kiện vận chuyển đã xác minh'),
+  fixed('Verified adapter event; exception reason may be recorded separately', 'Sự kiện vận chuyển đã xác minh từ đơn vị giao hàng'),
 ];
 
 export function systemText(text: string): string {

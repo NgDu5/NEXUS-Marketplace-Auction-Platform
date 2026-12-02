@@ -26,6 +26,9 @@ const SERVER = [
   'Full refund of the sale succeeded', `Bid suspension for 7 days after the violation ${B}`, `Lifted because the violation ${B} was reversed`,
   'Auction cancelled', 'Auction has no bids', 'Auction hold transferred', 'Opening stock at product creation', 'Transaction reservation',
   'One unit held; fixed end, SIMULATED demo', 'Demo opening stock', 'Demo checkout',
+  'Fake data only; payments and shipping SIMULATED, no real funds or carrier',
+  'Handoff inferred from verified carrier event; handed_over_at is evidence time, not exact physical handoff time',
+  'Verified adapter event; exception reason may be recorded separately',
 ];
 const ENGLISH = /\b(the|of|for|and|with|new|released|requested|provider|account|session|order|case|stock|refund|payout|bank|hold|query|answer|Fixed|Auction|Seller|Buyer|Demo|Approved|Rejected|Reset|Other|All|Net|until|reserved|closed|declined|confirmed)\b/;
 
