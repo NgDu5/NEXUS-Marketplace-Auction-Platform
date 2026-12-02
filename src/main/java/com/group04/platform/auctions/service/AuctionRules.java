@@ -39,7 +39,7 @@ class AuctionRules {
     Prices prices(Edit r) { return of(r.startingPrice(), r.increment(), r.reservePrice(), r.buyNowPrice()); }
 
     private static Prices of(String start, String increment, String reserve, String buyNow) {
-        return new Prices(Vnd.parse(start), Vnd.parse(increment), reserve == null ? null : Vnd.parse(reserve), buyNow == null ? null : Vnd.parse(buyNow));
+        return new Prices(Vnd.parse(start), Vnd.parse(increment), reserve == null ? null : Vnd.parse(reserve), buyNow == null ? null : Vnd.parse(buyNow, Vnd.BUY_NOW_MAX));
     }
 
     /** Throws a 409 with a specific code and a message the seller can act on. {@code estimate} is the staff-approved estimated value, null when the product has none. */

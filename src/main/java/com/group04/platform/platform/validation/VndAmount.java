@@ -16,10 +16,24 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface VndAmount {
     String message() default Messages.VND_AMOUNT;
+    long max() default Vnd.MAX;
     Class<?>[] groups() default {};
     Class<? extends Payload>[] payload() default {};
 
     class Check implements ConstraintValidator<VndAmount, String> {
-        @Override public boolean isValid(String value, ConstraintValidatorContext context) { return value == null || Vnd.isValid(value); }
+        private long max = Vnd.MAX;
+
+        @Override public void initialize(VndAmount annotation) { this.max = annotation.max(); }
+
+        @Override public boolean isValid(String value, ConstraintValidatorContext context) {
+            if (value == null || Vnd.isValid(value, max)) return true;
+            if (max != Vnd.MAX) {
+                context.disableDefaultConstraintViolation();
+                context.buildConstraintViolationWithTemplate(
+                    "Số tiền phải là chuỗi số nguyên từ 1.000 đến " + String.format(java.util.Locale.GERMANY, "%,d", max) + " VNĐ.")
+                    .addConstraintViolation();
+            }
+            return false;
+        }
     }
 }

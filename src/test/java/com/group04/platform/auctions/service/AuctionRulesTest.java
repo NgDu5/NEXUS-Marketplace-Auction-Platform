@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.group04.platform.auctions.model.AuctionEventRecord;
 import com.group04.platform.orders.model.SellerLimits;
 import com.group04.platform.platform.Failure;
+import com.group04.platform.platform.validation.Vnd;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -77,5 +78,13 @@ class AuctionRulesTest {
         assertThat(codeOf(() -> rules.checkExposure(earlyWednesday, now))).isNull();
         assertThat(codeOf(() -> rules.checkExposure(shortDemo, now))).isNull();
         assertThatThrownBy(() -> rules.checkExposure(lateWednesday, now)).hasMessageContaining("6 giờ");
+    }
+
+    @Test
+    void buyNowSupportsUpTo130MillionWhenSellerLotCapAllowsIt() {
+        var level3 = limits(3, 500_000_000L);
+        assertThat(Vnd.parse("130000000", Vnd.BUY_NOW_MAX)).isEqualTo(130_000_000L);
+        assertThatThrownBy(() -> Vnd.parse("130000001", Vnd.BUY_NOW_MAX)).isInstanceOf(Failure.class);
+        assertThat(codeOf(() -> rules.check(new AuctionRules.Prices(100_000_000L, 1_000_000L, null, 130_000_000L), level3, 100_000_000L))).isNull();
     }
 }

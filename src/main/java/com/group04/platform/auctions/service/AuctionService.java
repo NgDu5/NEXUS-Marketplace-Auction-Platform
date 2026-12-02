@@ -101,7 +101,7 @@ public class AuctionService {
         for (var listing : catalog.ownListings()) {
             var p = listing.snapshot();
             var reasons = eligibility(p, listing.everStocked(), auctions.hasOpenAuction(p.id()));
-            out.add(new Candidate(p.id(), p.skuCode(), p.title(), p.mainImageRef(), p.availableQuantity(), listing.everStocked(), reasons.isEmpty(), reasons));
+            out.add(new Candidate(p.id(), p.skuCode(), p.title(), p.mainImageRef(), p.availableQuantity(), listing.everStocked(), reasons.isEmpty(), reasons, p.estimatedValue() == null ? null : p.estimatedValue().toString()));
         }
         return out;
     }
