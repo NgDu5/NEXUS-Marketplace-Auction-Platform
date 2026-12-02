@@ -22,7 +22,7 @@ export function PaymentReturnPage() {
   const topup = check?.valid && check.flow === 'WALLET_TOPUP';
   const pack = check?.valid && check.flow === 'SELLER_PACKAGE';
   return <div className="max-w-2xl mx-auto w-full px-gutter-mobile py-space-xl flex flex-col gap-4" data-testid="payment-return">
-    <h1 className="font-headline-lg text-headline-lg">{topup ? 'Kết quả nạp ví' : pack ? 'Kết quả mua gói người bán' : 'Kết quả thanh toán'}</h1>
+    <h1 className="nx-page-title">{topup ? 'Kết quả nạp ví' : pack ? 'Kết quả mua gói người bán' : 'Kết quả thanh toán'}</h1>
     <ErrorMessage error={error} />
     {!check && !error && <p role="status" className="text-on-surface-variant">Đang xác minh kết quả…</p>}
     {check && !check.valid && <Notice tone="error" title="Không xác minh được kết quả">Đường dẫn trả về không hợp lệ hoặc đã bị thay đổi, nên hệ thống không dùng nó. Hãy xem lại trạng thái trong ví hoặc đơn hàng của bạn.</Notice>}

@@ -214,6 +214,9 @@
   .nx-eyebrow {
     @apply font-label-sm text-label-sm uppercase tracking-[0.2em] text-[#c3a47b] font-semibold;
   }
+  .nx-page-title {
+    @apply font-serif text-3xl sm:text-4xl font-bold italic text-[#D4B483] tracking-[-0.015em] leading-[1.14];
+  }
   .nx-chip {
     @apply inline-flex items-center gap-1 px-3 py-1 rounded-full font-label-sm text-label-sm whitespace-nowrap bg-white/10 border border-white/10 text-[#f2f3ef];
   }

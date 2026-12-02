@@ -94,6 +94,7 @@ export function validateProduct(form: Record<string, string>, ctx: { auction: bo
     if (ctx.isNew) { const q = (form.initialQuantity ?? '0').trim(); if (!/^\d{1,6}$/.test(q) || Number(q) > 100000) e.initialQuantity = 'Số lượng ban đầu là số nguyên từ 0 đến 100.000.'; }
   }
   for (const f of ctx.schema) {
+    if (f.key === 'freshness') continue;
     const value = (form['attr.' + f.key] ?? '').trim();
     if (!value) { if (f.required && ctx.auction) e['attr.' + f.key] = (f.type === 'select' ? 'Chọn ' : 'Nhập ') + f.label.toLowerCase() + ' của sản phẩm.'; }
     else if (f.type === 'number' && !/^\d{4}$/.test(value)) e['attr.' + f.key] = f.label + ' gồm 4 chữ số, ví dụ 1998.';

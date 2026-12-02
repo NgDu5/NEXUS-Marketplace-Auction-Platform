@@ -36,7 +36,7 @@ export function MessagesPage({ id }: { id?: string }) {
   const activePanel = !!open || id === 'new' || assistant;
   return <div className="max-w-[1240px] mx-auto w-full px-gutter-mobile md:px-gutter py-space-lg flex flex-col gap-space-lg">
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="font-headline-lg text-headline-lg">Tin nhắn</h1><p className="font-body-md text-body-md text-on-surface-variant mt-1">Trao đổi với cửa hàng, về đơn hàng, hoặc liên hệ bộ phận hỗ trợ Nexus.</p></div>
+      <div><h1 className="nx-page-title">Tin nhắn</h1><p className="font-body-md text-body-md text-on-surface-variant mt-1">Trao đổi với cửa hàng, về đơn hàng, hoặc liên hệ bộ phận hỗ trợ Nexus.</p></div>
       {canAskSupport && !assistant && <div className="flex flex-wrap gap-2">
         <Link to="messages/new?kind=SUPPORT" className="nx-btn-secondary"><Icon name="support_agent" className="text-[18px]" />Nhắn cho hỗ trợ</Link>
         <Link to="messages/assistant" className="nx-btn"><Icon name="help" className="text-[18px]" />Trợ lý hỗ trợ</Link>

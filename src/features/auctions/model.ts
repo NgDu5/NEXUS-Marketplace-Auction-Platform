@@ -9,6 +9,17 @@ export const isOpen = (a: Pick<Auction, 'status'>) => a.status === 'ACTIVE' || a
 
 export const spotlightAuction = (auctions: readonly Auction[]): Auction | undefined => auctions.filter(isOpen).sort((a, b) => a.ends_at.localeCompare(b.ends_at))[0];
 
+/** Other currently ACTIVE auctions excluding `excludeId`, ordered soonest to close first. */
+export const otherLiveAuctions = (
+  auctions: readonly Auction[],
+  excludeId: string,
+  limit = 6,
+): Auction[] =>
+  auctions
+    .filter((a) => a.status === 'ACTIVE' && a.id !== excludeId)
+    .sort((a, b) => a.ends_at.localeCompare(b.ends_at))
+    .slice(0, limit);
+
 /** Top N LIVE (`ACTIVE`) auctions sorted by `bid_count` descending, tie-broken by soonest end. */
 export const topLiveAuctions = (auctions: readonly Auction[], limit = 3): Auction[] =>
   auctions

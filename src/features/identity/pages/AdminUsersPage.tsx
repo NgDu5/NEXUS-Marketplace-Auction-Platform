@@ -6,7 +6,7 @@ import { rolesQuery, USERS_PAGE, usersQuery } from '../api';
 import { UserAdminAside } from '../components/UserAdminAside';
 import { UserFilters } from '../components/UserFilters';
 import { UserRow } from '../components/UserRow';
-import { filterUsers, recentAccountAudit, userCounts, type UserTab } from '../model';
+import { filterUsers, recentAuditActivity, userCounts, type UserTab } from '../model';
 import { Notice, QueryState } from '../../../shared/ui/Feedback';
 import { OpsHeader, Stat } from '../../../shared/ui/OpsHeader';
 import { Pager } from '../../../shared/ui/Pager';
@@ -24,7 +24,7 @@ export function AdminUsersPage() {
   const everyone = users.data ?? [];
   const counts = userCounts(everyone);
   const list = filterUsers(everyone, q, tab);
-  const recent = recentAccountAudit(audit.data ?? []);
+  const recent = recentAuditActivity(audit.data ?? []);
   return <>
     <OpsHeader cols={4} title="Quản trị người dùng & vai trò" stats={<><Stat label="Tài khoản" value={everyone.length} sub="Trong trang này" /><Stat label="Người bán" value={counts.SELLER} sub="Vai trò Người bán" tone="text-secondary" /><Stat label="Bị khóa" value={counts.DISABLED} sub="Phiên đã thu hồi" tone="text-error" /><Stat label="Vai trò" value={roles.data?.length ?? 0} sub="Mỗi tài khoản một vai trò" /></>} />
     {!assign && <Notice tone="info" className="mb-4">Bạn có thể xem và tìm tài khoản. Quản trị viên có quyền đổi vai trò.</Notice>}
@@ -42,6 +42,12 @@ export function AdminUsersPage() {
       <p className="mt-3 font-label-sm text-label-sm text-on-surface-variant">{list.length} tài khoản trên trang {page + 1}</p>
       <Pager className="mt-3" page={page} hasNext={everyone.length >= USERS_PAGE} onPage={setPage} />
     </QueryState>
-    <UserAdminAside canAudit={can('AUDIT_LOG.VIEW')} recent={recent} />
+    <UserAdminAside
+      canAudit={can('AUDIT_LOG.VIEW')}
+      recent={recent}
+      loading={audit.isLoading}
+      error={audit.error}
+      onRetry={() => void audit.refetch()}
+    />
   </>;
 }

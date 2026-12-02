@@ -22,7 +22,7 @@ export function RecentlyViewedPage() {
   return <div className="max-w-[1440px] mx-auto w-full px-gutter-mobile md:px-margin py-space-xl space-y-6">
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 className="font-headline-lg text-headline-lg">Sản phẩm đã xem</h1>
+        <h1 className="nx-page-title">Sản phẩm đã xem</h1>
         <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">Lịch sử xem trên trình duyệt này.</p>
       </div>
       {!!ids.length && scope && <button type="button" className="nx-btn-secondary" onClick={() => clearRecentProducts(scope)}>Xóa lịch sử</button>}

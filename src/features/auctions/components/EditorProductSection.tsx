@@ -4,6 +4,7 @@ import { QueryState } from '../../../shared/ui/Feedback';
 import { Icon } from '../../../shared/ui/Icon';
 import { Link } from '../../../shared/ui/Link';
 import { ProductImage } from '../../../shared/ui/ProductImage';
+import { vnd } from '../../../shared/lib/format';
 
 export function EditorProductSection({ id, candidates, productId, setProductId, product, pending, error }: {
   id: string | undefined; candidates: readonly AuctionCandidate[]; productId: string; setProductId: (id: string) => void; product: EditorProduct | undefined; pending: boolean; error: Error | null;
@@ -36,7 +37,7 @@ export function EditorProductSection({ id, candidates, productId, setProductId, 
             <div className="min-w-0"><p className="font-label-md text-label-md text-on-surface">{c.title} <span className="font-mono text-[11px] text-outline">{c.sku_code}</span></p>
               <ul className="mt-1 flex flex-col gap-1">{c.reasons.map((r) => <li key={r.code} className="font-body-sm text-body-sm text-on-surface-variant" data-reason={r.code}><span className="text-error">{r.message}</span> {r.next_step}</li>)}</ul></div></li>)}</ul></details>}
       </QueryState>}
-      {product && <div className="rounded-lg bg-surface-container p-4 flex flex-col sm:flex-row gap-4"><ProductImage src={product.main_image_ref} alt="" className="w-full sm:w-40 aspect-[4/3] rounded-lg object-cover" /><div><p className="font-label-sm text-label-sm text-primary">{product.sku_code}</p><h3 className="font-headline-md text-headline-md">{product.title}</h3>{product.description && <p className="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">{product.description}</p>}<p className="font-body-sm text-body-sm text-tertiary mt-2 flex items-center gap-1"><Icon name="event_available" className="text-[16px]" />Lên lịch sẽ giữ 1 sản phẩm khả dụng; mỗi sản phẩm chỉ có 1 phiên mở tại một thời điểm.</p></div></div>}
+      {product && <div className="rounded-lg bg-surface-container p-4 flex flex-col sm:flex-row gap-4"><ProductImage src={product.main_image_ref} alt="" className="w-full sm:w-40 aspect-[4/3] rounded-lg object-cover" /><div><p className="font-label-sm text-label-sm text-primary">{product.sku_code}</p><h3 className="font-headline-md text-headline-md">{product.title}</h3>{product.description && <p className="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">{product.description}</p>}<p className="mt-1.5 font-body-sm text-body-sm text-on-surface-variant" data-testid="selected-product-estimate">Giá trị ước tính: <strong className="text-primary tabular-nums">{product.estimated_value ? vnd(product.estimated_value) : 'Chưa khai báo'}</strong></p><p className="font-body-sm text-body-sm text-tertiary mt-2 flex items-center gap-1"><Icon name="event_available" className="text-[16px]" />Lên lịch sẽ giữ 1 sản phẩm khả dụng; mỗi sản phẩm chỉ có 1 phiên mở tại một thời điểm.</p></div></div>}
     </section>
   );
 }

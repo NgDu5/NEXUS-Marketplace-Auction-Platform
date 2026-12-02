@@ -290,7 +290,9 @@ describe('Buyer Bento Dashboard & Real DB Data Mapping', () => {
 
     wrap(<BuyerDashboardPage />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'SỔ BỘ TỔNG QUAN' })).toBeInTheDocument();
+    const buyerHeading = screen.getByRole('heading', { level: 1, name: 'SỔ BỘ TỔNG QUAN' });
+    expect(buyerHeading).toBeInTheDocument();
+    expect(buyerHeading.className).toContain('nx-page-title');
     await waitFor(() => expect(screen.getByTestId('bento-reputation')).toHaveTextContent('98/100'));
     await waitFor(() => expect(screen.getByTestId('bento-winrate')).toHaveTextContent('33%'));
     expect(screen.getByTestId('bento-bids')).toHaveTextContent('2 lượt');
@@ -344,7 +346,9 @@ describe('Seller, Support & Admin Bento Dashboards (Real API Data)', () => {
 
     wrap(<SellerDashboardPage />, sellerSession);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'SỔ BỘ KINH DOANH' })).toBeInTheDocument();
+    const sellerHeading = screen.getByRole('heading', { level: 1, name: 'SỔ BỘ KINH DOANH' });
+    expect(sellerHeading).toBeInTheDocument();
+    expect(sellerHeading.className).toContain('nx-page-title');
     await waitFor(() => expect(screen.getByTestId('bento-seller-revenue')).toHaveTextContent('5.520.000'));
     expect(screen.getByTestId('bento-seller-activity')).toHaveTextContent('4 lượt giá');
     expect(screen.getByTestId('bento-seller-program')).toHaveTextContent('Gói VIP');
@@ -375,7 +379,9 @@ describe('Seller, Support & Admin Bento Dashboards (Real API Data)', () => {
 
     wrap(<SupportDashboardPage />, supportSession);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'SỔ BỘ ĐIỀU PHỐI' })).toBeInTheDocument();
+    const supportHeading = screen.getByRole('heading', { level: 1, name: 'SỔ BỘ ĐIỀU PHỐI' });
+    expect(supportHeading).toBeInTheDocument();
+    expect(supportHeading.className).toContain('nx-page-title');
     await waitFor(() => expect(screen.getByTestId('bento-ops-reconcile')).toHaveTextContent('1 mục'));
     expect(screen.getByTestId('bento-ops-cases')).toHaveTextContent('1 hồ sơ mở');
     expect(screen.getByTestId('bento-ops-inbox')).toHaveTextContent('1 hội thoại');
@@ -419,7 +425,9 @@ describe('Seller, Support & Admin Bento Dashboards (Real API Data)', () => {
 
     wrap(<AdminDashboardPage />, adminSession);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'SỔ BỘ QUẢN TRỊ' })).toBeInTheDocument();
+    const adminHeading = screen.getByRole('heading', { level: 1, name: 'SỔ BỘ QUẢN TRỊ' });
+    expect(adminHeading).toBeInTheDocument();
+    expect(adminHeading.className).toContain('nx-page-title');
     await waitFor(() => expect(screen.getByTestId('bento-admin-gmv')).toHaveTextContent('8.000.000'));
     expect(screen.getByTestId('bento-admin-refunds')).toHaveTextContent('1 chờ xử lý');
     expect(screen.getByTestId('bento-admin-users')).toHaveTextContent('2 người dùng');

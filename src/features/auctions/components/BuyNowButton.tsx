@@ -7,10 +7,10 @@ import { ActionButton } from '../../../shared/ui/Actions';
 /** Buy-it-now: the lot ends at once at the seller's price. Offered only while the server says so (nobody has bid, or the bids are still under the reserve). */
 export function BuyNowButton({ a }: { a: AuctionDetail }) {
   if (!a.buy_now_available || !a.buy_now_price) return null;
-  return <div className="rounded-lg border border-tertiary/50 bg-tertiary/10 p-4 flex flex-col gap-2" data-testid="buy-now">
+  return <div className="rounded-lg border border-tertiary/50 bg-tertiary/10 px-3.5 py-2.5 flex flex-col gap-1.5" data-testid="buy-now">
     <p className="font-label-md text-label-md text-on-surface">Mua ngay, không cần chờ đấu giá</p>
-    <p className="font-body-sm text-body-sm text-on-surface-variant">Phiên kết thúc ngay khi bạn mua. Giá chốt <span className="text-tertiary font-semibold tabular-nums">{vnd(a.buy_now_price)}</span> cộng cước vận chuyển. Đơn cần thanh toán đúng hạn như người thắng đấu giá.</p>
-    <ActionButton icon="bolt" refresh={auctionEffects} successText={null} className="nx-btn h-11"
+    <p className="font-label-sm text-label-sm text-on-surface-variant leading-snug">Phiên kết thúc ngay khi mua tại <span className="text-tertiary font-semibold tabular-nums">{vnd(a.buy_now_price)}</span> cộng cước vận chuyển.</p>
+    <ActionButton icon="bolt" refresh={auctionEffects} successText={null} className="nx-btn h-10"
       confirm={'Mua ngay với giá ' + vnd(a.buy_now_price) + '? Lệnh mua không thể hủy.'}
       work={async () => { const r = await buyNow(a.id); go(r.order_id ? 'orders/' + r.order_id : 'auctions/' + a.id); }}>Mua ngay {vnd(a.buy_now_price)}</ActionButton>
   </div>;

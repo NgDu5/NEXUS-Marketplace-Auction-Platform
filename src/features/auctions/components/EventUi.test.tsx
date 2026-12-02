@@ -55,6 +55,25 @@ describe('event picker and the 3-lot quota', () => {
     expect(screen.getByText(/Đã đăng 2\/5 sản phẩm · còn 3 suất/)).toBeInTheDocument();
     expect(screen.getByText(/Đã đăng 8\/8 sản phẩm — hết suất/)).toBeInTheDocument();
   });
+
+  it('shows only the first 4 events by default and toggles full list with a button', () => {
+    const events = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6'].map((id, i) =>
+      ev(id, i % 2 === 0 ? 'WEDNESDAY' : 'FRIDAY', i === 0 ? 'RUNNING' : 'UPCOMING'),
+    );
+    render(<EventPicker events={events} quota={[]} value="e1" onChange={() => undefined} />);
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
+    const toggle = screen.getByTestId('toggle-events');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveTextContent('Xem đầy đủ (6 phiên)');
+
+    fireEvent.click(toggle);
+    expect(screen.getAllByRole('radio')).toHaveLength(6);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveTextContent('Thu gọn (chỉ hiện 4 phiên đầu)');
+
+    fireEvent.click(toggle);
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
+  });
 });
 
 describe('auction schedule announcement', () => {

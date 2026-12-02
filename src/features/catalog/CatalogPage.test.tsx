@@ -32,6 +32,10 @@ describe('CatalogPage UI refinements & custom checkbox filter', () => {
     );
 
     expect(screen.queryByText(/Giao hàng bởi Giao Hàng Nhanh/i)).toBeNull();
+    const heading = screen.getByRole('heading', { level: 1, name: 'Bộ sưu tập' });
+    expect(heading).toBeInTheDocument();
+    expect(heading.className).toContain('nx-page-title');
+    expect(screen.queryByText(/giám tuyển/i)).toBeNull();
 
     const viewedLink = screen.getByRole('link', { name: /Sản phẩm đã xem/i });
     const savedLink = screen.getByRole('link', { name: /Tìm kiếm đã lưu/i });

@@ -17,7 +17,7 @@ export function AuctionSchedule({ events, limit = 8 }: { events: readonly Auctio
   }
   const shown = [...days].slice(0, limit);
   return <section aria-labelledby="auction-schedule-title" className="rounded-xl bg-surface-container-low p-5 md:p-6 flex flex-col gap-3" data-testid="auction-schedule">
-    <h1 id="auction-schedule-title" className="font-headline-md text-headline-md md:font-headline-lg md:text-headline-lg flex items-center gap-3"><Icon name="event" className="text-primary text-[28px]" />Lịch đấu giá của sàn</h1>
+    <h1 id="auction-schedule-title" className="nx-page-title flex items-center gap-3"><Icon name="event" className="text-primary text-[32px] not-italic" />Lịch đấu giá của sàn</h1>
     {shown.length === 0
       ? <p className="font-body-md text-body-md text-on-surface-variant">Sàn chưa công bố ngày đấu giá mới.</p>
       : <>

@@ -15,6 +15,8 @@ import { Notice, QueryState } from '../../../shared/ui/Feedback';
 import { Link } from '../../../shared/ui/Link';
 import { SellerHeader } from '../../../shared/ui/SellerHeader';
 import { programQuery } from '../../program/api';
+import { sellerProductsQuery } from '../../catalog/api';
+import { AuctionGuideHint } from '../components/AuctionGuideHint';
 
 export function AuctionEditorPage({ id }: { id?: string }) {
   const { query } = useRoute();
@@ -61,6 +63,7 @@ function EditorForm({
   quota: EventQuota[];
 }) {
   const { me } = useSession();
+  const sellerProducts = useQuery(sellerProductsQuery());
   const editor = useAuctionEditor({
     userId: me?.id,
     draft,
@@ -70,17 +73,18 @@ function EditorForm({
     initialIncrement,
     events,
     quota,
+    sellerProducts: sellerProducts.data,
   });
   const { productId, setProductId, product, busy, error } = editor;
   const maxRelist = useQuery(programQuery()).data?.limits?.max_auto_relist;
   return <>
-    <SellerHeader crumb={id ? 'Sửa phiên nháp' : 'Khởi tạo phiên'} title={id ? 'Sửa nháp phiên đấu giá' : 'Thiết lập & khởi tạo phiên đấu giá độc bản'} />
+    <SellerHeader crumb={id ? 'Sửa phiên nháp' : 'Khởi tạo phiên'} title={id ? 'Sửa nháp phiên đấu giá' : 'Thiết lập & khởi tạo phiên đấu giá độc bản'} titleAside={<AuctionGuideHint />} />
     {!id && <CreateRecoveryCard onDone={(r) => go(r.status === 'DRAFT' ? 'seller/auctions' : 'auctions/' + r.id)} />}
     {id && draft && isPast(draft.ends_at) && <Notice tone="warn" className="mb-6" title="Phiên chung của nháp đã hết giờ nhận sản phẩm">Chọn một phiên chung khác rồi lưu/lên lịch. Máy chủ từ chối lên lịch vào phiên đã hết giờ.</Notice>}
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
       <div className="xl:col-span-8 flex flex-col gap-6">
         <EditorProductSection id={id} candidates={candidates.data ?? []} productId={productId} setProductId={setProductId} product={product} pending={candidates.isPending} error={candidates.error} />
-        <EditorParamsSection maxRelist={maxRelist} events={events} quota={quota} eventId={editor.eventId} setEventId={editor.setEventId} price={editor.price} setPrice={editor.setPrice} inc={editor.inc} setInc={editor.setInc} reserve={editor.reserve} setReserve={editor.setReserve} buyNow={editor.buyNowPrice} setBuyNow={editor.setBuyNowPrice} autoRelist={editor.autoRelist} setAutoRelist={editor.setAutoRelist} />
+        <EditorParamsSection maxRelist={maxRelist} estimatedValue={product?.estimated_value ?? null} events={events} quota={quota} eventId={editor.eventId} setEventId={editor.setEventId} price={editor.price} setPrice={editor.setPrice} inc={editor.inc} setInc={editor.setInc} reserve={editor.reserve} setReserve={editor.setReserve} buyNow={editor.buyNowPrice} setBuyNow={editor.setBuyNowPrice} autoRelist={editor.autoRelist} setAutoRelist={editor.setAutoRelist} />
         <EditorActions draft={draft} productId={productId} busy={busy} error={error} onSave={(schedule) => void editor.submit(schedule, id)} />
       </div>
       <aside className="xl:col-span-4 flex flex-col gap-6">
