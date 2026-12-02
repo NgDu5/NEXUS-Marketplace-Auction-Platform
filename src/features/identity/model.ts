@@ -29,5 +29,7 @@ export const filterUsers = (users: readonly UserRow[], q: string, tab: UserTab) 
 
 export const recentAccountAudit = (audit: readonly AuditEntry[]) => audit.filter((a) => /^(USER|ROLE|AUTH)\./.test(a.action)).slice(0, 3);
 
+export const recentAuditActivity = (audit: readonly AuditEntry[], limit = 3) => audit.slice(0, limit);
+
 /** The label the server gives an address saved without one; it is not worth showing. */
 export const DEFAULT_LABEL = 'Địa chỉ giao hàng';

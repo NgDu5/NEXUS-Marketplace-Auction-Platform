@@ -16,7 +16,22 @@ export function UserRow({ u, roles, assign, self, open, onToggle }: { u: UserDat
   const [error, setError] = useState<Error | null>(null);
   const [busy, setBusy] = useState(false);
   const offered = roles.filter((r) => r.is_active && (r.code !== 'SELLER' || r.code === u.role));
-  const save = async () => { setBusy(true); setError(null); try { await assignRole(u.id, picked as Role_); await client.invalidateQueries({ queryKey: identityKeys.users }); onToggle(); } catch (e) { setError(e as Error); } finally { setBusy(false); } };
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await assignRole(u.id, picked as Role_);
+      await Promise.all([
+        client.invalidateQueries({ queryKey: identityKeys.users }),
+        client.invalidateQueries({ queryKey: operationsKeys.audit }),
+      ]);
+      onToggle();
+    } catch (e) {
+      setError(e as Error);
+    } finally {
+      setBusy(false);
+    }
+  };
   const waiting = u.role === 'SELLER' && u.seller_approved === false;
   return <>
     <tr data-user={u.email} role="row" className="max-xl:grid max-xl:grid-cols-[1fr_auto] max-xl:gap-2 max-xl:p-4">
