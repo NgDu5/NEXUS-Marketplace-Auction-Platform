@@ -22,4 +22,38 @@ describe('R01 bid form at every width', () => {
     expect(hidingAncestors(form)).toEqual([]);
     sessionStorage.clear();
   });
+
+  it('renders unified header, reflects leading/owner state on CTA without duplicate alert banners, and uses one-line footer', () => {
+    sessionStorage.setItem('nexus.session', 'x');
+    try {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const { rerender } = render(
+        <QueryClientProvider client={client}>
+          <SessionProvider>
+            <BidPanel a={auction} id="a1" lead="1000000" leading={true} access={{ open: true, own: false, canBid: true }} initial={undefined} />
+          </SessionProvider>
+        </QueryClientProvider>,
+      );
+
+      expect(screen.getByTestId('bid-price-header')).toBeInTheDocument();
+      expect(screen.getByTestId('lead-price')).toHaveTextContent('1.000.000 ₫');
+      expect(screen.getByTestId('min-price')).toHaveTextContent('1.000.000 ₫');
+      expect(screen.queryByText(/chưa thể đặt giá tiếp/i)).toBeNull();
+      const cta = screen.getByRole('button', { name: /Bạn đang dẫn đầu phiên/i });
+      expect(cta).toBeDisabled();
+      expect(screen.getByTestId('bid-panel-footer')).toHaveTextContent('Phí vận chuyển: 30.000 ₫ · Thanh toán khi thắng phiên');
+
+      rerender(
+        <QueryClientProvider client={client}>
+          <SessionProvider>
+            <BidPanel a={auction} id="a1" lead="1000000" leading={false} access={{ open: true, own: true, canBid: false }} initial={undefined} />
+          </SessionProvider>
+        </QueryClientProvider>,
+      );
+      expect(screen.queryByText(/người bán không được đặt giá/i)).toBeNull();
+      expect(screen.getByTestId('bid-cta-disabled')).toHaveTextContent('Đây là phiên của bạn');
+    } finally {
+      sessionStorage.clear();
+    }
+  });
 });
