@@ -27,7 +27,7 @@ public final class AuctionResponses {
     public record Reason(String code, String message, String nextStep) {}
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-    public record Candidate(UUID productId, String skuCode, String title, String mainImageRef, int availableQuantity, boolean everStocked, boolean eligible, List<Reason> reasons) {}
+    public record Candidate(UUID productId, String skuCode, String title, String mainImageRef, int availableQuantity, boolean everStocked, boolean eligible, List<Reason> reasons, String estimatedValue) {}
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record WithOrder(@JsonUnwrapped Summary auction, UUID orderId) {}
