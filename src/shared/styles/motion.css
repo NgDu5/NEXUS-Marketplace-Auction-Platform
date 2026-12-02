@@ -435,8 +435,20 @@
   will-change: transform;
 }
 
+@keyframes nx-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-5px, 0, 0); }
+  40% { transform: translate3d(5px, 0, 0); }
+  60% { transform: translate3d(-3px, 0, 0); }
+  80% { transform: translate3d(3px, 0, 0); }
+}
+.nx-shake {
+  animation: nx-shake 340ms var(--ease-smooth) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .nx-ken-burns {
+  .nx-ken-burns,
+  .nx-shake {
     animation: none !important;
   }
 }
