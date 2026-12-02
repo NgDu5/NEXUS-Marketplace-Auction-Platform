@@ -1,18 +1,16 @@
-import { useQuery } from '@tanstack/react-query';
 import type { AuctionDetail, BidLine } from '../types';
-import { productQuery } from '../../catalog/api';
+import { useAuctionImages } from '../hooks/useAuctionImages';
 import { PhotoStrip } from '../../catalog/components/product/PhotoStrip';
 import { BidHistory } from './BidHistory';
 
 export function AuctionMedia({ a, bids = a.bids }: { a: AuctionDetail; bids?: readonly BidLine[] }) {
-  // the cover is the one frozen with the auction; the other angles come from the product page while it is public
-  const product = useQuery({ ...productQuery(a.product_id), enabled: !!a.product_id, retry: false });
-  const others = product.data?.main_image_ref === a.image_ref_snapshot ? product.data.gallery ?? [] : [];
+  const images = useAuctionImages(a.product_id, a.image_ref_snapshot);
   return (
     <section className="rounded-xl">
       <PhotoStrip
         key={a.id}
-        images={[a.image_ref_snapshot, ...others]}
+        images={images}
+        autoPlayMs={5000}
         title={a.product_title_snapshot}
         badge={
           <div className="pointer-events-none absolute inset-x-0 bottom-0 p-5 pr-24 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/75 to-transparent">

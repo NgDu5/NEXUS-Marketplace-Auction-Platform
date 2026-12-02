@@ -24,7 +24,7 @@ export const otherLiveAuctions = (
 export const topLiveAuctions = (auctions: readonly Auction[], limit = 3): Auction[] =>
   auctions
     .filter((a) => a.status === 'ACTIVE')
-    .sort((a, b) => Number(BigInt(b.bid_count) - BigInt(a.bid_count)) || a.ends_at.localeCompare(b.ends_at))
+    .sort((a, b) => Number(BigInt(b.bid_count ?? '0') - BigInt(a.bid_count ?? '0')) || a.ends_at.localeCompare(b.ends_at))
     .slice(0, limit);
 
 export type DiscoveryTab = 'all' | 'live' | 'soon' | 'ended';
@@ -33,7 +33,7 @@ export function discovery(all: readonly Auction[], tab: DiscoveryTab) {
   const live = all.filter((a) => a.status === 'ACTIVE');
   const soon = all.filter((a) => a.status === 'SCHEDULED');
   const ended = all.filter((a) => !isOpen(a));
-  const featured = [...live].sort((a, b) => a.ends_at.localeCompare(b.ends_at))[0] ?? soon[0];
+  const featured = topLiveAuctions(live, 1)[0] ?? soon[0];
   const grid = (tab === 'live' ? live : tab === 'soon' ? soon : tab === 'ended' ? ended : all).filter((a) => a !== featured);
   return { live, soon, ended, featured, grid };
 }

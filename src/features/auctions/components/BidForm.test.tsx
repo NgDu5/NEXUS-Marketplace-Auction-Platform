@@ -45,6 +45,30 @@ describe('FE-04 bid input', () => {
     r.rerender(wrap(<BidForm auction={auction('1000000')} />, client));
     expect((screen.getByTestId('bid-input') as HTMLInputElement).value).toBe('1.100.000');
   });
+
+  it('quick increment buttons add full +1x, +2x, +5x step on top of next minimum from turn 1 onward', () => {
+    const client = new QueryClient();
+    const firstTurn = auction(null, { starting_price: '1000000', bid_increment: '50000' });
+    const r = render(wrap(<BidForm auction={firstTurn} />, client));
+    const input = screen.getByTestId('bid-input') as HTMLInputElement;
+    expect(input.value).toBe('1.000.000');
+
+    fireEvent.click(screen.getByRole('button', { name: '+50.000 ₫' }));
+    expect(input.value).toBe('1.050.000');
+    fireEvent.click(screen.getByRole('button', { name: '+100.000 ₫' }));
+    expect(input.value).toBe('1.100.000');
+    fireEvent.click(screen.getByRole('button', { name: '+250.000 ₫' }));
+    expect(input.value).toBe('1.250.000');
+
+    const secondTurn = auction('1000000', { starting_price: '1000000', bid_increment: '50000' });
+    r.rerender(wrap(<BidForm auction={secondTurn} />, client));
+    fireEvent.click(screen.getByRole('button', { name: '+50.000 ₫' }));
+    expect((screen.getByTestId('bid-input') as HTMLInputElement).value).toBe('1.100.000');
+    fireEvent.click(screen.getByRole('button', { name: '+100.000 ₫' }));
+    expect((screen.getByTestId('bid-input') as HTMLInputElement).value).toBe('1.150.000');
+    fireEvent.click(screen.getByRole('button', { name: '+250.000 ₫' }));
+    expect((screen.getByTestId('bid-input') as HTMLInputElement).value).toBe('1.300.000');
+  });
 });
 
 describe('R-04 mobile bid confirmation sheet', () => {

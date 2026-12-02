@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { useImageCycle } from '../../../../shared/hooks/useImageCycle';
 import { ProductImage } from '../../../../shared/ui/ProductImage';
 
 /** The photos of one item: a large view and, when there is more than one angle, small pictures to choose from. */
-export function PhotoStrip({ images, title, badge, overlay }: { images: readonly string[]; title: string; badge?: ReactNode; overlay?: ReactNode }) {
-  const [selected, setSelected] = useState(0);
+export function PhotoStrip({ images, title, badge, overlay, autoPlayMs = 0 }: { images: readonly string[]; title: string; badge?: ReactNode; overlay?: ReactNode; autoPlayMs?: number }) {
+  const [selected, setSelected] = useImageCycle(images.length, autoPlayMs);
   const shown = images[selected] ?? images[0];
   return <div className="flex flex-col gap-3">
     <div className="relative rounded-xl overflow-hidden bg-surface-container-lowest aspect-[4/3]">
