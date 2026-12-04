@@ -1,0 +1,17 @@
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local runtime & secrets (never commit)
+.env
+.env.*
+!.env.example
+.local/
+
+# Build & test outputs outside subprojects
+coverage/
+test-results/
+playwright-report/
