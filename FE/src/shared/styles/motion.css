@@ -1,0 +1,469 @@
+/* ==========================================================================
+   Nexus Living Vault — Motion Design System
+   CSS, SVG and transform/opacity/clip-path only. No WebGL, no animation framework.
+   ========================================================================== */
+
+:root {
+  --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-emphasis: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --motion-micro: 180ms;
+  --motion-hover: 300ms;
+  --motion-price: 580ms;
+  --motion-reveal: 800ms;
+  --motion-section: 850ms;
+
+  --motion-botanical: 8500ms;
+}
+
+/* --- 7.1 Editorial typography entrance ---------------------------------- */
+@keyframes nx-rise {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.nx-rise {
+  animation: nx-rise 680ms var(--ease-luxury) both;
+}
+
+/* A gold light sweep across the italic emphasis, run once. */
+@keyframes nx-gold-sweep {
+  0%   { background-position: -140% 0; }
+  65%  { background-position: 240% 0; }
+  100% { background-position: 240% 0; }
+}
+.nx-gold-sweep {
+  background-image: linear-gradient(100deg, transparent 32%, rgba(255, 246, 224, 0.88) 50%, transparent 68%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  background-position: -140% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: nx-gold-sweep 1050ms var(--ease-smooth) 560ms 1 both;
+}
+
+/* --- 7.1 Hero atmosphere & Golden Lot Reveal (~2s choreographed) -------- */
+@keyframes nx-hero-photo {
+  from { opacity: 0; transform: scale(1.035); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.nx-hero-photo {
+  animation: nx-hero-photo 1100ms var(--ease-luxury) both;
+}
+
+@keyframes nx-lot-reveal {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.985); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.nx-lot-reveal {
+  animation: nx-lot-reveal 780ms var(--ease-emphasis) 220ms both;
+}
+
+/* Controlled clip-path reveal for the featured collectible photograph. */
+@keyframes nx-lot-clip {
+  from { clip-path: inset(100% 0 0 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+.nx-lot-clip {
+  animation: nx-lot-clip 880ms var(--ease-emphasis) 300ms both;
+}
+
+@keyframes nx-lot-image {
+  from { transform: scale(1.06); }
+  to   { transform: scale(1); }
+}
+.nx-lot-image {
+  animation: nx-lot-image 1150ms var(--ease-luxury) 300ms both;
+}
+
+/* The champagne-gold circle drawn clockwise around the collectible. */
+.nx-lot-ring {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: nx-lot-ring 1100ms var(--ease-smooth) 520ms forwards;
+}
+@keyframes nx-lot-ring {
+  from { stroke-dashoffset: 1; }
+  to   { stroke-dashoffset: 0; }
+}
+
+/* A single thin light sweep across the product image, never a loop. */
+@keyframes nx-light-sweep {
+  0%   { transform: translate3d(-130%, 0, 0) rotate(10deg); opacity: 0; }
+  22%  { opacity: 0.6; }
+  100% { transform: translate3d(180%, 0, 0) rotate(10deg); opacity: 0; }
+}
+.nx-light-sweep {
+  animation: nx-light-sweep 1050ms var(--ease-smooth) 980ms both;
+}
+
+/* Live auction panel fades upward into place during the reveal sequence. */
+@keyframes nx-panel-in {
+  from { opacity: 0; transform: translate3d(0, 20px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.nx-panel-in {
+  animation: nx-panel-in 760ms var(--ease-luxury) 460ms both;
+}
+
+/* Skip intro replay when already played once in the current session. */
+[data-intro='done'] .nx-rise,
+[data-intro='done'] .nx-gold-sweep,
+[data-intro='done'] .nx-hero-photo,
+[data-intro='done'] .nx-lot-reveal,
+[data-intro='done'] .nx-lot-clip,
+[data-intro='done'] .nx-lot-image,
+[data-intro='done'] .nx-light-sweep,
+[data-intro='done'] .nx-panel-in {
+  animation: none !important;
+}
+[data-intro='done'] .nx-lot-ring {
+  animation: none !important;
+  stroke-dashoffset: 0;
+}
+
+/* --- 7.3 LIVE indicator (1.8s cycle, badge itself stays stable) --------- */
+@keyframes nx-live-dot {
+  0%, 100% { opacity: 0.65; transform: scale(1); }
+  50%      { opacity: 1; transform: scale(1.18); }
+}
+.nx-live-dot {
+  animation: nx-live-dot 1800ms var(--ease-smooth) infinite;
+}
+
+/* --- 7.3 Live bid price transition (580ms old-out / new-in + gold flash) */
+@keyframes nx-price-in {
+  from { opacity: 0; transform: translate3d(0, 65%, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes nx-price-out {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to   { opacity: 0; transform: translate3d(0, -65%, 0); }
+}
+.nx-price-in { animation: nx-price-in var(--motion-price) var(--ease-luxury) both; }
+.nx-price-out { animation: nx-price-out var(--motion-price) var(--ease-smooth) both; }
+
+@keyframes nx-price-flash {
+  0%   { background-color: rgba(195, 164, 123, 0); }
+  25%  { background-color: rgba(195, 164, 123, 0.24); }
+  100% { background-color: rgba(195, 164, 123, 0); }
+}
+.nx-price-flash { animation: nx-price-flash 850ms var(--ease-smooth) both; }
+
+/* --- 7.3 Recent bid activity -------------------------------------------- */
+@keyframes nx-row-in {
+  from { opacity: 0; transform: translate3d(0, -10px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.nx-row-in { animation: nx-row-in 480ms var(--ease-luxury) both; }
+
+@keyframes nx-bid-highlight {
+  0%   { color: #fff6e0; background-color: rgba(219, 195, 156, 0.24); }
+  100% { color: #dbc39c; background-color: transparent; }
+}
+.nx-bid-highlight {
+  border-radius: 4px;
+  padding-inline: 4px;
+  animation: nx-bid-highlight 1100ms var(--ease-smooth) both;
+}
+
+/* --- 7.4 Mechanical countdown (refined per-digit flip) ------------------ */
+@keyframes nx-digit-in {
+  from { opacity: 0; transform: translate3d(0, -52%, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.nx-digit {
+  display: inline-block;
+  animation: nx-digit-in 280ms var(--ease-emphasis) both;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- 7.2 Botanical ambient motion --------------------------------------- */
+.nx-botanical path,
+.nx-botanical line,
+.nx-botanical circle {
+  stroke-dasharray: var(--dash, 420);
+  stroke-dashoffset: var(--dash, 420);
+  transition: stroke-dashoffset 1700ms var(--ease-smooth);
+}
+.nx-botanical[data-drawn='true'] path,
+.nx-botanical[data-drawn='true'] line,
+.nx-botanical[data-drawn='true'] circle {
+  stroke-dashoffset: 0;
+}
+
+/* Very slow, very small sway — decorative leaves only. */
+@keyframes nx-sway {
+  0%, 100% { transform: rotate(-1.3deg); }
+  50%      { transform: rotate(1.3deg); }
+}
+.nx-sway {
+  transform-origin: 50% 100%;
+  animation: nx-sway var(--motion-botanical) var(--ease-smooth) infinite;
+}
+.nx-sway-slow {
+  transform-origin: 50% 0%;
+  animation: nx-sway 11500ms var(--ease-smooth) infinite;
+}
+
+@keyframes nx-blossom-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0.22; }
+  50%      { transform: translate3d(2px, -4px, 0) rotate(5deg); opacity: 0.34; }
+}
+.nx-blossom-drift {
+  animation: nx-blossom-drift 13000ms var(--ease-smooth) infinite;
+}
+
+/* Randomized twinkling champagne-gold fireflies: per-particle drift vectors and asynchronous blink curves. */
+@keyframes nx-firefly-a {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0) scale(0.45); }
+  18%  { opacity: calc(var(--ff-peak, 0.95) * 0.78); transform: translate3d(calc(var(--ff-dx, 10px) * 0.35), calc(var(--ff-dy, -22px) * 0.28), 0) scale(1.04); }
+  36%  { opacity: var(--ff-peak, 0.95); transform: translate3d(calc(var(--ff-dx, 10px) * 0.72), calc(var(--ff-dy, -22px) * 0.56), 0) scale(1.25); }
+  62%  { opacity: calc(var(--ff-peak, 0.95) * 0.75); transform: translate3d(calc(var(--ff-dx, 10px) * 0.45), calc(var(--ff-dy, -22px) * 0.84), 0) scale(1.02); }
+  84%  { opacity: 0; transform: translate3d(calc(var(--ff-dx, 10px) * 0.9), var(--ff-dy, -22px), 0) scale(0.48); }
+  100% { opacity: 0; transform: translate3d(var(--ff-dx, 10px), calc(var(--ff-dy, -22px) * 1.08), 0) scale(0.42); }
+}
+
+@keyframes nx-firefly-b {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0) scale(0.45); }
+  22%  { opacity: 0; transform: translate3d(calc(var(--ff-dx, -12px) * 0.25), calc(var(--ff-dy, -20px) * 0.18), 0) scale(0.75); }
+  44%  { opacity: var(--ff-peak, 0.95); transform: translate3d(calc(var(--ff-dx, -12px) * 0.65), calc(var(--ff-dy, -20px) * 0.55), 0) scale(1.22); }
+  68%  { opacity: calc(var(--ff-peak, 0.95) * 0.85); transform: translate3d(calc(var(--ff-dx, -12px) * 0.85), calc(var(--ff-dy, -20px) * 0.82), 0) scale(1.06); }
+  90%  { opacity: 0; transform: translate3d(var(--ff-dx, -12px), var(--ff-dy, -20px), 0) scale(0.46); }
+  100% { opacity: 0; transform: translate3d(var(--ff-dx, -12px), calc(var(--ff-dy, -20px) * 1.05), 0) scale(0.42); }
+}
+
+@keyframes nx-firefly-c {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0) scale(0.48); }
+  16%  { opacity: calc(var(--ff-peak, 0.95) * 0.92); transform: translate3d(calc(var(--ff-dx, 8px) * 0.4), calc(var(--ff-dy, -18px) * 0.3), 0) scale(1.16); }
+  40%  { opacity: calc(var(--ff-peak, 0.95) * 0.32); transform: translate3d(calc(var(--ff-dx, 8px) * -0.3), calc(var(--ff-dy, -18px) * 0.55), 0) scale(0.88); }
+  60%  { opacity: var(--ff-peak, 0.95); transform: translate3d(calc(var(--ff-dx, 8px) * 0.5), calc(var(--ff-dy, -18px) * 0.8), 0) scale(1.22); }
+  82%  { opacity: 0; transform: translate3d(var(--ff-dx, 8px), var(--ff-dy, -18px), 0) scale(0.48); }
+  100% { opacity: 0; transform: translate3d(var(--ff-dx, 8px), calc(var(--ff-dy, -18px) * 1.05), 0) scale(0.42); }
+}
+
+.nx-firefly {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fffaf0 0%, #f5d08a 45%, #d4b483 78%, transparent 100%);
+  box-shadow:
+    0 0 8px 2px rgba(245, 208, 138, 0.85),
+    0 0 18px 5px rgba(212, 180, 131, 0.48),
+    0 0 28px 8px rgba(212, 180, 131, 0.22);
+  filter: blur(0.3px);
+  will-change: transform, opacity;
+}
+.nx-firefly--a { animation-name: nx-firefly-a; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-fill-mode: both; }
+.nx-firefly--b { animation-name: nx-firefly-b; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-fill-mode: both; }
+.nx-firefly--c { animation-name: nx-firefly-c; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-fill-mode: both; }
+
+/* --- 7.7 Scroll reveal -------------------------------------------------- */
+.nx-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition: opacity var(--motion-section) var(--ease-luxury), transform var(--motion-section) var(--ease-luxury);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.nx-reveal[data-shown='true'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* --- 7.5 Product card interaction (hover-capable devices only) ---------- */
+.nx-lot-card {
+  transition: transform var(--motion-hover) var(--ease-luxury), border-color var(--motion-hover) var(--ease-smooth), box-shadow var(--motion-hover) var(--ease-smooth);
+}
+.nx-lot-card-image {
+  transition: transform 650ms var(--ease-luxury);
+}
+.nx-lot-card-arrow {
+  transition: transform var(--motion-hover) var(--ease-luxury);
+}
+@media (hover: hover) {
+  .nx-lot-card:hover {
+    transform: translate3d(0, -4px, 0);
+    border-color: rgba(195, 164, 123, 0.45);
+    box-shadow: 0 24px 56px rgba(8, 11, 7, 0.48);
+  }
+  .nx-lot-card:hover .nx-lot-card-image {
+    transform: scale(1.03);
+  }
+  .nx-lot-card:hover .nx-lot-card-arrow {
+    transform: translate3d(4px, 0, 0);
+  }
+}
+
+/* --- 7.6 Upcoming auction reminder -------------------------------------- */
+@keyframes nx-bell-confirm {
+  0%   { transform: scale(0.85); }
+  45%  { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+.nx-bell-confirm { animation: nx-bell-confirm 420ms var(--ease-emphasis) both; }
+
+@keyframes nx-border-glow {
+  0%   { box-shadow: 0 0 0 0 rgba(195, 164, 123, 0.55); }
+  100% { box-shadow: 0 0 0 10px rgba(195, 164, 123, 0); }
+}
+.nx-border-glow { animation: nx-border-glow 780ms var(--ease-smooth) both; }
+
+/* --- 8. Reduced motion -------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .nx-rise,
+  .nx-gold-sweep,
+  .nx-hero-photo,
+  .nx-lot-reveal,
+  .nx-lot-clip,
+  .nx-lot-image,
+  .nx-light-sweep,
+  .nx-panel-in,
+  .nx-price-in,
+  .nx-price-out,
+  .nx-price-flash,
+  .nx-row-in,
+  .nx-bid-highlight,
+  .nx-digit,
+  .nx-bell-confirm,
+  .nx-border-glow {
+    animation: none !important;
+  }
+  .nx-lot-ring {
+    animation: none !important;
+    stroke-dashoffset: 0;
+  }
+  .nx-live-dot,
+  .nx-sway,
+  .nx-sway-slow,
+  .nx-blossom-drift,
+  .nx-firefly {
+    animation: none !important;
+  }
+  .nx-firefly {
+    display: none;
+  }
+  .nx-reveal {
+    opacity: 1;
+    transform: none;
+    transition: opacity 150ms linear;
+  }
+  .nx-botanical path,
+  .nx-botanical line,
+  .nx-botanical circle {
+    stroke-dashoffset: 0;
+    transition: none;
+  }
+  .nx-lot-card:hover {
+    transform: none;
+  }
+  .nx-chart-line,
+  .nx-chart-bar,
+  .nx-watchlist-fade {
+    animation: none !important;
+  }
+}
+
+/* --- 9. Bento Dashboard Spotlight, Charts & Watchlist ------------------- */
+.nx-bento-card {
+  --mx: -320px;
+  --my: -320px;
+}
+.nx-bento-spotlight {
+  background: radial-gradient(340px circle at var(--mx) var(--my), rgba(212, 180, 131, 0.22), transparent 62%);
+}
+.nx-bento-border-glow {
+  background: radial-gradient(280px circle at var(--mx) var(--my), rgba(212, 180, 131, 0.55), transparent 65%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  padding: 1px;
+}
+
+@keyframes nx-bar-rise {
+  from {
+    transform: scaleY(0.08);
+    opacity: 0.25;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+.nx-chart-bar {
+  transform-origin: bottom;
+  animation: nx-bar-rise 680ms var(--ease-luxury) both;
+}
+
+@keyframes nx-line-draw {
+  from {
+    stroke-dashoffset: var(--line-len, 320);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.nx-chart-line {
+  stroke-dasharray: var(--line-len, 320);
+  stroke-dashoffset: var(--line-len, 320);
+  animation: nx-line-draw 900ms var(--ease-luxury) 120ms forwards;
+}
+
+@keyframes nx-watchlist-fade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+.nx-watchlist-fade {
+  animation: nx-watchlist-fade 360ms var(--ease-luxury) both;
+}
+
+/* Slow gentle Ken Burns zoom for Auth Carousel slides (5s hold) */
+@keyframes nx-ken-burns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05);
+  }
+}
+.nx-ken-burns {
+  animation: nx-ken-burns 5000ms linear forwards;
+  will-change: transform;
+}
+
+@keyframes nx-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-5px, 0, 0); }
+  40% { transform: translate3d(5px, 0, 0); }
+  60% { transform: translate3d(-3px, 0, 0); }
+  80% { transform: translate3d(3px, 0, 0); }
+}
+.nx-shake {
+  animation: nx-shake 340ms var(--ease-smooth) both;
+}
+
+@keyframes nx-crown-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: drop-shadow(0 0 4px rgba(212, 180, 131, 0.5));
+  }
+  50% {
+    transform: translate3d(0, -2.5px, 0) scale(1.06);
+    filter: drop-shadow(0 0 8px rgba(235, 213, 179, 0.85));
+  }
+}
+.nx-crown-float {
+  animation: nx-crown-float 2600ms var(--ease-smooth) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-ken-burns,
+  .nx-shake,
+  .nx-crown-float {
+    animation: none !important;
+  }
+}

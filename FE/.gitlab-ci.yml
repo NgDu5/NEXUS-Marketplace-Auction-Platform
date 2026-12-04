@@ -1,0 +1,25 @@
+workflow:
+  rules:
+    - if: '$NEXUS_CI_ENABLED == "true" && $CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$NEXUS_CI_ENABLED == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$NEXUS_CI_ENABLED == "true" && $CI_PIPELINE_SOURCE == "web"'
+    - when: never
+
+stages: [verify]
+
+fe-verify:
+  stage: verify
+  image: node:24
+  variables:
+    npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  cache:
+    key:
+      files: [package-lock.json]
+    paths: [.npm/]
+  script:
+    - node --version && npm --version
+    - npm ci --prefer-offline --no-audit --no-fund
+    - npm run typecheck
+    - npm run lint
+    - npm test
+    - npm run build

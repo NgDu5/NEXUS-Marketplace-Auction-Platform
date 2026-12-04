@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Ảnh đại diện mặc định">
+  <defs>
+    <radialGradient id="nx-av-bg" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#232B23"/>
+      <stop offset="65%" stop-color="#141A17"/>
+      <stop offset="100%" stop-color="#0B0F0D"/>
+    </radialGradient>
+    <linearGradient id="nx-av-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EFE0C3"/>
+      <stop offset="55%" stop-color="#D4B483"/>
+      <stop offset="100%" stop-color="#B39260"/>
+    </linearGradient>
+  </defs>
+  <rect width="96" height="96" fill="url(#nx-av-bg)"/>
+  <circle cx="48" cy="36" r="15.5" fill="url(#nx-av-gold)" fill-opacity="0.92"/>
+  <path d="M18 92c4-19.5 16.5-29 30-29s26 9.5 30 29z" fill="url(#nx-av-gold)" fill-opacity="0.72"/>
+</svg>
