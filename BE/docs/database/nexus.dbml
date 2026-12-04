@@ -1,0 +1,1840 @@
+// NEXUS Midnight Auction - physical schema (PostgreSQL). Generated from the live database by BE/scripts/gen-schema-docs.py.
+// Import: https://dbdiagram.io/d  ->  Import  ->  DBML.  Money columns are integer VND; ids are uuid; timestamps are timestamptz.
+// Relationships: `-` = one-to-one (the child FK columns are unique), `>` = many-to-one. Nullability of the FK is a column attribute (not null), not drawn on the line.
+
+Table account_role_migration {
+  user_id uuid [pk]
+  previous_roles text[] [not null]
+  assigned_role text [not null]
+  rule text [not null]
+  migrated_at timestamptz [not null, default: `clock_timestamp()`]
+}
+
+Table admin_provinces {
+  code text [pk]
+  name text [not null]
+  supported boolean [not null, default: `false`]
+}
+
+Table admin_wards {
+  code text [pk]
+  province_code text [not null]
+  name text [not null]
+  listed boolean [not null, default: `true`]
+  indexes {
+  (code, province_code) [unique]
+  }
+}
+
+Table announcements {
+  id uuid [pk, default: `gen_random_uuid()`]
+  kind text [not null]
+  message text [not null]
+  entity_id uuid
+  created_by uuid
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  expires_at timestamptz [not null]
+  Note: '''announcements_kind_check: CHECK ((kind = 'AUCTION_EVENT_MOVED'::text))
+  announcements_message_check: CHECK (((char_length(btrim(message)) >= 5) AND (char_length(btrim(message)) <= 400)))
+  announcements_window: CHECK ((expires_at > created_at))'''
+}
+
+Table assistant_actions {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  kind text [not null]
+  params jsonb [not null]
+  summary text [not null]
+  state text [not null, default: `'PROPOSED'::text`]
+  result text
+  result_link text
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  expires_at timestamptz [not null]
+  decided_at timestamptz
+  Note: '''assistant_actions_kind_check: CHECK ((kind = ANY (ARRAY['CANCEL_REQUEST'::text, 'COMPLAINT'::text, 'STAFF_MESSAGE'::text, 'ADD_TO_CART'::text, 'FOLLOW_AUCTION'::text])))
+  assistant_actions_summary_check: CHECK (((char_length(btrim(summary)) >= 3) AND (char_length(btrim(summary)) <= 300)))
+  assistant_actions_state_check: CHECK ((state = ANY (ARRAY['PROPOSED'::text, 'EXECUTED'::text, 'DISMISSED'::text, 'EXPIRED'::text, 'FAILED'::text])))
+  assistant_actions_window: CHECK ((expires_at > created_at))
+  assistant_actions_decided: CHECK (((state = 'PROPOSED'::text) = (decided_at IS NULL)))'''
+}
+
+Table assistant_turns {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  outcome text [not null]
+  rounds integer [not null, default: `0`]
+  tools text[] [not null, default: `'{}'::text[]`]
+  proposed integer [not null, default: `0`]
+  millis integer [not null, default: `0`]
+  Note: '''assistant_turns_outcome_check: CHECK ((outcome = ANY (ARRAY['ANSWERED'::text, 'UNAVAILABLE'::text, 'LIMIT'::text, 'FAILED'::text])))
+  assistant_turns_rounds_check: CHECK (((rounds >= 0) AND (rounds <= 10)))
+  assistant_turns_proposed_check: CHECK ((proposed >= 0))
+  assistant_turns_millis_check: CHECK ((millis >= 0))'''
+}
+
+Table auction_dossier_snapshots {
+  auction_id uuid [pk]
+  dossier jsonb [not null]
+}
+
+Table auction_event_changes {
+  id uuid [pk, default: `gen_random_uuid()`]
+  event_id uuid [not null]
+  old_starts_at timestamptz [not null]
+  old_base_ends_at timestamptz [not null]
+  new_starts_at timestamptz [not null]
+  new_base_ends_at timestamptz [not null]
+  reason text [not null]
+  changed_by uuid [not null]
+  lots_moved integer [not null, default: `0`]
+  changed_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''auction_event_changes_lots: CHECK ((lots_moved >= 0))
+  auction_event_changes_reason: CHECK (((length(btrim(reason)) >= 5) AND (length(btrim(reason)) <= 300)))
+  auction_event_changes_window: CHECK (((new_base_ends_at > new_starts_at) AND (old_base_ends_at > old_starts_at)))'''
+}
+
+Table auction_events {
+  id uuid [pk, default: `gen_random_uuid()`]
+  slot_key text [not null, unique]
+  kind text [not null]
+  starts_at timestamptz [not null]
+  base_ends_at timestamptz [not null]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''auction_events_kind_values: CHECK ((kind = ANY (ARRAY['WEDNESDAY'::text, 'FRIDAY'::text, 'DEMO'::text])))
+  auction_events_window: CHECK ((base_ends_at > starts_at))
+  auction_events_slot_shape: CHECK ((slot_key ~ '^(WED|FRI|DEMO)-[0-9A-Za-z:_-]+$'::text))'''
+}
+
+Table auction_extensions {
+  id uuid [pk, default: `gen_random_uuid()`]
+  auction_id uuid [not null]
+  bid_id uuid [not null, unique]
+  previous_ends_at timestamptz [not null]
+  new_ends_at timestamptz [not null]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''auction_extensions_step: CHECK ((new_ends_at = (previous_ends_at + '00:01:00'::interval)))'''
+}
+
+Table auction_watch {
+  buyer_id uuid [not null]
+  auction_id uuid [not null]
+  remind boolean [not null, default: `false`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  indexes {
+  (buyer_id, auction_id) [pk]
+  }
+}
+
+Table auctions {
+  id uuid [pk, default: `gen_random_uuid()`]
+  product_id uuid [not null]
+  creation_key text [not null]
+  request_hash text [not null]
+  status text [not null]
+  starting_price bigint [not null]
+  bid_increment bigint [not null]
+  starts_at timestamptz [not null]
+  ends_at timestamptz [not null]
+  highest_bid_id uuid
+  winning_bid_id uuid
+  sku_snapshot text [not null]
+  product_title_snapshot text [not null]
+  product_description_snapshot text [not null]
+  condition_snapshot text [not null]
+  image_ref_snapshot text [not null]
+  product_version_snapshot integer [not null]
+  shipping_fee_snapshot bigint [not null]
+  shipping_quote_reference text [not null]
+  pickup_address_id uuid [not null]
+  pickup_contact_name_snapshot text [not null]
+  pickup_contact_phone_snapshot text [not null]
+  pickup_address_snapshot text [not null]
+  settled_at timestamptz
+  winner_payment_due_at timestamptz
+  version integer [not null, default: `1`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  cancelled_at timestamptz
+  cancelled_by uuid
+  cancel_reason text
+  event_id uuid
+  published_at timestamptz
+  result_ready_at timestamptz
+  payment_window_seconds integer
+  reserve_price bigint
+  buy_now_price bigint
+  estimated_value bigint
+  bought_now boolean [not null, default: `false`]
+  auto_relist_remaining integer [not null, default: `0`]
+  relist_of uuid
+  relist_count integer [not null, default: `0`]
+  indexes {
+  (product_id, creation_key) [unique]
+  }
+  Note: '''auctions_request_hash_check: CHECK ((request_hash ~ '^[0-9a-f]{64}$'::text))
+  auctions_starting_price_check: CHECK ((starting_price > 0))
+  auctions_bid_increment_check: CHECK ((bid_increment > 0))
+  auctions_condition_snapshot_check: CHECK ((condition_snapshot = ANY (ARRAY['NEW'::text, 'USED'::text])))
+  auctions_product_version_snapshot_check: CHECK ((product_version_snapshot > 0))
+  auctions_shipping_fee_snapshot_check: CHECK ((shipping_fee_snapshot >= 0))
+  auctions_version_check: CHECK ((version > 0))
+  auctions_check1: CHECK ((((status = ANY (ARRAY['WON'::text, 'PAYMENT_EXPIRED'::text])) AND (winning_bid_id IS NOT NULL) AND (settled_at IS NOT NULL) AND (winner_payment_due_at IS NOT NULL)) OR ((status <> ALL (ARRAY['WON'::text, 'PAYMENT_EXPIRED'::text])) AND (winning_bid_id IS NULL) AND (settled_at IS NULL) AND (winner_payment_due_at IS NULL))))
+  auctions_check: CHECK ((ends_at > starts_at))
+  auctions_cancel_check: CHECK (((status = 'CANCELLED'::text) = ((cancelled_at IS NOT NULL) AND (cancel_reason IS NOT NULL))))
+  auctions_deadline_from_result: CHECK (((result_ready_at IS NULL) OR ((payment_window_seconds IS NOT NULL) AND (payment_window_seconds > 0) AND (winner_payment_due_at = (result_ready_at + ((payment_window_seconds)::double precision * '00:00:01'::interval))))))
+  auctions_reserve_check: CHECK (((reserve_price IS NULL) OR (reserve_price >= starting_price)))
+  auctions_buy_now_check: CHECK (((buy_now_price IS NULL) OR ((buy_now_price > starting_price) AND ((reserve_price IS NULL) OR (buy_now_price >= reserve_price)))))
+  auctions_relist_check: CHECK (((auto_relist_remaining >= 0) AND (relist_count >= 0) AND (relist_count <= 20)))
+  auctions_status_check: CHECK ((status = ANY (ARRAY['DRAFT'::text, 'SCHEDULED'::text, 'ACTIVE'::text, 'WON'::text, 'NO_BIDS'::text, 'RESERVE_NOT_MET'::text, 'CANCELLED'::text, 'PAYMENT_EXPIRED'::text])))
+  partial unique index auctions_one_open_product (product_id) WHERE (status = ANY (ARRAY['SCHEDULED'::text, 'ACTIVE'::text]))
+  partial unique index auctions_one_relist_per_lot (relist_of) WHERE ((relist_of IS NOT NULL) AND (status <> 'CANCELLED'::text))'''
+}
+
+Table audit_logs {
+  id uuid [pk, default: `gen_random_uuid()`]
+  event_key text [not null, unique]
+  actor_id uuid
+  actor_kind text [not null]
+  action text [not null]
+  product_id uuid
+  order_id uuid
+  payment_id uuid
+  auction_id uuid
+  reservation_id uuid
+  shipment_id uuid
+  old_state text
+  new_state text
+  reason text
+  correlation_id uuid [not null]
+  details text [not null]
+  occurred_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''audit_logs_actor_kind_check: CHECK ((actor_kind = ANY (ARRAY['USER'::text, 'SYSTEM'::text])))
+  audit_logs_check: CHECK ((((actor_kind = 'USER'::text) AND (actor_id IS NOT NULL)) OR ((actor_kind = 'SYSTEM'::text) AND (actor_id IS NULL))))'''
+}
+
+Table auth_otp_challenges {
+  id uuid [pk]
+  purpose text [not null]
+  email text [not null]
+  user_id uuid
+  code_hash text [not null]
+  payload text
+  attempts integer [not null, default: `0`]
+  max_attempts integer [not null]
+  resend_count integer [not null, default: `0`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  last_sent_at timestamptz [not null, default: `clock_timestamp()`]
+  expires_at timestamptz [not null]
+  consumed_at timestamptz
+  Note: '''auth_otp_challenges_purpose_check: CHECK ((purpose = ANY (ARRAY['REGISTER'::text, 'LOGIN'::text, 'RESET'::text])))
+  auth_otp_challenges_email_check: CHECK ((email = lower(btrim(email))))
+  auth_otp_challenges_code_hash_check: CHECK ((code_hash ~ '^[0-9a-f]{64}$'::text))
+  auth_otp_challenges_attempts_check: CHECK ((attempts >= 0))
+  auth_otp_challenges_max_attempts_check: CHECK (((max_attempts >= 1) AND (max_attempts <= 20)))
+  auth_otp_challenges_resend_count_check: CHECK ((resend_count >= 0))
+  auth_otp_challenges_check: CHECK ((expires_at > created_at))'''
+}
+
+Table auth_sessions {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  refresh_token_hash text [not null, unique]
+  issued_at timestamptz [not null, default: `clock_timestamp()`]
+  last_seen_at timestamptz [not null, default: `clock_timestamp()`]
+  expires_at timestamptz [not null]
+  revoked_at timestamptz
+  version integer [not null, default: `1`]
+  access_token_hash text
+  access_expires_at timestamptz
+  previous_refresh_hash text
+  rotated_at timestamptz
+  refresh_count integer [not null, default: `0`]
+  Note: '''auth_sessions_version_check: CHECK ((version > 0))
+  auth_sessions_check: CHECK (((expires_at > issued_at) AND ((revoked_at IS NULL) OR (revoked_at >= issued_at))))
+  auth_sessions_refresh_token_hash_check: CHECK ((refresh_token_hash ~ '^[0-9a-f]{64}$'::text))
+  auth_sessions_access_hash_format: CHECK (((access_token_hash IS NULL) OR (access_token_hash ~ '^[0-9a-f]{64}$'::text)))
+  auth_sessions_previous_hash_format: CHECK (((previous_refresh_hash IS NULL) OR (previous_refresh_hash ~ '^[0-9a-f]{64}$'::text)))
+  auth_sessions_access_pair: CHECK (((access_token_hash IS NULL) = (access_expires_at IS NULL)))
+  partial unique index auth_sessions_access_token_uq (access_token_hash) WHERE (access_token_hash IS NOT NULL)'''
+}
+
+Table auth_throttle {
+  scope text [not null]
+  key_hash text [not null]
+  window_started_at timestamptz [not null, default: `clock_timestamp()`]
+  attempts integer [not null, default: `0`]
+  blocked_until timestamptz
+  indexes {
+  (scope, key_hash) [pk]
+  }
+  Note: '''auth_throttle_attempts_check: CHECK ((attempts >= 0))'''
+}
+
+Table bid_suspension_violations {
+  suspension_id uuid [not null]
+  penalty_entry_id uuid [not null]
+  indexes {
+  (suspension_id, penalty_entry_id) [pk]
+  }
+}
+
+Table bids {
+  id uuid [pk, default: `gen_random_uuid()`]
+  auction_id uuid [not null]
+  bidder_id uuid [not null]
+  sequence_number integer [not null]
+  amount bigint [not null]
+  request_key text [not null]
+  request_hash text [not null]
+  accepted_at timestamptz [not null, default: `clock_timestamp()`]
+  indexes {
+  (auction_id, sequence_number) [unique]
+  (bidder_id, request_key) [unique]
+  (id, auction_id) [unique]
+  }
+  Note: '''bids_sequence_number_check: CHECK ((sequence_number > 0))
+  bids_amount_check: CHECK ((amount > 0))
+  bids_request_hash_check: CHECK ((request_hash ~ '^[0-9a-f]{64}$'::text))'''
+}
+
+Table buyer_bid_suspensions {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  triggering_entry_id uuid [not null, unique]
+  trigger_at timestamptz [not null]
+  starts_at timestamptz [not null, default: `clock_timestamp()`]
+  blocked_until timestamptz [not null]
+  reason text [not null]
+  lifted_at timestamptz
+  lift_reason text
+  lifted_by_entry_id uuid
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''bid_suspension_seven_days: CHECK ((blocked_until = (starts_at + '7 days'::interval)))
+  bid_suspension_lift_shape: CHECK (((lifted_at IS NULL) = (lift_reason IS NULL)))'''
+}
+
+Table buyer_reputation {
+  user_id uuid [pk]
+  score integer [not null, default: `100`]
+  version integer [not null, default: `1`]
+  updated_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''buyer_reputation_range: CHECK (((score >= 0) AND (score <= 100)))'''
+}
+
+Table cart_items {
+  id uuid [pk, default: `gen_random_uuid()`]
+  cart_id uuid [not null]
+  product_id uuid [not null]
+  quantity integer [not null]
+  added_at timestamptz [not null, default: `clock_timestamp()`]
+  indexes {
+  (cart_id, product_id) [unique]
+  }
+  Note: '''cart_items_quantity_check: CHECK ((quantity > 0))'''
+}
+
+Table carts {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null, unique]
+  version integer [not null, default: `1`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  updated_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''carts_version_check: CHECK ((version > 0))'''
+}
+
+Table case_evidence {
+  id uuid [pk, default: `gen_random_uuid()`]
+  case_id uuid [not null]
+  added_by uuid [not null]
+  ref text [not null]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''case_evidence_ref_check: CHECK ((ref ~ '^(/assets/|/api/v1/media/|https://)'::text))'''
+}
+
+Table case_notes {
+  id uuid [pk, default: `gen_random_uuid()`]
+  case_id uuid [not null]
+  author_id uuid
+  kind text [not null]
+  body text [not null]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''case_notes_kind_check: CHECK ((kind = ANY (ARRAY['BUYER'::text, 'SELLER'::text, 'STAFF'::text, 'SYSTEM'::text])))
+  case_notes_body_check: CHECK ((length(btrim(body)) > 0))'''
+}
+
+Table categories {
+  id uuid [pk, default: `gen_random_uuid()`]
+  code text [not null, unique]
+  name text [not null]
+  status text [not null]
+  version integer [not null, default: `1`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  attribute_schema jsonb [not null, default: `'[]'::jsonb`]
+  Note: '''categories_status_check: CHECK ((status = ANY (ARRAY['ACTIVE'::text, 'INACTIVE'::text])))
+  categories_version_check: CHECK ((version > 0))
+  categories_schema_array: CHECK ((jsonb_typeof(attribute_schema) = 'array'::text))'''
+}
+
+Table conversation_messages {
+  id uuid [pk, default: `gen_random_uuid()`]
+  conversation_id uuid [not null]
+  sender_id uuid [not null]
+  body text [not null]
+  masked boolean [not null, default: `false`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  start_hash text
+  context_subject text
+  context_order_id uuid
+  context_case_id uuid
+  Note: '''conversation_messages_body_check: CHECK (((length(btrim(body)) >= 1) AND (length(btrim(body)) <= 1000)))
+  conversation_messages_context_subject_check: CHECK (((length(context_subject) >= 3) AND (length(context_subject) <= 120)))
+  conversation_message_case_requires_order: CHECK (((context_case_id IS NULL) OR (context_order_id IS NOT NULL)))'''
+}
+
+Table conversation_reads {
+  conversation_id uuid [not null]
+  user_id uuid [not null]
+  last_read_at timestamptz [not null]
+  indexes {
+  (conversation_id, user_id) [pk]
+  }
+}
+
+Table conversations {
+  id uuid [pk, default: `gen_random_uuid()`]
+  kind text [not null]
+  buyer_id uuid [not null]
+  seller_id uuid
+  order_id uuid
+  case_id uuid
+  subject text [not null]
+  status text [not null, default: `'OPEN'::text`]
+  assigned_to uuid
+  assigned_at timestamptz
+  closed_at timestamptz
+  closed_by uuid
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  last_message_at timestamptz [not null, default: `clock_timestamp()`]
+  support_primary boolean [not null, default: `false`]
+  topic text
+  Note: '''conversations_subject_check: CHECK (((length(btrim(subject)) >= 3) AND (length(btrim(subject)) <= 120)))
+  conversations_status_check: CHECK ((status = ANY (ARRAY['OPEN'::text, 'CLOSED'::text])))
+  conversations_order_shape: CHECK (((kind = 'ORDER'::text) = ((seller_id IS NOT NULL) AND (order_id IS NOT NULL))))
+  conversations_closed_shape: CHECK (((status = 'CLOSED'::text) = ((closed_at IS NOT NULL) AND (closed_by IS NOT NULL))))
+  conversations_assigned_shape: CHECK ((((assigned_to IS NULL) = (assigned_at IS NULL)) AND ((kind = 'SUPPORT'::text) OR (assigned_to IS NULL))))
+  conversations_support_primary: CHECK (((kind = 'SUPPORT'::text) OR (NOT support_primary)))
+  conversations_topic_values: CHECK (((topic IS NULL) OR (topic = ANY (ARRAY['DELIVERY'::text, 'REFUND'::text, 'PAYMENT'::text, 'AUCTION'::text, 'ACCOUNT'::text, 'PRODUCT'::text, 'COUPON'::text, 'OTHER'::text]))))
+  conversations_topic_support: CHECK (((topic IS NULL) OR (kind = 'SUPPORT'::text)))
+  conversations_kind_check: CHECK ((kind = ANY (ARRAY['SUPPORT'::text, 'ORDER'::text, 'SHOP'::text])))
+  conversations_shop_shape: CHECK (((kind <> 'SHOP'::text) OR ((seller_id IS NOT NULL) AND (order_id IS NULL) AND (case_id IS NULL) AND (seller_id <> buyer_id))))
+  partial unique index conversations_one_open_per_order (order_id) WHERE ((kind = 'ORDER'::text) AND (status = 'OPEN'::text))
+  partial unique index conversations_one_open_per_shop (buyer_id, seller_id) WHERE ((kind = 'SHOP'::text) AND (status = 'OPEN'::text))
+  partial unique index conversations_primary_support_per_account (buyer_id) WHERE support_primary'''
+}
+
+Table coupon_redemptions {
+  id uuid [pk, default: `gen_random_uuid()`]
+  coupon_id uuid [not null]
+  order_id uuid [not null]
+  user_id uuid [not null]
+  kind text [not null]
+  amount bigint [not null]
+  funded_by text [not null, default: `'PLATFORM'::text`]
+  state text [not null, default: `'APPLIED'::text`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  released_at timestamptz
+  indexes {
+  (order_id, coupon_id) [unique]
+  }
+  Note: '''coupon_redemptions_amount_check: CHECK ((amount > 0))
+  coupon_redemptions_kind_check: CHECK ((kind = ANY (ARRAY['PERCENT'::text, 'AMOUNT'::text, 'FREESHIP'::text])))
+  coupon_redemptions_funded_by_check: CHECK ((funded_by = ANY (ARRAY['PLATFORM'::text, 'SELLER'::text])))
+  coupon_redemptions_state_check: CHECK ((state = ANY (ARRAY['APPLIED'::text, 'RELEASED'::text])))
+  coupon_redemptions_check: CHECK (((state = 'RELEASED'::text) = (released_at IS NOT NULL)))'''
+}
+
+Table coupons {
+  id uuid [pk, default: `gen_random_uuid()`]
+  code text [not null, unique]
+  title text [not null]
+  kind text [not null]
+  percent_bps integer
+  amount bigint
+  max_discount bigint
+  min_order bigint [not null, default: `0`]
+  category_id uuid
+  user_id uuid
+  grant_on text
+  template_id uuid
+  starts_at timestamptz [not null]
+  ends_at timestamptz [not null]
+  total_limit integer
+  per_user_limit integer [not null, default: `1`]
+  used_count integer [not null, default: `0`]
+  status text [not null, default: `'ACTIVE'::text`]
+  funded_by text [not null, default: `'PLATFORM'::text`]
+  seller_id uuid
+  created_by uuid
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  new_buyer_only boolean [not null, default: `false`]
+  product_id uuid
+  Note: '''coupons_kind_check: CHECK ((kind = ANY (ARRAY['PERCENT'::text, 'AMOUNT'::text, 'FREESHIP'::text])))
+  coupons_percent_bps_check: CHECK (((percent_bps >= 1) AND (percent_bps <= 10000)))
+  coupons_amount_check: CHECK ((amount > 0))
+  coupons_max_discount_check: CHECK ((max_discount > 0))
+  coupons_min_order_check: CHECK ((min_order >= 0))
+  coupons_grant_on_check: CHECK ((grant_on = ANY (ARRAY['SIGNUP'::text, 'FIRST_ORDER'::text])))
+  coupons_total_limit_check: CHECK ((total_limit > 0))
+  coupons_per_user_limit_check: CHECK ((per_user_limit > 0))
+  coupons_used_count_check: CHECK ((used_count >= 0))
+  coupons_funded_by_check: CHECK ((funded_by = ANY (ARRAY['PLATFORM'::text, 'SELLER'::text])))
+  coupons_code_format: CHECK ((code ~ '^[A-Z0-9][A-Z0-9_-]{2,31}$'::text))
+  coupons_value_by_kind: CHECK ((((kind = 'PERCENT'::text) = (percent_bps IS NOT NULL)) AND ((kind = 'AMOUNT'::text) = (amount IS NOT NULL))))
+  coupons_window: CHECK ((ends_at > starts_at))
+  coupons_limit: CHECK (((total_limit IS NULL) OR (used_count <= total_limit)))
+  coupons_template_shape: CHECK (((grant_on IS NULL) OR ((user_id IS NULL) AND (template_id IS NULL))))
+  coupons_copy_shape: CHECK (((template_id IS NULL) OR (user_id IS NOT NULL)))
+  coupons_funding: CHECK ((((funded_by = 'SELLER'::text) = (seller_id IS NOT NULL)) AND ((seller_id IS NULL) OR ((grant_on IS NULL) AND (template_id IS NULL) AND ((kind <> 'FREESHIP'::text) OR (max_discount IS NOT NULL))))))
+  coupons_draft_unused: CHECK (((status <> 'DRAFT'::text) OR (used_count = 0)))
+  coupons_new_buyer_scope: CHECK (((NOT new_buyer_only) OR ((user_id IS NULL) AND (template_id IS NULL) AND (grant_on IS NULL))))
+  coupons_product_scope: CHECK (((product_id IS NULL) OR ((seller_id IS NOT NULL) AND (kind <> 'FREESHIP'::text) AND (category_id IS NULL) AND (grant_on IS NULL) AND (template_id IS NULL))))
+  coupons_status_values: CHECK ((status = ANY (ARRAY['DRAFT'::text, 'SCHEDULED'::text, 'ACTIVE'::text, 'INACTIVE'::text, 'ENDED'::text])))
+  partial unique index coupons_one_copy_per_user (template_id, user_id) WHERE (template_id IS NOT NULL)'''
+}
+
+Table delivery_addresses {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  label varchar(100) [not null]
+  recipient_name varchar(150) [not null]
+  recipient_phone varchar(15) [not null]
+  province_code text [not null]
+  ward_code text [not null]
+  street_line text [not null]
+  is_default boolean [not null, default: `false`]
+  is_active boolean [not null, default: `true`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  updated_at timestamptz [not null, default: `clock_timestamp()`]
+  indexes {
+  (id, user_id) [unique]
+  }
+  Note: '''delivery_addresses_check: CHECK (((NOT is_default) OR is_active))
+  delivery_addresses_recipient_phone_check: CHECK (((recipient_phone)::text ~ '^0[0-9]{9}$'::text))
+  delivery_addresses_check1: CHECK (((length(btrim((label)::text)) > 0) AND (length(btrim((recipient_name)::text)) > 1) AND (length(btrim(street_line)) > 4) AND (street_line ~ '[A-Za-zÀ-ỹ]'::text)))
+  partial unique index delivery_addresses_one_default (user_id) WHERE (is_default AND is_active)'''
+}
+
+Table dossier_appraisals {
+  id uuid [pk, default: `gen_random_uuid()`]
+  product_id uuid [not null]
+  product_title text [not null]
+  category_code text [not null]
+  revision integer [not null]
+  dossier jsonb [not null]
+  requested_by uuid [not null]
+  requested_at timestamptz [not null, default: `clock_timestamp()`]
+  claimed_by uuid
+  claimed_at timestamptz
+  completed_at timestamptz
+  status text [not null, default: `'REQUESTED'::text`]
+  outcome text
+  note text
+  indexes {
+  (product_id, revision) [unique]
+  }
+  Note: '''dossier_appraisals_category_code_check: CHECK ((category_code = ANY (ARRAY['CERAMICS'::text, 'CAMERAS'::text])))
+  dossier_appraisals_revision_check: CHECK ((revision > 0))
+  dossier_appraisals_dossier_check: CHECK ((jsonb_typeof(dossier) = 'object'::text))
+  dossier_appraisals_outcome_check: CHECK ((outcome = ANY (ARRAY['CONSISTENT'::text, 'DISCREPANCY'::text, 'INCONCLUSIVE'::text])))
+  dossier_appraisals_note_check: CHECK (((char_length(btrim(note)) >= 1) AND (char_length(btrim(note)) <= 1200)))
+  dossier_appraisals_check: CHECK ((claimed_by IS DISTINCT FROM requested_by))
+  dossier_appraisals_check1: CHECK (((claimed_by IS NULL) = (claimed_at IS NULL)))
+  dossier_appraisals_check2: CHECK ((((completed_at IS NULL) = (outcome IS NULL)) AND ((outcome IS NULL) = (note IS NULL))))
+  dossier_appraisals_check3: CHECK ((((status = 'REQUESTED'::text) AND (claimed_by IS NULL) AND (completed_at IS NULL)) OR ((status = 'IN_REVIEW'::text) AND (claimed_by IS NOT NULL) AND (completed_at IS NULL)) OR ((status = 'COMPLETED'::text) AND (claimed_by IS NOT NULL) AND (completed_at IS NOT NULL))))'''
+}
+
+Table inventory_movements {
+  id uuid [pk, default: `gen_random_uuid()`]
+  product_id uuid [not null]
+  reservation_id uuid
+  actor_id uuid
+  kind text [not null]
+  quantity integer [not null]
+  delta_on_hand integer [not null]
+  delta_reserved integer [not null]
+  operation_key text [not null, unique]
+  request_hash text [not null]
+  reason text [not null]
+  occurred_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''inventory_movements_kind_check: CHECK ((kind = ANY (ARRAY['INTAKE'::text, 'ADJUST'::text, 'RESERVE'::text, 'TRANSFER'::text, 'RELEASE'::text, 'SHIP'::text])))
+  inventory_movements_quantity_check: CHECK ((quantity > 0))
+  inventory_movements_request_hash_check: CHECK ((request_hash ~ '^[0-9a-f]{64}$'::text))
+  inventory_movements_check: CHECK ((((kind = 'INTAKE'::text) AND (reservation_id IS NULL) AND (delta_on_hand = quantity) AND (delta_reserved = 0)) OR ((kind = 'ADJUST'::text) AND (reservation_id IS NULL) AND (abs((delta_on_hand)::bigint) = quantity) AND (delta_reserved = 0)) OR ((kind = 'RESERVE'::text) AND (reservation_id IS NOT NULL) AND (delta_on_hand = 0) AND (delta_reserved = quantity)) OR ((kind = 'TRANSFER'::text) AND (reservation_id IS NOT NULL) AND (delta_on_hand = 0) AND (delta_reserved = 0)) OR ((kind = 'RELEASE'::text) AND (reservation_id IS NOT NULL) AND (delta_on_hand = 0) AND (delta_reserved = (- quantity))) OR ((kind = 'SHIP'::text) AND (reservation_id IS NOT NULL) AND (delta_on_hand = (- quantity)) AND (delta_reserved = (- quantity)))))
+  partial unique index inventory_one_phase_effect (reservation_id, kind) WHERE (reservation_id IS NOT NULL)'''
+}
+
+Table inventory_reservations {
+  id uuid [pk, default: `gen_random_uuid()`]
+  product_id uuid [not null]
+  order_item_id uuid [unique]
+  auction_id uuid [unique]
+  quantity integer [not null]
+  status text [not null]
+  expires_at timestamptz
+  confirmed_at timestamptz
+  transferred_at timestamptz
+  released_at timestamptz
+  shipped_at timestamptz
+  release_reason text
+  creation_key text [not null, unique]
+  request_hash text [not null]
+  version integer [not null, default: `1`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''inventory_reservations_quantity_check: CHECK ((quantity > 0))
+  inventory_reservations_status_check: CHECK ((status = ANY (ARRAY['HELD'::text, 'CONFIRMED'::text, 'RELEASED'::text, 'SHIPPED'::text])))
+  inventory_reservations_request_hash_check: CHECK ((request_hash ~ '^[0-9a-f]{64}$'::text))
+  inventory_reservations_version_check: CHECK ((version > 0))
+  inventory_reservations_check: CHECK (((order_item_id IS NOT NULL) OR (auction_id IS NOT NULL)))
+  inventory_reservations_check1: CHECK (((transferred_at IS NOT NULL) = ((order_item_id IS NOT NULL) AND (auction_id IS NOT NULL))))
+  inventory_reservations_check2: CHECK ((((status = 'RELEASED'::text) = (released_at IS NOT NULL)) AND ((status <> 'RELEASED'::text) OR (release_reason IS NOT NULL))))
+  inventory_reservations_check3: CHECK (((status = 'SHIPPED'::text) = (shipped_at IS NOT NULL)))
+  inventory_reservations_check4: CHECK (((status <> ALL (ARRAY['CONFIRMED'::text, 'SHIPPED'::text])) OR ((confirmed_at IS NOT NULL) AND (expires_at IS NULL))))'''
+}
+
+Table invoices {
+  id uuid [pk, default: `gen_random_uuid()`]
+  order_id uuid [not null, unique]
+  invoice_number varchar(100) [not null, unique]
+  document_kind varchar(30) [not null, default: `'DEMO_TRANSACTION_RECEIPT'::character varying`]
+  issued_at timestamptz [not null, default: `clock_timestamp()`]
+  seller_name_snapshot text [not null]
+  buyer_name_snapshot text [not null]
+  seller_address_snapshot text [not null]
+  buyer_address_snapshot text [not null]
+  Note: '''invoices_document_kind_check: CHECK (((document_kind)::text = 'DEMO_TRANSACTION_RECEIPT'::text))'''
+}
+
+Table mail_outbox {
+  id uuid [pk, default: `gen_random_uuid()`]
+  announcement_id uuid [not null]
+  user_id uuid [not null]
+  to_email text [not null]
+  subject text [not null]
+  body text [not null]
+  state text [not null, default: `'PENDING'::text`]
+  attempts integer [not null, default: `0`]
+  next_attempt_at timestamptz [not null, default: `clock_timestamp()`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  sent_at timestamptz
+  indexes {
+  (announcement_id, user_id) [unique]
+  }
+  Note: '''mail_outbox_state_check: CHECK ((state = ANY (ARRAY['PENDING'::text, 'SENT'::text, 'FAILED'::text])))
+  mail_outbox_attempts_check: CHECK ((attempts >= 0))
+  mail_outbox_sent_at: CHECK (((state = 'SENT'::text) = (sent_at IS NOT NULL)))'''
+}
+
+Table media_files {
+  id uuid [pk, default: `gen_random_uuid()`]
+  owner_id uuid [not null]
+  content_type text [not null]
+  size_bytes integer [not null]
+  sha256 text [not null]
+  data bytea [not null]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  dossier_product_id uuid
+  Note: '''media_files_content_type_check: CHECK ((content_type = ANY (ARRAY['image/png'::text, 'image/jpeg'::text, 'image/webp'::text])))
+  media_files_size_bytes_check: CHECK (((size_bytes >= 1) AND (size_bytes <= 2097152)))
+  media_files_sha256_check: CHECK ((sha256 ~ '^[0-9a-f]{64}$'::text))
+  media_files_check: CHECK ((length(data) = size_bytes))'''
+}
+
+Table notifications {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  kind text [not null]
+  entity_type text
+  entity_id uuid
+  title text [not null]
+  body text [not null]
+  event_key text [not null]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  read_at timestamptz
+  indexes {
+  (user_id, event_key) [unique]
+  }
+  Note: '''notifications_check: CHECK (((length(btrim(title)) > 0) AND (length(btrim(body)) > 0)))
+  notifications_check1: CHECK (((read_at IS NULL) OR (read_at >= created_at)))'''
+}
+
+Table order_cases {
+  id uuid [pk, default: `gen_random_uuid()`]
+  order_id uuid [not null]
+  case_type text [not null]
+  status text [not null]
+  opened_by uuid
+  opened_at timestamptz [not null, default: `clock_timestamp()`]
+  summary text [not null]
+  complaint_kind text
+  detail text
+  seller_response text
+  seller_responded_at timestamptz
+  assigned_to uuid
+  assigned_at timestamptz
+  due_at timestamptz
+  return_status text
+  return_note text
+  return_updated_at timestamptz
+  decision text
+  decision_note text
+  decided_by uuid
+  decided_at timestamptz
+  version integer [not null, default: `1`]
+  Note: '''order_cases_return_status_check: CHECK ((return_status = ANY (ARRAY['REQUESTED'::text, 'SHIPPED_BACK'::text, 'RECEIVED'::text])))
+  order_cases_complaint_kind_check: CHECK ((complaint_kind = ANY (ARRAY['DAMAGED'::text, 'NOT_AS_DESCRIBED'::text, 'MISSING_ITEM'::text, 'NOT_RECEIVED'::text, 'OTHER'::text])))
+  order_cases_case_type_check: CHECK ((case_type = ANY (ARRAY['COMPLAINT'::text, 'CANCEL_REQUEST'::text, 'DELIVERY_FAILURE'::text, 'SELLER_OVERDUE'::text, 'SELLER_UNAVAILABLE'::text])))
+  order_cases_status_check: CHECK ((status = ANY (ARRAY['OPEN'::text, 'IN_REVIEW'::text, 'AWAITING_RETURN'::text, 'RESOLVED'::text])))
+  order_cases_version_check: CHECK ((version > 0))
+  order_cases_summary_check: CHECK ((length(btrim(summary)) > 0))
+  order_cases_check: CHECK (((status = 'RESOLVED'::text) = ((decision IS NOT NULL) AND (decided_at IS NOT NULL))))
+  order_cases_check1: CHECK (((assigned_to IS NULL) = (assigned_at IS NULL)))
+  order_cases_check2: CHECK (((case_type <> 'COMPLAINT'::text) OR (complaint_kind IS NOT NULL)))
+  order_cases_check3: CHECK (((status <> 'AWAITING_RETURN'::text) OR (return_status IS NOT NULL)))
+  partial unique index order_cases_one_open (order_id, case_type) WHERE (status <> 'RESOLVED'::text)'''
+}
+
+Table order_dossier_snapshots {
+  order_item_id uuid [pk]
+  dossier jsonb [not null]
+}
+
+Table order_evidence {
+  id uuid [pk, default: `gen_random_uuid()`]
+  order_id uuid [not null]
+  kind text [not null]
+  uploader_id uuid [not null]
+  media_ref text [not null]
+  note text
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''order_evidence_kind: CHECK ((kind = ANY (ARRAY['PACKING'::text, 'UNBOXING'::text])))
+  order_evidence_ref: CHECK ((media_ref ~ '^(/api/v1/media/|/assets/|https://)'::text))
+  order_evidence_note: CHECK (((note IS NULL) OR (char_length(note) <= 300)))'''
+}
+
+Table order_items {
+  id uuid [pk, default: `gen_random_uuid()`]
+  order_id uuid [not null]
+  product_id uuid [not null]
+  line_number integer [not null]
+  quantity integer [not null]
+  sku_snapshot text [not null]
+  product_title_snapshot text [not null]
+  product_description_snapshot text [not null]
+  condition_snapshot text [not null]
+  image_ref_snapshot text [not null]
+  unit_price_snapshot bigint [not null]
+  product_version_snapshot integer [not null]
+  indexes {
+  (order_id, line_number) [unique]
+  (order_id, product_id) [unique]
+  }
+  Note: '''order_items_line_number_check: CHECK ((line_number > 0))
+  order_items_quantity_check: CHECK ((quantity > 0))
+  order_items_condition_snapshot_check: CHECK ((condition_snapshot = ANY (ARRAY['NEW'::text, 'USED'::text])))
+  order_items_unit_price_snapshot_check: CHECK ((unit_price_snapshot > 0))
+  order_items_product_version_snapshot_check: CHECK ((product_version_snapshot > 0))'''
+}
+
+Table order_reviews {
+  id uuid [pk, default: `gen_random_uuid()`]
+  order_id uuid [not null]
+  product_id uuid
+  rating smallint [not null]
+  comment text [not null]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  edited_at timestamptz
+  seller_reply text
+  seller_replied_at timestamptz
+  hidden_at timestamptz
+  hidden_by uuid
+  hidden_reason text
+  Note: '''order_reviews_rating_check: CHECK (((rating >= 1) AND (rating <= 5)))
+  order_reviews_comment_check: CHECK ((char_length(comment) <= 1000))
+  order_reviews_seller_reply_check: CHECK (((char_length(seller_reply) >= 1) AND (char_length(seller_reply) <= 1000)))
+  order_reviews_hidden_reason_check: CHECK (((char_length(hidden_reason) >= 1) AND (char_length(hidden_reason) <= 300)))
+  order_reviews_check: CHECK (((seller_reply IS NULL) = (seller_replied_at IS NULL)))
+  order_reviews_check1: CHECK ((((hidden_at IS NULL) = (hidden_by IS NULL)) AND ((hidden_at IS NULL) = (hidden_reason IS NULL))))
+  partial unique index order_reviews_one_per_product (order_id, product_id) WHERE (product_id IS NOT NULL)
+  partial unique index order_reviews_one_shop_per_order (order_id) WHERE (product_id IS NULL)'''
+}
+
+Table orders {
+  id uuid [pk, default: `gen_random_uuid()`]
+  order_number text [not null, unique]
+  buyer_id uuid [not null]
+  seller_id uuid [not null]
+  source text [not null]
+  auction_id uuid [unique]
+  checkout_key text
+  request_hash text
+  status text [not null]
+  payment_review_status text [not null]
+  payment_review_reason text
+  payment_review_opened_at timestamptz
+  total_amount bigint [not null]
+  shipping_fee bigint [not null]
+  shipping_quote_reference text [not null]
+  payment_due_at timestamptz [not null]
+  recipient_name text [not null]
+  recipient_phone text [not null]
+  delivery_address text [not null]
+  delivery_country text [not null]
+  pickup_address_id uuid [not null]
+  pickup_contact_name_snapshot text [not null]
+  pickup_contact_phone_snapshot text [not null]
+  pickup_address_snapshot text [not null]
+  paid_at timestamptz
+  completed_at timestamptz
+  cancelled_at timestamptz
+  cancel_reason text
+  version integer [not null, default: `1`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  seller_name_snapshot text [not null]
+  payment_review_resolved_at timestamptz
+  payment_review_resolved_by uuid
+  payment_review_resolution text
+  payment_review_note text
+  delivery_address_id uuid
+  delivery_province_code text
+  delivery_province_name text
+  delivery_ward_code text
+  delivery_ward_name text
+  delivered_at timestamptz
+  receipt_due_at timestamptz
+  handoff_due_at timestamptz
+  refunded_at timestamptz
+  platform_fee_bps integer [not null, default: `0`]
+  platform_fee_min integer [not null, default: `0`]
+  discount_amount bigint [not null, default: `0`]
+  shipping_discount bigint [not null, default: `0`]
+  seller_discount bigint [not null, default: `0`]
+  goods_amount bigint
+  sale_amount bigint
+  seller_shipping_discount bigint [not null, default: `0`]
+  indexes {
+  (buyer_id, checkout_key) [unique]
+  }
+  Note: '''orders_source_check: CHECK ((source = ANY (ARRAY['FIXED_PRICE'::text, 'AUCTION'::text])))
+  orders_request_hash_check: CHECK ((request_hash ~ '^[0-9a-f]{64}$'::text))
+  orders_total_amount_check: CHECK ((total_amount > 0))
+  orders_shipping_fee_check: CHECK ((shipping_fee >= 0))
+  orders_delivery_country_check: CHECK ((delivery_country = 'VN'::text))
+  orders_version_check: CHECK ((version > 0))
+  orders_check: CHECK ((buyer_id <> seller_id))
+  orders_check1: CHECK ((((source = 'AUCTION'::text) AND (auction_id IS NOT NULL) AND (checkout_key IS NULL) AND (request_hash IS NULL)) OR ((source = 'FIXED_PRICE'::text) AND (auction_id IS NULL) AND (checkout_key IS NOT NULL) AND (request_hash IS NOT NULL))))
+  orders_check2: CHECK ((((status = 'CANCELLED'::text) = (cancelled_at IS NOT NULL)) AND ((status <> 'CANCELLED'::text) OR (cancel_reason IS NOT NULL))))
+  orders_check3: CHECK (((status = 'COMPLETED'::text) = (completed_at IS NOT NULL)))
+  orders_payment_review_status_check: CHECK ((payment_review_status = ANY (ARRAY['NONE'::text, 'REQUIRED'::text, 'RESOLVED'::text])))
+  orders_review_shape: CHECK ((((payment_review_status = 'NONE'::text) AND (payment_review_reason IS NULL) AND (payment_review_opened_at IS NULL) AND (payment_review_resolved_at IS NULL)) OR ((payment_review_status = 'REQUIRED'::text) AND (payment_review_reason IS NOT NULL) AND (payment_review_opened_at IS NOT NULL) AND (payment_review_resolved_at IS NULL)) OR ((payment_review_status = 'RESOLVED'::text) AND (payment_review_reason IS NOT NULL) AND (payment_review_opened_at IS NOT NULL) AND (payment_review_resolved_at IS NOT NULL) AND (payment_review_resolution IS NOT NULL))))
+  orders_status_check: CHECK ((status = ANY (ARRAY['AWAITING_PAYMENT'::text, 'PAID'::text, 'PREPARING'::text, 'IN_DELIVERY'::text, 'DELIVERED'::text, 'COMPLETED'::text, 'CANCELLED'::text, 'REFUNDED'::text])))
+  orders_paid_at_check: CHECK (((status <> ALL (ARRAY['PAID'::text, 'PREPARING'::text, 'IN_DELIVERY'::text, 'DELIVERED'::text, 'COMPLETED'::text, 'REFUNDED'::text])) OR (paid_at IS NOT NULL)))
+  orders_unpaid_check: CHECK (((status <> 'AWAITING_PAYMENT'::text) OR (paid_at IS NULL)))
+  orders_delivered_check: CHECK (((status <> 'DELIVERED'::text) OR ((delivered_at IS NOT NULL) AND (receipt_due_at IS NOT NULL))))
+  orders_refunded_check: CHECK (((status = 'REFUNDED'::text) = (refunded_at IS NOT NULL)))
+  orders_platform_fee_bps_check: CHECK (((platform_fee_bps >= 0) AND (platform_fee_bps <= 3000)))
+  orders_platform_fee_min_check: CHECK (((platform_fee_min >= 0) AND (platform_fee_min <= 1000000)))
+  orders_discount_amount_check: CHECK ((discount_amount >= 0))
+  orders_shipping_discount_check: CHECK ((shipping_discount >= 0))
+  orders_seller_discount_check: CHECK ((seller_discount >= 0))
+  orders_discount_balance: CHECK (((shipping_discount <= shipping_fee) AND ((sale_amount - discount_amount) >= 1000)))
+  orders_seller_shipping_discount_check: CHECK ((((seller_shipping_discount = 0) OR (seller_shipping_discount = shipping_discount)) AND (seller_shipping_discount <= (sale_amount - LEAST(sale_amount, GREATEST(((sale_amount * platform_fee_bps) / 10000), (platform_fee_min)::bigint))))))'''
+}
+
+Table password_reset_tokens {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  token_hash text [not null, unique]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  expires_at timestamptz [not null]
+  used_at timestamptz
+  Note: '''password_reset_tokens_token_hash_check: CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text))
+  password_reset_tokens_check: CHECK ((expires_at > created_at))'''
+}
+
+Table payable_holds {
+  id uuid [pk, default: `gen_random_uuid()`]
+  order_id uuid [not null]
+  kind text [not null]
+  reason text [not null]
+  placed_by uuid
+  placed_at timestamptz [not null, default: `clock_timestamp()`]
+  released_at timestamptz
+  released_by uuid
+  release_note text
+  Note: '''payable_holds_kind: CHECK ((kind = ANY (ARRAY['VIOLATION'::text, 'HIGH_VALUE_REVIEW'::text, 'DAILY_LIMIT_REVIEW'::text])))
+  payable_holds_reason: CHECK (((char_length(reason) >= 5) AND (char_length(reason) <= 500)))
+  payable_holds_release: CHECK ((((released_at IS NULL) AND (released_by IS NULL) AND (release_note IS NULL)) OR ((released_at IS NOT NULL) AND (released_by IS NOT NULL) AND (char_length(COALESCE(release_note, ''::text)) <= 500))))
+  partial unique index payable_holds_one_open_per_kind (order_id, kind) WHERE (released_at IS NULL)'''
+}
+
+Table payment_events {
+  id uuid [pk, default: `gen_random_uuid()`]
+  payment_id uuid [not null]
+  order_id uuid [not null]
+  kind text [not null]
+  provider_transaction_id text [not null]
+  amount bigint [not null]
+  event_at timestamptz [not null]
+  evidence_hash text [not null]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  indexes {
+  (payment_id, provider_transaction_id) [unique]
+  }
+  Note: '''payment_events_kind_check: CHECK ((kind = 'EXTRA_CAPTURE'::text))
+  payment_events_amount_check: CHECK ((amount > 0))
+  payment_events_evidence_hash_check: CHECK ((evidence_hash ~ '^[0-9a-f]{64}$'::text))'''
+}
+
+Table payment_review_actions {
+  id uuid [pk, default: `gen_random_uuid()`]
+  order_id uuid [not null]
+  action text [not null]
+  actor_id uuid
+  decision text
+  note text
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''payment_review_actions_action_check: CHECK ((action = ANY (ARRAY['OPENED'::text, 'RESOLVED'::text])))
+  payment_review_actions_check: CHECK ((((action = 'RESOLVED'::text) AND (actor_id IS NOT NULL) AND (decision IS NOT NULL)) OR (action = 'OPENED'::text)))'''
+}
+
+Table payments {
+  id uuid [pk, default: `gen_random_uuid()`]
+  order_id uuid [not null]
+  attempt_number integer [not null]
+  request_key text [not null]
+  request_hash text [not null]
+  provider_code text [not null]
+  provider_mode text [not null]
+  merchant_reference text [not null]
+  provider_transaction_id text
+  requested_amount bigint [not null]
+  confirmed_amount bigint
+  status text [not null]
+  initiated_at timestamptz [not null, default: `clock_timestamp()`]
+  dispatched_at timestamptz
+  verified_at timestamptz
+  last_provider_event_at timestamptz
+  reconciliation_due_at timestamptz
+  last_reconciled_at timestamptz
+  reconciliation_note text
+  failure_code text
+  lease_owner text
+  lease_until timestamptz
+  version integer [not null, default: `1`]
+  provider_paid_at timestamptz
+  ipn_received_at timestamptz
+  provider_pay_date_raw text
+  paid_on_time boolean
+  indexes {
+  (order_id, attempt_number) [unique]
+  (order_id, request_key) [unique]
+  (provider_code, provider_mode, merchant_reference) [unique]
+  (provider_code, provider_mode, provider_transaction_id) [unique]
+  }
+  Note: '''payments_attempt_number_check: CHECK ((attempt_number > 0))
+  payments_request_hash_check: CHECK ((request_hash ~ '^[0-9a-f]{64}$'::text))
+  payments_requested_amount_check: CHECK ((requested_amount > 0))
+  payments_confirmed_amount_check: CHECK ((confirmed_amount > 0))
+  payments_status_check: CHECK ((status = ANY (ARRAY['INITIATED'::text, 'PENDING'::text, 'UNKNOWN'::text, 'SUCCEEDED'::text, 'FAILED'::text])))
+  payments_version_check: CHECK ((version > 0))
+  payments_check: CHECK (((lease_owner IS NULL) = (lease_until IS NULL)))
+  payments_check1: CHECK (((status <> 'SUCCEEDED'::text) OR ((provider_transaction_id IS NOT NULL) AND (confirmed_amount IS NOT NULL) AND (verified_at IS NOT NULL))))
+  payments_provider_code_values: CHECK ((provider_code = ANY (ARRAY['VNPAY'::text, 'NEXUS_PAYMENT_SIMULATOR'::text, 'NEXUS_WALLET'::text])))
+  payments_provider_mode_values: CHECK ((provider_mode = ANY (ARRAY['SANDBOX'::text, 'SIMULATED'::text, 'WALLET'::text])))
+  payments_wallet_provider: CHECK (((provider_mode = 'WALLET'::text) = (provider_code = 'NEXUS_WALLET'::text)))
+  payments_paid_time_shape: CHECK (((provider_paid_at IS NULL) OR ((status = 'SUCCEEDED'::text) AND (ipn_received_at IS NOT NULL) AND (paid_on_time IS NOT NULL))))'''
+}
+
+Table permissions {
+  id uuid [pk, default: `gen_random_uuid()`]
+  code varchar(100) [not null, unique]
+  description text [not null]
+  is_active boolean [not null, default: `true`]
+  seller_gated boolean [not null, default: `false`]
+  Note: '''permissions_code_check: CHECK (((code)::text ~ '^[A-Z][A-Z0-9_.]*$'::text))'''
+}
+
+Table product_dossiers {
+  product_id uuid [pk]
+  revision integer [not null]
+  declaration jsonb [not null]
+  checked_at timestamptz
+  checked_by uuid
+  Note: '''product_dossiers_declaration_check: CHECK ((jsonb_typeof(declaration) = 'object'::text))
+  product_dossiers_revision_check: CHECK ((revision > 0))
+  product_dossiers_check: CHECK (((checked_at IS NULL) = (checked_by IS NULL)))'''
+}
+
+Table products {
+  id uuid [pk, default: `gen_random_uuid()`]
+  seller_id uuid [not null]
+  category_id uuid [not null]
+  sku_code text [not null, unique]
+  title text [not null]
+  description text [not null]
+  condition text [not null]
+  price_amount bigint [not null]
+  main_image_ref text [not null]
+  fixed_sale_enabled boolean [not null]
+  auction_enabled boolean [not null]
+  on_hand_quantity integer [not null, default: `0`]
+  reserved_quantity integer [not null, default: `0`]
+  status text [not null]
+  version integer [not null, default: `1`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  updated_at timestamptz [not null, default: `clock_timestamp()`]
+  moderation_status text [not null, default: `'DRAFT'::text`]
+  moderation_reason text
+  submitted_at timestamptz
+  moderated_by uuid
+  moderated_at timestamptz
+  creation_key text
+  creation_hash text
+  estimated_value bigint
+  estimate_basis text
+  attributes jsonb [not null, default: `'{}'::jsonb`]
+  document_refs jsonb [not null, default: `'[]'::jsonb`]
+  dossier_revision integer [not null, default: `0`]
+  gallery_refs jsonb [not null, default: `'[]'::jsonb`]
+  indexes {
+  (seller_id, sku_code) [unique]
+  }
+  Note: '''products_condition_check: CHECK ((condition = ANY (ARRAY['NEW'::text, 'USED'::text])))
+  products_price_amount_check: CHECK ((price_amount > 0))
+  products_on_hand_quantity_check: CHECK ((on_hand_quantity >= 0))
+  products_reserved_quantity_check: CHECK ((reserved_quantity >= 0))
+  products_status_check: CHECK ((status = ANY (ARRAY['DRAFT'::text, 'ACTIVE'::text, 'INACTIVE'::text, 'ARCHIVED'::text])))
+  products_version_check: CHECK ((version > 0))
+  products_check: CHECK ((reserved_quantity <= on_hand_quantity))
+  products_moderation_status_check: CHECK ((moderation_status = ANY (ARRAY['DRAFT'::text, 'PENDING'::text, 'APPROVED'::text, 'REJECTED'::text])))
+  products_moderation_shape: CHECK (((moderation_status = 'DRAFT'::text) OR ((moderation_status = 'PENDING'::text) AND (submitted_at IS NOT NULL)) OR ((moderation_status = 'REJECTED'::text) AND (moderation_reason IS NOT NULL) AND (moderated_at IS NOT NULL)) OR ((moderation_status = 'APPROVED'::text) AND (moderated_at IS NOT NULL))))
+  products_creation_pair: CHECK (((creation_key IS NULL) = (creation_hash IS NULL)))
+  products_estimate_range: CHECK (((estimated_value IS NULL) OR ((estimated_value >= 1000) AND (estimated_value <= 100000000))))
+  products_estimate_basis_len: CHECK (((estimate_basis IS NULL) OR (char_length(estimate_basis) <= 500)))
+  products_attributes_object: CHECK ((jsonb_typeof(attributes) = 'object'::text))
+  products_document_refs_array: CHECK (((jsonb_typeof(document_refs) = 'array'::text) AND (jsonb_array_length(document_refs) <= 5)))
+  products_dossier_revision_check: CHECK ((dossier_revision >= 0))
+  products_gallery_array: CHECK (((jsonb_typeof(gallery_refs) = 'array'::text) AND (jsonb_array_length(gallery_refs) <= 8)))
+  partial unique index products_creation_key (seller_id, creation_key) WHERE (creation_key IS NOT NULL)
+  partial unique index products_sku_generated_unique (sku_code) WHERE (sku_code ~ '^[0-9]{9}$'::text)
+  partial unique index products_sku_structured_unique (sku_code) WHERE (sku_code ~ '^[A-Z]{3}-[0-9]{4}-[0-9]{4,}$'::text)'''
+}
+
+Table provider_references {
+  reference text [pk]
+  flow text [not null]
+  subject_id uuid [not null]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''provider_references_flow_values: CHECK ((flow = ANY (ARRAY['ORDER_PAYMENT'::text, 'WALLET_TOPUP'::text, 'SELLER_PACKAGE'::text])))'''
+}
+
+Table provider_transactions {
+  provider_code text [not null]
+  provider_mode text [not null]
+  transaction_id text [not null]
+  flow text [not null]
+  subject_id uuid [not null]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  indexes {
+  (provider_code, provider_mode, transaction_id) [pk]
+  }
+  Note: '''provider_transactions_flow_values: CHECK ((flow = ANY (ARRAY['ORDER_PAYMENT'::text, 'WALLET_TOPUP'::text, 'SELLER_PACKAGE'::text])))'''
+}
+
+Table refund_manual_closures {
+  refund_id uuid [pk]
+  outcome text [not null]
+  evidence_kind text [not null]
+  evidence_ref text [not null]
+  note text [not null]
+  closed_by uuid [not null]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''refund_manual_closures_outcome: CHECK ((outcome = ANY (ARRAY['SUCCEEDED'::text, 'FAILED'::text])))
+  refund_manual_closures_kind: CHECK ((evidence_kind = ANY (ARRAY['VNPAY_PORTAL'::text, 'VNPAY_SUPPORT'::text, 'BANK_STATEMENT'::text])))
+  refund_manual_closures_ref: CHECK ((length(btrim(evidence_ref)) >= 6))
+  refund_manual_closures_note: CHECK ((length(btrim(note)) >= 20))
+  refund_manual_closures_failed_proof: CHECK (((outcome = 'SUCCEEDED'::text) OR (evidence_kind = ANY (ARRAY['VNPAY_SUPPORT'::text, 'BANK_STATEMENT'::text]))))'''
+}
+
+Table refunds {
+  id uuid [pk, default: `gen_random_uuid()`]
+  order_id uuid [not null]
+  payment_id uuid [not null]
+  payment_event_id uuid
+  amount bigint [not null]
+  reason_code text [not null]
+  case_id uuid
+  status text [not null]
+  request_key text [not null, unique]
+  provider_code text
+  provider_mode text
+  merchant_reference text
+  provider_transaction_id text
+  requested_by uuid
+  approved_by uuid
+  note text
+  failure_note text
+  requested_at timestamptz [not null, default: `clock_timestamp()`]
+  processed_at timestamptz
+  last_reconciled_at timestamptz
+  version integer [not null, default: `1`]
+  indexes {
+  (provider_code, provider_mode, merchant_reference) [unique]
+  }
+  Note: '''refunds_version_check: CHECK ((version > 0))
+  refunds_amount_check: CHECK ((amount > 0))
+  refunds_reason_code_check: CHECK ((reason_code = ANY (ARRAY['EXTRA_CAPTURE'::text, 'LATE_CAPTURE'::text, 'ORDER_CANCELLED'::text, 'COMPLAINT'::text, 'DELIVERY_FAILED'::text, 'SELLER_UNAVAILABLE'::text])))
+  refunds_status_check: CHECK ((status = ANY (ARRAY['REQUESTED'::text, 'PROCESSING'::text, 'SUCCEEDED'::text, 'FAILED'::text, 'UNKNOWN'::text])))
+  refunds_check: CHECK (((status <> 'SUCCEEDED'::text) OR ((provider_transaction_id IS NOT NULL) AND (processed_at IS NOT NULL))))
+  refunds_provider_mode_values: CHECK ((provider_mode = ANY (ARRAY['SANDBOX'::text, 'SIMULATED'::text, 'WALLET'::text])))
+  refunds_wallet_provider: CHECK (((provider_mode IS DISTINCT FROM 'WALLET'::text) OR (provider_code = 'NEXUS_WALLET'::text)))'''
+}
+
+Table reputation_ledger {
+  seq bigint [not null, unique]
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  entry_type text [not null]
+  order_id uuid [not null]
+  reverses_entry_id uuid
+  points integer [not null]
+  score_before integer [not null]
+  score_after integer [not null]
+  reason text [not null]
+  actor_id uuid
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''reputation_ledger_type: CHECK ((entry_type = ANY (ARRAY['NO_PAYMENT_PENALTY'::text, 'PENALTY_REVERSAL'::text])))
+  reputation_ledger_range: CHECK ((((score_before >= 0) AND (score_before <= 100)) AND ((score_after >= 0) AND (score_after <= 100)) AND (score_after = (score_before + points))))
+  reputation_ledger_shape: CHECK ((((entry_type = 'NO_PAYMENT_PENALTY'::text) AND (points <= 0) AND (reverses_entry_id IS NULL) AND (actor_id IS NULL)) OR ((entry_type = 'PENALTY_REVERSAL'::text) AND (points >= 0) AND (reverses_entry_id IS NOT NULL) AND (actor_id IS NOT NULL))))
+  reputation_ledger_reason: CHECK ((length(btrim(reason)) >= 5))
+  partial unique index reputation_one_penalty_per_order (order_id) WHERE (entry_type = 'NO_PAYMENT_PENALTY'::text)
+  partial unique index reputation_one_reversal_per_penalty (reverses_entry_id) WHERE (entry_type = 'PENALTY_REVERSAL'::text)'''
+}
+
+Table role_permissions {
+  role_id uuid [not null]
+  permission_id uuid [not null]
+  indexes {
+  (role_id, permission_id) [pk]
+  }
+}
+
+Table roles {
+  id uuid [pk, default: `gen_random_uuid()`]
+  code varchar(50) [not null, unique]
+  name varchar(100) [not null]
+  description text
+  is_active boolean [not null, default: `true`]
+  Note: '''roles_code_check: CHECK (((code)::text ~ '^[A-Z][A-Z0-9_]*$'::text))'''
+}
+
+Table saved_search_publications {
+  product_id uuid [pk]
+  published_at timestamptz [not null, default: `clock_timestamp()`]
+  processed_at timestamptz
+}
+
+Table saved_searches {
+  id uuid [pk, default: `gen_random_uuid()`]
+  buyer_id uuid [not null]
+  name text [not null]
+  q text [not null]
+  maker text [not null]
+  period text [not null]
+  category_id uuid
+  min_price bigint
+  max_price bigint
+  in_stock boolean [not null]
+  alerts boolean [not null]
+  active_since timestamptz [not null, default: `clock_timestamp()`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''saved_searches_name_check: CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 80)))
+  saved_searches_q_check: CHECK ((char_length(q) <= 200))
+  saved_searches_maker_check: CHECK ((char_length(maker) <= 120))
+  saved_searches_period_check: CHECK ((char_length(period) <= 120))
+  saved_searches_min_price_check: CHECK ((min_price >= 0))
+  saved_searches_max_price_check: CHECK ((max_price >= 0))
+  saved_searches_check: CHECK ((min_price <= max_price))
+  saved_searches_check1: CHECK (((q <> ''::text) OR (maker <> ''::text) OR (period <> ''::text) OR (category_id IS NOT NULL) OR (min_price IS NOT NULL) OR (max_price IS NOT NULL) OR in_stock))'''
+}
+
+Table seller_application_documents {
+  id uuid [pk, default: `gen_random_uuid()`]
+  application_id uuid [not null]
+  position integer [not null]
+  kind text [not null]
+  content_type text [not null]
+  data bytea [not null]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  indexes {
+  (application_id, position) [unique]
+  }
+  Note: '''seller_application_documents_position_check: CHECK ((("position" >= 1) AND ("position" <= 4)))
+  seller_application_documents_kind_check: CHECK ((kind = ANY (ARRAY['PAPER'::text, 'SHOP'::text])))
+  seller_application_documents_content_type_check: CHECK ((content_type = ANY (ARRAY['image/jpeg'::text, 'image/png'::text, 'image/webp'::text])))
+  seller_application_documents_data_check: CHECK (((length(data) >= 1) AND (length(data) <= 716800)))'''
+}
+
+Table seller_applications {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  status text [not null]
+  applicant_type text [not null]
+  shop_name text [not null]
+  legal_name text
+  tax_code text
+  identity_number text
+  contact_name text [not null]
+  contact_phone text [not null]
+  pickup_address text
+  payout_bank text [not null]
+  payout_account_name text [not null]
+  payout_account_number text [not null]
+  note text
+  request_hash text [not null]
+  submitted_at timestamptz [not null, default: `clock_timestamp()`]
+  decided_at timestamptz
+  decided_by uuid
+  decision_reason text
+  version integer [not null, default: `1`]
+  Note: '''seller_applications_check: CHECK (((length(btrim(shop_name)) > 1) AND (length(btrim(contact_name)) > 1) AND ((pickup_address IS NULL) OR (length(btrim(pickup_address)) > 9))))
+  seller_applications_status_check: CHECK ((status = ANY (ARRAY['SUBMITTED'::text, 'APPROVED'::text, 'REJECTED'::text])))
+  seller_applications_applicant_type_check: CHECK ((applicant_type = ANY (ARRAY['INDIVIDUAL'::text, 'HOUSEHOLD'::text, 'BUSINESS'::text])))
+  seller_applications_request_hash_check: CHECK ((request_hash ~ '^[0-9a-f]{64}$'::text))
+  seller_applications_version_check: CHECK ((version > 0))
+  seller_applications_check1: CHECK ((((applicant_type = 'INDIVIDUAL'::text) AND (identity_number IS NOT NULL)) OR ((applicant_type = ANY (ARRAY['HOUSEHOLD'::text, 'BUSINESS'::text])) AND (tax_code IS NOT NULL) AND (legal_name IS NOT NULL))))
+  seller_applications_check2: CHECK ((((status = 'SUBMITTED'::text) AND (decided_at IS NULL) AND (decided_by IS NULL)) OR ((status = ANY (ARRAY['APPROVED'::text, 'REJECTED'::text])) AND (decided_at IS NOT NULL) AND (decided_by IS NOT NULL))))
+  seller_applications_check3: CHECK (((status <> 'REJECTED'::text) OR (decision_reason IS NOT NULL)))
+  partial unique index seller_applications_one_approved (user_id) WHERE (status = 'APPROVED'::text)
+  partial unique index seller_applications_one_pending (user_id) WHERE (status = 'SUBMITTED'::text)'''
+}
+
+Table seller_event_slots {
+  event_id uuid [not null]
+  seller_id uuid [not null]
+  used integer [not null]
+  indexes {
+  (event_id, seller_id) [pk]
+  }
+  Note: '''seller_event_slots_range: CHECK (((used >= 0) AND (used <= 3)))'''
+}
+
+Table seller_fund_ledger {
+  seq bigint [not null, unique]
+  id uuid [pk, default: `gen_random_uuid()`]
+  seller_id uuid [not null]
+  entry_type text [not null]
+  amount bigint [not null]
+  order_id uuid
+  withdrawal_id uuid
+  reference text [not null, unique]
+  available_after bigint [not null]
+  withdrawing_after bigint [not null]
+  withdrawn_after bigint [not null]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''seller_fund_ledger_amount: CHECK ((amount > 0))
+  seller_fund_ledger_balances: CHECK (((available_after >= 0) AND (withdrawing_after >= 0) AND (withdrawn_after >= 0)))
+  seller_fund_ledger_type: CHECK ((entry_type = ANY (ARRAY['ORDER_RELEASE'::text, 'WITHDRAW_HOLD'::text, 'WITHDRAW_SETTLE'::text, 'WITHDRAW_RELEASE'::text, 'PACKAGE_PURCHASE'::text])))
+  seller_fund_ledger_subject: CHECK ((((entry_type = 'ORDER_RELEASE'::text) AND (order_id IS NOT NULL) AND (withdrawal_id IS NULL)) OR ((entry_type = ANY (ARRAY['WITHDRAW_HOLD'::text, 'WITHDRAW_SETTLE'::text, 'WITHDRAW_RELEASE'::text])) AND (withdrawal_id IS NOT NULL)) OR ((entry_type = 'PACKAGE_PURCHASE'::text) AND (order_id IS NULL) AND (withdrawal_id IS NULL))))
+  partial unique index seller_fund_ledger_one_release_per_order (order_id) WHERE (entry_type = 'ORDER_RELEASE'::text)'''
+}
+
+Table seller_funds {
+  seller_id uuid [pk]
+  available bigint [not null, default: `0`]
+  withdrawing bigint [not null, default: `0`]
+  withdrawn bigint [not null, default: `0`]
+  version integer [not null, default: `1`]
+  updated_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''seller_funds_nonnegative: CHECK (((available >= 0) AND (withdrawing >= 0) AND (withdrawn >= 0)))'''
+}
+
+Table seller_package_payments {
+  id uuid [pk, default: `gen_random_uuid()`]
+  seller_id uuid [not null]
+  package_code text [not null]
+  amount bigint [not null]
+  request_key text [not null]
+  merchant_reference text [not null, unique]
+  status text [not null]
+  provider_transaction_id text
+  verified_at timestamptz
+  reconciliation_due_at timestamptz
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  indexes {
+  (seller_id, request_key) [unique]
+  }
+  Note: '''seller_package_payments_package_code_check: CHECK ((package_code = ANY (ARRAY['VIP'::text, 'PRO'::text])))
+  seller_package_payments_amount_check: CHECK ((amount > 0))
+  seller_package_payments_status_check: CHECK ((status = ANY (ARRAY['PENDING'::text, 'UNKNOWN'::text, 'SUCCEEDED'::text, 'FAILED'::text])))
+  seller_package_payments_success: CHECK (((status = 'SUCCEEDED'::text) = ((verified_at IS NOT NULL) AND (provider_transaction_id IS NOT NULL))))'''
+}
+
+Table seller_packages {
+  id uuid [pk, default: `gen_random_uuid()`]
+  seller_id uuid [not null]
+  package_code text [not null]
+  started_at timestamptz [not null, default: `clock_timestamp()`]
+  expires_at timestamptz [not null]
+  price_amount bigint [not null]
+  purchase_reference text [not null, unique]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''seller_packages_code: CHECK ((package_code = ANY (ARRAY['VIP'::text, 'PRO'::text])))
+  seller_packages_price: CHECK ((price_amount > 0))
+  seller_packages_window: CHECK ((expires_at > started_at))'''
+}
+
+Table seller_payables {
+  id uuid [pk, default: `gen_random_uuid()`]
+  order_id uuid [not null, unique]
+  seller_id uuid [not null]
+  goods_amount bigint [not null]
+  shipping_fee bigint [not null]
+  fee_bps integer [not null]
+  platform_fee bigint [not null]
+  net_amount bigint [not null]
+  status text [not null]
+  eligible_at timestamptz [not null, default: `clock_timestamp()`]
+  payout_reference text
+  paid_out_at timestamptz
+  paid_out_by uuid
+  version integer [not null, default: `1`]
+  refund_amount bigint [not null, default: `0`]
+  released_amount bigint
+  released_at timestamptz
+  seller_shipping_discount bigint [not null, default: `0`]
+  Note: '''seller_payables_goods_amount_check: CHECK ((goods_amount > 0))
+  seller_payables_shipping_fee_check: CHECK ((shipping_fee >= 0))
+  seller_payables_fee_bps_check: CHECK (((fee_bps >= 0) AND (fee_bps <= 3000)))
+  seller_payables_platform_fee_check: CHECK ((platform_fee >= 0))
+  seller_payables_status_check: CHECK ((status = ANY (ARRAY['PENDING'::text, 'PAID_OUT'::text])))
+  seller_payables_version_check: CHECK ((version > 0))
+  seller_payables_check1: CHECK (((status = 'PAID_OUT'::text) = ((payout_reference IS NOT NULL) AND (paid_out_at IS NOT NULL) AND (paid_out_by IS NOT NULL))))
+  seller_payables_refund_check: CHECK (((refund_amount >= 0) AND (refund_amount <= goods_amount)))
+  seller_payables_release_check: CHECK ((((released_at IS NULL) = (released_amount IS NULL)) AND ((released_amount IS NULL) OR (released_amount = GREATEST((net_amount - refund_amount), (0)::bigint)))))
+  seller_payables_net_check: CHECK (((net_amount >= 0) AND ((seller_shipping_discount >= 0) AND (seller_shipping_discount <= shipping_fee)) AND (net_amount = ((goods_amount - platform_fee) - seller_shipping_discount))))'''
+}
+
+Table seller_profiles {
+  seller_id uuid [pk]
+  verification_status text [not null, default: `'NONE'::text`]
+  verification_note text
+  requested_at timestamptz
+  verified_at timestamptz
+  verified_by uuid
+  enhanced boolean [not null, default: `false`]
+  level_override integer
+  version integer [not null, default: `1`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  updated_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''seller_profiles_verified: CHECK (((verification_status = 'VERIFIED'::text) = (verified_at IS NOT NULL)))
+  seller_profiles_status: CHECK ((verification_status = ANY (ARRAY['NONE'::text, 'PENDING'::text, 'VERIFIED'::text, 'REJECTED'::text])))
+  seller_profiles_override: CHECK (((level_override IS NULL) OR ((level_override >= 0) AND (level_override <= 3))))'''
+}
+
+Table seller_withdrawals {
+  id uuid [pk, default: `gen_random_uuid()`]
+  seller_id uuid [not null]
+  amount bigint [not null]
+  request_key text [not null]
+  request_hash text [not null]
+  status text [not null]
+  provider text [not null, default: `'PAYOUT_SIMULATOR'::text`]
+  provider_reference text
+  demo boolean [not null, default: `true`]
+  failure_reason text
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  submitted_at timestamptz
+  completed_at timestamptz
+  version integer [not null, default: `1`]
+  indexes {
+  (seller_id, request_key) [unique]
+  }
+  Note: '''seller_withdrawals_amount: CHECK ((amount > 0))
+  seller_withdrawals_status: CHECK ((status = ANY (ARRAY['PROCESSING'::text, 'SUCCEEDED'::text, 'FAILED'::text, 'UNKNOWN'::text])))
+  seller_withdrawals_provider: CHECK (((provider = 'PAYOUT_SIMULATOR'::text) AND demo))
+  seller_withdrawals_final: CHECK (((status = ANY (ARRAY['SUCCEEDED'::text, 'FAILED'::text])) = (completed_at IS NOT NULL)))'''
+}
+
+Table shipments {
+  id uuid [pk, default: `gen_random_uuid()`]
+  order_id uuid [not null, unique]
+  carrier_code text [not null]
+  provider_mode text [not null]
+  request_reference text [not null]
+  request_hash text [not null]
+  tracking_code text
+  request_status text [not null]
+  delivery_status text [not null]
+  carrier_event_at timestamptz
+  last_synced_at timestamptz
+  handed_over_at timestamptz
+  delivered_at timestamptz
+  version integer [not null, default: `1`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  updated_at timestamptz [not null, default: `clock_timestamp()`]
+  carrier_status text
+  failure_reason text
+  indexes {
+  (provider_mode, carrier_code, request_reference) [unique]
+  (provider_mode, carrier_code, tracking_code) [unique]
+  }
+  Note: '''shipments_provider_mode_check: CHECK ((provider_mode = ANY (ARRAY['SIMULATED'::text, 'SANDBOX'::text, 'LIVE'::text])))
+  shipments_request_hash_check: CHECK ((request_hash ~ '^[0-9a-f]{64}$'::text))
+  shipments_request_status_check: CHECK ((request_status = ANY (ARRAY['INITIATED'::text, 'SUCCEEDED'::text, 'FAILED'::text, 'UNKNOWN'::text])))
+  shipments_delivery_status_check: CHECK ((delivery_status = ANY (ARRAY['AWAITING_HANDOFF'::text, 'HANDED_OVER'::text, 'IN_TRANSIT'::text, 'DELIVERED'::text, 'DELIVERY_FAILED'::text])))
+  shipments_version_check: CHECK ((version > 0))
+  shipments_check: CHECK (((carrier_code = 'NEXUS_CARRIER_SIMULATOR'::text) = (provider_mode = 'SIMULATED'::text)))
+  shipments_check1: CHECK (((request_status <> 'SUCCEEDED'::text) OR (tracking_code IS NOT NULL)))
+  shipments_check2: CHECK (((delivery_status = 'AWAITING_HANDOFF'::text) OR ((handed_over_at IS NOT NULL) AND (request_status = 'SUCCEEDED'::text))))
+  shipments_check3: CHECK (((delivery_status = 'DELIVERED'::text) = (delivered_at IS NOT NULL)))
+  shipments_failure_reason_check: CHECK (((failure_reason IS NULL) OR (length(failure_reason) <= 300)))'''
+}
+
+Table shop_follows {
+  buyer_id uuid [not null]
+  seller_id uuid [not null]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  indexes {
+  (buyer_id, seller_id) [pk]
+  }
+  Note: '''shop_follows_check: CHECK ((buyer_id <> seller_id))'''
+}
+
+Table sku_counters {
+  prefix text [not null]
+  period text [not null]
+  last_value integer [not null]
+  indexes {
+  (prefix, period) [pk]
+  }
+  Note: '''sku_counters_prefix_format: CHECK ((prefix ~ '^[A-Z]{3}$'::text))
+  sku_counters_period_format: CHECK ((period ~ '^[0-9]{4}$'::text))
+  sku_counters_positive: CHECK ((last_value > 0))'''
+}
+
+Table support_assistant_quota {
+  quota_day date [not null]
+  bucket text [not null]
+  calls integer [not null]
+  indexes {
+  (quota_day, bucket) [pk]
+  }
+  Note: '''support_assistant_quota_calls_check: CHECK ((calls > 0))'''
+}
+
+Table user_addresses {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  label varchar(100) [not null]
+  contact_name varchar(150) [not null]
+  contact_phone varchar(30) [not null]
+  address_line text [not null]
+  is_default boolean [not null, default: `false`]
+  is_active boolean [not null, default: `true`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  updated_at timestamptz [not null, default: `clock_timestamp()`]
+  province_code text
+  ward_code text
+  street_line text
+  indexes {
+  (id, user_id) [unique]
+  }
+  Note: '''user_addresses_check: CHECK (((NOT is_default) OR is_active))
+  user_addresses_check1: CHECK (((length(btrim((label)::text)) > 0) AND (length(btrim((contact_name)::text)) > 0) AND (length(btrim((contact_phone)::text)) > 0) AND (length(btrim(address_line)) > 0)))
+  user_addresses_geo_complete: CHECK ((((province_code IS NULL) AND (ward_code IS NULL) AND (street_line IS NULL)) OR ((province_code IS NOT NULL) AND (ward_code IS NOT NULL) AND (length(btrim(street_line)) > 0))))
+  partial unique index user_addresses_one_default (user_id) WHERE (is_default AND is_active)'''
+}
+
+Table user_consents {
+  user_id uuid [not null]
+  document text [not null]
+  version text [not null]
+  accepted_at timestamptz [not null, default: `clock_timestamp()`]
+  indexes {
+  (user_id, document, version) [pk]
+  }
+  Note: '''user_consents_document_check: CHECK ((document = ANY (ARRAY['TERMS'::text, 'PRIVACY'::text, 'AUCTION'::text, 'SELLER'::text])))
+  user_consents_version_check: CHECK (((length(btrim(version)) >= 1) AND (length(btrim(version)) <= 20)))'''
+}
+
+Table user_identities {
+  provider text [not null]
+  subject text [not null]
+  user_id uuid [not null]
+  email text [not null]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  indexes {
+  (provider, subject) [pk]
+  (provider, user_id) [unique]
+  }
+  Note: '''user_identities_provider_check: CHECK ((provider = 'GOOGLE'::text))
+  user_identities_subject_check: CHECK (((length(subject) >= 1) AND (length(subject) <= 255)))
+  user_identities_email_check: CHECK ((email = lower(btrim(email))))'''
+}
+
+Table users {
+  id uuid [pk, default: `gen_random_uuid()`]
+  email text [not null, unique]
+  full_name text [not null]
+  phone text [not null]
+  delivery_address text
+  password_hash text [not null]
+  status text [not null]
+  version integer [not null, default: `1`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  updated_at timestamptz [not null, default: `clock_timestamp()`]
+  role_id uuid [not null]
+  seller_approved_at timestamptz
+  email_verified_at timestamptz
+  otp_exempt boolean [not null, default: `false`]
+  Note: '''users_status_check: CHECK ((status = ANY (ARRAY['ACTIVE'::text, 'DISABLED'::text, 'DELETED'::text])))
+  users_version_check: CHECK ((version > 0))
+  users_email_check: CHECK (((email = lower(btrim(email))) AND (POSITION(('@'::text) IN (email)) > 1)))'''
+}
+
+Table vnpay_refund_requests {
+  refund_id uuid [pk]
+  request_id text [not null, unique]
+  transaction_type text [not null]
+  txn_ref text [not null]
+  amount bigint [not null]
+  original_transaction_no text [not null]
+  original_transaction_date text [not null]
+  created_by text [not null]
+  create_date text [not null]
+  order_info text [not null]
+  stage text [not null]
+  sent_at timestamptz
+  answered_at timestamptz
+  response_id text
+  response_code text
+  response_message text
+  response_transaction_status text
+  response_transaction_type text
+  response_transaction_no text
+  response_order_info text
+  response_pay_date text
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''vnpay_refund_requests_type: CHECK ((transaction_type = ANY (ARRAY['02'::text, '03'::text])))
+  vnpay_refund_requests_amount: CHECK ((amount > 0))
+  vnpay_refund_requests_stage: CHECK ((stage = ANY (ARRAY['PREPARED'::text, 'SENT'::text, 'ANSWERED'::text, 'UNREADABLE'::text])))
+  vnpay_refund_requests_sent: CHECK (((stage = 'PREPARED'::text) OR (sent_at IS NOT NULL)))
+  vnpay_refund_requests_answered: CHECK (((stage = 'ANSWERED'::text) = ((answered_at IS NOT NULL) AND (response_code IS NOT NULL))))'''
+}
+
+Table wallet_bank_accounts {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  bank_code text [not null]
+  account_number text [not null]
+  account_holder text [not null]
+  status text [not null, default: `'ACTIVE'::text`]
+  verified_at timestamptz [not null, default: `clock_timestamp()`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  removed_at timestamptz
+  Note: '''wallet_bank_accounts_bank_check: CHECK ((bank_code ~ '^[A-Z0-9]{2,12}$'::text))
+  wallet_bank_accounts_number_check: CHECK ((account_number ~ '^[0-9]{6,19}$'::text))
+  wallet_bank_accounts_holder_check: CHECK ((length(btrim(account_holder)) >= 2))
+  wallet_bank_accounts_status_values: CHECK ((status = ANY (ARRAY['ACTIVE'::text, 'REMOVED'::text])))
+  wallet_bank_accounts_removed_check: CHECK (((status = 'REMOVED'::text) = (removed_at IS NOT NULL)))
+  partial unique index wallet_bank_accounts_active_uq (user_id, bank_code, account_number) WHERE (status = 'ACTIVE'::text)'''
+}
+
+Table wallet_ledger {
+  id uuid [pk, default: `gen_random_uuid()`]
+  seq bigint [not null, unique]
+  wallet_id uuid [not null]
+  entry_type text [not null]
+  source text [not null]
+  amount bigint [not null]
+  balance_after bigint [not null]
+  operation_key text [not null, unique]
+  topup_id uuid
+  payment_id uuid
+  refund_id uuid
+  reference text [not null]
+  actor_id uuid
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  withdrawal_id uuid
+  Note: '''wallet_ledger_entry_values: CHECK ((entry_type = ANY (ARRAY['CREDIT'::text, 'DEBIT'::text])))
+  wallet_ledger_amount_check: CHECK (((amount > 0) AND (balance_after >= 0)))
+  wallet_ledger_source_check: CHECK ((((source = 'TOPUP'::text) AND (entry_type = 'CREDIT'::text) AND (topup_id IS NOT NULL) AND (payment_id IS NULL) AND (refund_id IS NULL) AND (withdrawal_id IS NULL)) OR ((source = 'ORDER_PAYMENT'::text) AND (entry_type = 'DEBIT'::text) AND (payment_id IS NOT NULL) AND (topup_id IS NULL) AND (refund_id IS NULL) AND (withdrawal_id IS NULL)) OR ((source = 'REFUND'::text) AND (entry_type = 'CREDIT'::text) AND (refund_id IS NOT NULL) AND (topup_id IS NULL) AND (payment_id IS NULL) AND (withdrawal_id IS NULL)) OR ((source = 'WITHDRAWAL'::text) AND (entry_type = 'DEBIT'::text) AND (withdrawal_id IS NOT NULL) AND (topup_id IS NULL) AND (payment_id IS NULL) AND (refund_id IS NULL)) OR ((source = 'WITHDRAWAL_RETURN'::text) AND (entry_type = 'CREDIT'::text) AND (withdrawal_id IS NOT NULL) AND (topup_id IS NULL) AND (payment_id IS NULL) AND (refund_id IS NULL))))
+  partial unique index wallet_ledger_one_payment (payment_id) WHERE (payment_id IS NOT NULL)
+  partial unique index wallet_ledger_one_refund (refund_id) WHERE (refund_id IS NOT NULL)
+  partial unique index wallet_ledger_one_topup (topup_id) WHERE (topup_id IS NOT NULL)
+  partial unique index wallet_ledger_one_withdrawal (withdrawal_id) WHERE (source = 'WITHDRAWAL'::text)
+  partial unique index wallet_ledger_one_withdrawal_return (withdrawal_id) WHERE (source = 'WITHDRAWAL_RETURN'::text)'''
+}
+
+Table wallet_topups {
+  id uuid [pk, default: `gen_random_uuid()`]
+  wallet_id uuid [not null]
+  user_id uuid [not null]
+  request_key text [not null]
+  request_hash text [not null]
+  amount bigint [not null]
+  provider_code text [not null]
+  provider_mode text [not null]
+  merchant_reference text [not null]
+  provider_transaction_id text
+  confirmed_amount bigint
+  status text [not null]
+  initiated_at timestamptz [not null, default: `clock_timestamp()`]
+  dispatched_at timestamptz
+  verified_at timestamptz
+  last_provider_event_at timestamptz
+  reconciliation_due_at timestamptz
+  last_reconciled_at timestamptz
+  reconciliation_note text
+  failure_code text
+  version integer [not null, default: `1`]
+  indexes {
+  (wallet_id, request_key) [unique]
+  (provider_code, provider_mode, merchant_reference) [unique]
+  (provider_code, provider_mode, provider_transaction_id) [unique]
+  }
+  Note: '''wallet_topups_hash_check: CHECK ((request_hash ~ '^[0-9a-f]{64}$'::text))
+  wallet_topups_amount_check: CHECK ((amount > 0))
+  wallet_topups_confirmed_check: CHECK (((confirmed_amount IS NULL) OR (confirmed_amount > 0)))
+  wallet_topups_provider_check: CHECK ((((provider_code = 'VNPAY'::text) AND (provider_mode = 'SANDBOX'::text)) OR ((provider_code = 'NEXUS_PAYMENT_SIMULATOR'::text) AND (provider_mode = 'SIMULATED'::text))))
+  wallet_topups_status_values: CHECK ((status = ANY (ARRAY['PENDING'::text, 'UNKNOWN'::text, 'SUCCEEDED'::text, 'FAILED'::text])))
+  wallet_topups_success_check: CHECK (((status = 'SUCCEEDED'::text) = ((confirmed_amount IS NOT NULL) AND (verified_at IS NOT NULL) AND (provider_transaction_id IS NOT NULL))))
+  wallet_topups_version_check: CHECK ((version > 0))'''
+}
+
+Table wallet_withdrawals {
+  id uuid [pk, default: `gen_random_uuid()`]
+  wallet_id uuid [not null]
+  user_id uuid [not null]
+  account_id uuid [not null]
+  request_key text [not null]
+  request_hash text [not null]
+  amount bigint [not null]
+  bank_code text [not null]
+  account_number text [not null]
+  account_holder text [not null]
+  reference text [not null, unique]
+  status text [not null, default: `'PROCESSING'::text`]
+  requested_at timestamptz [not null, default: `clock_timestamp()`]
+  due_at timestamptz [not null]
+  submitted_at timestamptz
+  finished_at timestamptz
+  last_checked_at timestamptz
+  bank_transaction_id text
+  failure_code text
+  note text
+  version integer [not null, default: `1`]
+  indexes {
+  (wallet_id, request_key) [unique]
+  }
+  Note: '''wallet_withdrawals_amount_check: CHECK ((amount > 0))
+  wallet_withdrawals_hash_check: CHECK ((request_hash ~ '^[0-9a-f]{64}$'::text))
+  wallet_withdrawals_status_values: CHECK ((status = ANY (ARRAY['PROCESSING'::text, 'UNKNOWN'::text, 'SUCCEEDED'::text, 'FAILED'::text])))
+  wallet_withdrawals_success_check: CHECK (((status = 'SUCCEEDED'::text) = (bank_transaction_id IS NOT NULL)))
+  wallet_withdrawals_final_check: CHECK (((status = ANY (ARRAY['SUCCEEDED'::text, 'FAILED'::text])) = (finished_at IS NOT NULL)))
+  wallet_withdrawals_version_check: CHECK ((version > 0))'''
+}
+
+Table wallets {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null, unique]
+  currency text [not null, default: `'VND'::text`]
+  balance bigint [not null, default: `0`]
+  version integer [not null, default: `1`]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  updated_at timestamptz [not null, default: `clock_timestamp()`]
+  Note: '''wallets_currency_check: CHECK ((currency = 'VND'::text))
+  wallets_balance_check: CHECK ((balance >= 0))
+  wallets_version_check: CHECK ((version > 0))'''
+}
+
+Table wishlist_items {
+  user_id uuid [not null]
+  product_id uuid [not null]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  indexes {
+  (user_id, product_id) [pk]
+  }
+}
+
+Ref: admin_wards.province_code > admin_provinces.code
+Ref: announcements.created_by > users.id
+Ref: assistant_actions.user_id > users.id
+Ref: assistant_turns.user_id > users.id
+Ref: auction_dossier_snapshots.auction_id - auctions.id
+Ref: auction_event_changes.changed_by > users.id
+Ref: auction_event_changes.event_id > auction_events.id
+Ref: auction_extensions.auction_id > auctions.id
+Ref: auction_extensions.bid_id - bids.id
+Ref: auction_watch.auction_id > auctions.id
+Ref: auction_watch.buyer_id > users.id
+Ref: auctions.cancelled_by > users.id
+Ref: auctions.event_id > auction_events.id
+Ref: auctions.product_id > products.id
+Ref: auctions.(highest_bid_id, id) - bids.(id, auction_id)
+Ref: auctions.(winning_bid_id, id) - bids.(id, auction_id)
+Ref: auctions.pickup_address_id > user_addresses.id
+Ref: auctions.relist_of > auctions.id
+Ref: audit_logs.actor_id > users.id
+Ref: audit_logs.product_id > products.id
+Ref: audit_logs.order_id > orders.id
+Ref: audit_logs.payment_id > payments.id
+Ref: audit_logs.auction_id > auctions.id
+Ref: audit_logs.reservation_id > inventory_reservations.id
+Ref: audit_logs.shipment_id > shipments.id
+Ref: auth_otp_challenges.user_id > users.id
+Ref: auth_sessions.user_id > users.id
+Ref: bid_suspension_violations.penalty_entry_id > reputation_ledger.id
+Ref: bid_suspension_violations.suspension_id > buyer_bid_suspensions.id
+Ref: bids.auction_id > auctions.id
+Ref: bids.bidder_id > users.id
+Ref: buyer_bid_suspensions.lifted_by_entry_id > reputation_ledger.id
+Ref: buyer_bid_suspensions.triggering_entry_id - reputation_ledger.id
+Ref: buyer_bid_suspensions.user_id > users.id
+Ref: buyer_reputation.user_id - users.id
+Ref: cart_items.cart_id > carts.id
+Ref: cart_items.product_id > products.id
+Ref: carts.user_id - users.id
+Ref: case_evidence.case_id > order_cases.id
+Ref: case_evidence.added_by > users.id
+Ref: case_notes.case_id > order_cases.id
+Ref: case_notes.author_id > users.id
+Ref: conversation_messages.context_case_id > order_cases.id
+Ref: conversation_messages.context_order_id > orders.id
+Ref: conversation_messages.conversation_id > conversations.id
+Ref: conversation_messages.sender_id > users.id
+Ref: conversation_reads.conversation_id > conversations.id
+Ref: conversation_reads.user_id > users.id
+Ref: conversations.assigned_to > users.id
+Ref: conversations.buyer_id > users.id
+Ref: conversations.case_id > order_cases.id
+Ref: conversations.closed_by > users.id
+Ref: conversations.order_id > orders.id
+Ref: conversations.seller_id > users.id
+Ref: coupon_redemptions.coupon_id > coupons.id
+Ref: coupon_redemptions.order_id > orders.id
+Ref: coupon_redemptions.user_id > users.id
+Ref: coupons.category_id > categories.id
+Ref: coupons.created_by > users.id
+Ref: coupons.product_id > products.id
+Ref: coupons.seller_id > users.id
+Ref: coupons.template_id > coupons.id
+Ref: coupons.user_id > users.id
+Ref: delivery_addresses.user_id > users.id
+Ref: delivery_addresses.(ward_code, province_code) > admin_wards.(code, province_code)
+Ref: dossier_appraisals.claimed_by > users.id
+Ref: dossier_appraisals.product_id > products.id
+Ref: dossier_appraisals.requested_by > users.id
+Ref: inventory_movements.product_id > products.id
+Ref: inventory_movements.reservation_id > inventory_reservations.id
+Ref: inventory_movements.actor_id > users.id
+Ref: inventory_reservations.product_id > products.id
+Ref: inventory_reservations.order_item_id - order_items.id
+Ref: inventory_reservations.auction_id - auctions.id
+Ref: invoices.order_id - orders.id
+Ref: mail_outbox.announcement_id > announcements.id
+Ref: mail_outbox.user_id > users.id
+Ref: media_files.dossier_product_id > products.id
+Ref: media_files.owner_id > users.id
+Ref: notifications.user_id > users.id
+Ref: order_cases.order_id > orders.id
+Ref: order_cases.opened_by > users.id
+Ref: order_cases.assigned_to > users.id
+Ref: order_cases.decided_by > users.id
+Ref: order_dossier_snapshots.order_item_id - order_items.id
+Ref: order_evidence.order_id > orders.id
+Ref: order_evidence.uploader_id > users.id
+Ref: order_items.order_id > orders.id
+Ref: order_items.product_id > products.id
+Ref: order_reviews.hidden_by > users.id
+Ref: order_reviews.order_id > orders.id
+Ref: order_reviews.(order_id, product_id) > order_items.(order_id, product_id)
+Ref: orders.delivery_address_id > delivery_addresses.id
+Ref: orders.buyer_id > users.id
+Ref: orders.seller_id > users.id
+Ref: orders.auction_id - auctions.id
+Ref: orders.(pickup_address_id, seller_id) > user_addresses.(id, user_id)
+Ref: orders.payment_review_resolved_by > users.id
+Ref: password_reset_tokens.user_id > users.id
+Ref: payable_holds.order_id > orders.id
+Ref: payable_holds.placed_by > users.id
+Ref: payable_holds.released_by > users.id
+Ref: payment_events.payment_id > payments.id
+Ref: payment_events.order_id > orders.id
+Ref: payment_review_actions.order_id > orders.id
+Ref: payment_review_actions.actor_id > users.id
+Ref: payments.order_id > orders.id
+Ref: product_dossiers.checked_by > users.id
+Ref: product_dossiers.product_id - products.id
+Ref: products.seller_id > users.id
+Ref: products.category_id > categories.id
+Ref: products.moderated_by > users.id
+Ref: refund_manual_closures.refund_id - refunds.id
+Ref: refund_manual_closures.closed_by > users.id
+Ref: refunds.case_id > order_cases.id
+Ref: refunds.order_id > orders.id
+Ref: refunds.payment_id > payments.id
+Ref: refunds.payment_event_id > payment_events.id
+Ref: refunds.requested_by > users.id
+Ref: refunds.approved_by > users.id
+Ref: reputation_ledger.actor_id > users.id
+Ref: reputation_ledger.order_id > orders.id
+Ref: reputation_ledger.reverses_entry_id > reputation_ledger.id
+Ref: reputation_ledger.user_id > users.id
+Ref: role_permissions.role_id > roles.id
+Ref: role_permissions.permission_id > permissions.id
+Ref: saved_search_publications.product_id - products.id
+Ref: saved_searches.buyer_id > users.id
+Ref: saved_searches.category_id > categories.id
+Ref: seller_application_documents.application_id > seller_applications.id
+Ref: seller_applications.user_id > users.id
+Ref: seller_applications.decided_by > users.id
+Ref: seller_event_slots.event_id > auction_events.id
+Ref: seller_event_slots.seller_id > users.id
+Ref: seller_fund_ledger.order_id > orders.id
+Ref: seller_fund_ledger.seller_id > users.id
+Ref: seller_fund_ledger.withdrawal_id > seller_withdrawals.id
+Ref: seller_funds.seller_id - users.id
+Ref: seller_package_payments.seller_id > users.id
+Ref: seller_packages.seller_id > users.id
+Ref: seller_payables.order_id - orders.id
+Ref: seller_payables.seller_id > users.id
+Ref: seller_payables.paid_out_by > users.id
+Ref: seller_profiles.verified_by > users.id
+Ref: seller_profiles.seller_id - users.id
+Ref: seller_withdrawals.seller_id > users.id
+Ref: shipments.order_id - orders.id
+Ref: shop_follows.buyer_id > users.id
+Ref: shop_follows.seller_id > users.id
+Ref: user_addresses.user_id > users.id
+Ref: user_addresses.(ward_code, province_code) > admin_wards.(code, province_code)
+Ref: user_consents.user_id > users.id
+Ref: user_identities.user_id > users.id
+Ref: users.role_id > roles.id
+Ref: vnpay_refund_requests.refund_id - refunds.id
+Ref: wallet_bank_accounts.user_id > users.id
+Ref: wallet_ledger.actor_id > users.id
+Ref: wallet_ledger.payment_id > payments.id
+Ref: wallet_ledger.refund_id > refunds.id
+Ref: wallet_ledger.topup_id > wallet_topups.id
+Ref: wallet_ledger.wallet_id > wallets.id
+Ref: wallet_ledger.withdrawal_id > wallet_withdrawals.id
+Ref: wallet_topups.user_id > users.id
+Ref: wallet_topups.wallet_id > wallets.id
+Ref: wallet_withdrawals.account_id > wallet_bank_accounts.id
+Ref: wallet_withdrawals.user_id > users.id
+Ref: wallet_withdrawals.wallet_id > wallets.id
+Ref: wallets.user_id - users.id
+Ref: wishlist_items.product_id > products.id
+Ref: wishlist_items.user_id > users.id

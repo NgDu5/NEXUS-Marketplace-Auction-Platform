@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jar binary
+
+# generated schema dumps keep their exact bytes (trailing spaces and blank lines come from psql and the generators)
+docs/database/** -whitespace

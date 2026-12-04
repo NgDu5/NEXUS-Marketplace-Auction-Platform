@@ -1,0 +1,119 @@
+[
+  {
+    "id": "delivery",
+    "title": "Vận chuyển và nhận hàng",
+    "signals": [
+      "van chuyen",
+      "phi giao hang",
+      "phi ship",
+      "nhan hang",
+      "giao hang",
+      "ship",
+      "hang gui"
+    ],
+    "paragraphs": [
+      "Mở Đơn hàng của tôi để xem trạng thái và vận đơn. Một số đơn chỉ có thông tin vận chuyển sau khi người bán tạo vận đơn.",
+      "Khi đặt hàng, Nexus hiển thị phí vận chuyển theo địa chỉ bạn chọn. Xem tổng tiền trước khi xác nhận.",
+      "Khi nhận được hàng, hãy kiểm tra sản phẩm trước khi xác nhận đã nhận. Nếu hàng có vấn đề, hãy mở hồ sơ từ trang chi tiết đơn."
+    ]
+  },
+  {
+    "id": "complaint",
+    "title": "Khiếu nại, hủy đơn và hoàn tiền",
+    "signals": [
+      "khieu nai",
+      "doi tra",
+      "tra hang",
+      "doi hang",
+      "hoan tien",
+      "huy don",
+      "hang hong",
+      "hang vo",
+      "bi hong",
+      "bi vo",
+      "be vo",
+      "thieu hang",
+      "khong dung mo ta",
+      "chua nhan duoc hang",
+      "khong nhan duoc hang"
+    ],
+    "paragraphs": [
+      "Mở chi tiết đơn để xem thao tác hủy hoặc khiếu nại phù hợp với trạng thái đơn. Với khiếu nại, bạn có thể mô tả vấn đề và đính kèm tối đa 5 ảnh.",
+      "Khi hàng đã được bàn giao cho đơn vị vận chuyển, vấn đề được xử lý qua hồ sơ khiếu nại. Hãy lưu ảnh hàng và bao bì để làm bằng chứng.",
+      "Bạn có thể xem phản hồi của người bán và kết quả xử lý ngay trong hồ sơ của đơn.",
+      "Khoản hoàn được duyệt qua hồ sơ và thực hiện theo phương thức thanh toán của đơn."
+    ]
+  },
+  {
+    "id": "payment",
+    "title": "Thanh toán và ví",
+    "signals": [
+      "thanh toan",
+      "chuyen khoan",
+      "nap vi",
+      "nap tien",
+      "so du",
+      "tru tien",
+      "vnpay",
+      "vi nexus",
+      "dung vi"
+    ],
+    "paragraphs": [
+      "Mở chi tiết đơn và chọn Thanh toán để xem phương thức áp dụng. Nếu giao dịch đang xác minh, hãy xem lại kết quả trên đơn trước khi thanh toán tiếp.",
+      "Nexus hỗ trợ VNPAY và thanh toán bằng số dư ví cho các đơn đủ điều kiện.",
+      "Nếu đã bị trừ tiền mà đơn vẫn chờ thanh toán, hãy liên hệ hỗ trợ từ đơn đó để nhân viên đối soát.",
+      "Chỉ nhập thông tin thanh toán ở màn hình thanh toán. Không gửi mật khẩu, mã OTP hoặc số thẻ trong tin nhắn."
+    ]
+  },
+  {
+    "id": "coupons",
+    "title": "Mã giảm giá và miễn phí vận chuyển",
+    "signals": [
+      "ma giam",
+      "giam gia",
+      "khuyen mai",
+      "uudai",
+      "uu dai",
+      "coupon",
+      "voucher",
+      "mien phi van chuyen",
+      "freeship"
+    ],
+    "paragraphs": [
+      "Nhập mã ở bước đặt hàng để Nexus kiểm tra điều kiện và hiển thị số tiền giảm trước khi xác nhận.",
+      "Một đơn mua ngay có thể áp dụng tối đa một mã giảm tiền hàng của sàn, một mã giảm tiền hàng của cửa hàng và một mã giảm phí vận chuyển.",
+      "Mã của cửa hàng chỉ áp dụng cho sản phẩm của cửa hàng đó. Mã có thể giới hạn lượt dùng, thời hạn, giá trị đơn hoặc danh mục.",
+      "Mã giảm tiền hàng áp dụng trên tiền hàng. Mã miễn phí vận chuyển áp dụng trên phí vận chuyển, trong mức giảm của mã."
+    ]
+  },
+  {
+    "id": "auction",
+    "title": "Đấu giá và thanh toán lô thắng",
+    "signals": [
+      "dau gia",
+      "tra gia",
+      "dat gia",
+      "thang phien",
+      "thang lo",
+      "lo thang",
+      "gia san",
+      "phien dau"
+    ],
+    "paragraphs": [
+      "Mở lô đấu giá để xem thời gian kết thúc, giá hiện tại và số tiền tối thiểu cho lượt trả giá tiếp theo.",
+      "Với phiên có cơ chế gia hạn, lượt trả giá vào cuối phiên có thể kéo dài thời gian kết thúc. Hãy theo dõi đồng hồ trên lô.",
+      "Sau khi thắng, mở Lô đấu giá đã thắng để kiểm tra đơn và hạn thanh toán áp dụng cho phiên đó.",
+      "Một số lô có giá mua ngay. Khi thao tác này còn khả dụng, nút mua ngay xuất hiện trên trang lô."
+    ]
+  },
+  {
+    "id": "seller-funds",
+    "title": "Tiền của người bán và rút tiền",
+    "signals": ["rut tien", "so du nguoi ban", "giai ngan", "tien dang giu", "tien kha dung", "khoan phai tra"],
+    "paragraphs": [
+      "Mở Số dư & rút tiền để xem khoản khả dụng. Khoản còn chờ giao nhận, đối soát hoặc giải ngân sẽ chuyển sang khả dụng khi đủ điều kiện.",
+      "Khoản đang giữ có thể liên quan đến hồ sơ đang xử lý, hoàn tiền, đối soát thanh toán hoặc quyết định giữ của nhân viên.",
+      "Khi gửi yêu cầu rút, Nexus giữ số tiền đã yêu cầu cho đến khi có kết quả. Chế độ thử mô phỏng việc rút tiền."
+    ]
+  }
+]

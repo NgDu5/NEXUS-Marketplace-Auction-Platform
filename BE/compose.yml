@@ -1,0 +1,125 @@
+name: ${COMPOSE_PROJECT_NAME:-nexus-mvp-dev}
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?run scripts/docker.ps1 up (creates .env.docker)}
+      NEXUS_MIGRATION_PASSWORD: ${NEXUS_MIGRATION_PASSWORD:?run scripts/docker.ps1 up}
+      NEXUS_APP_PASSWORD: ${NEXUS_APP_PASSWORD:?run scripts/docker.ps1 up}
+    ports:
+      - "127.0.0.1:${DB_PORT:-55432}:5432"
+    volumes:
+      - nexus-pgdata:/var/lib/postgresql
+      - ./docker/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres && psql -U postgres -d nexus -tAc 'select 1' >/dev/null"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    restart: unless-stopped
+
+  backend:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: "8080"
+      DB_URL: jdbc:postgresql://db:5432/nexus
+      DB_USERNAME: nexus_app
+      DB_PASSWORD: ${NEXUS_APP_PASSWORD}
+      MIGRATION_USER: nexus_migrator
+      MIGRATION_PASSWORD: ${NEXUS_MIGRATION_PASSWORD}
+      NEXUS_DEMO_SIGNING_KEY: ${NEXUS_DEMO_SIGNING_KEY:?run scripts/docker.ps1 up}
+      NEXUS_PAYMENT_PROVIDER: ${NEXUS_PAYMENT_PROVIDER:-vnpay}
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
+      VNPAY_CONFIRM_ON_RETURN: ${VNPAY_CONFIRM_ON_RETURN:-false}
+      VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-http://127.0.0.1:${FRONTEND_PORT:-15173}/#/payment-return}
+      NEXUS_MAIL_MODE: ${NEXUS_MAIL_MODE:-log}
+      NEXUS_SMTP_HOST: ${NEXUS_SMTP_HOST:-}
+      NEXUS_SMTP_PORT: ${NEXUS_SMTP_PORT:-587}
+      NEXUS_SMTP_USERNAME: ${NEXUS_SMTP_USERNAME:-}
+      NEXUS_SMTP_PASSWORD: ${NEXUS_SMTP_PASSWORD:-}
+      NEXUS_SMTP_FROM: ${NEXUS_SMTP_FROM:-}
+      NEXUS_SMTP_SECURITY: ${NEXUS_SMTP_SECURITY:-starttls}
+      NEXUS_AUTH_OTP_ENABLED: ${NEXUS_AUTH_OTP_ENABLED:-true}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      NEXUS_ASSISTANT_GEMINI_ENABLED: ${NEXUS_ASSISTANT_GEMINI_ENABLED:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      NEXUS_ASSISTANT_GEMINI_MODEL: ${NEXUS_ASSISTANT_GEMINI_MODEL:-gemini-3.5-flash-lite}
+      NEXUS_ASSISTANT_THINKING_LEVEL: ${NEXUS_ASSISTANT_THINKING_LEVEL:-low}
+      NEXUS_ASSISTANT_CALLS_PER_BUYER_DAY: ${NEXUS_ASSISTANT_CALLS_PER_BUYER_DAY:-30}
+      NEXUS_ASSISTANT_CALLS_PER_DAY: ${NEXUS_ASSISTANT_CALLS_PER_DAY:-400}
+      # Carrier: simulator (default) or ghn (Giao Hang Nhanh). ghn needs your own token and shop id; use the staging gateway https://dev-online-gateway.ghn.vn first.
+      NEXUS_CARRIER_PROVIDER: ${NEXUS_CARRIER_PROVIDER:-simulator}
+      NEXUS_CARRIER_GHN_BASE_URL: ${NEXUS_CARRIER_GHN_BASE_URL:-https://dev-online-gateway.ghn.vn}
+      NEXUS_CARRIER_GHN_TOKEN: ${NEXUS_CARRIER_GHN_TOKEN:-}
+      NEXUS_CARRIER_GHN_SHOP_ID: ${NEXUS_CARRIER_GHN_SHOP_ID:-0}
+      NEXUS_CARRIER_GHN_WEBHOOK_TOKEN: ${NEXUS_CARRIER_GHN_WEBHOOK_TOKEN:-}
+      NEXUS_CARRIER_GHN_MODE: ${NEXUS_CARRIER_GHN_MODE:-SANDBOX}
+      NEXUS_CARRIER_GHN_SYNC_MINUTES: ${NEXUS_CARRIER_GHN_SYNC_MINUTES:-5}
+      NEXUS_AUTH_ACCESS_TOKEN_MINUTES: ${NEXUS_AUTH_ACCESS_TOKEN_MINUTES:-15}
+      NEXUS_CARRIER_DEMO_AUTO: ${NEXUS_CARRIER_DEMO_AUTO:-false}
+      NEXUS_CARRIER_DEMO_TRANSIT_SECONDS: ${NEXUS_CARRIER_DEMO_TRANSIT_SECONDS:-30}
+      NEXUS_CARRIER_DEMO_DELIVERED_SECONDS: ${NEXUS_CARRIER_DEMO_DELIVERED_SECONDS:-60}
+      # Pickup point sent with every GHN order (the platform warehouse); empty = the address registered on the GHN shop
+      NEXUS_CARRIER_GHN_FROM_NAME: ${NEXUS_CARRIER_GHN_FROM_NAME:-}
+      NEXUS_CARRIER_GHN_FROM_PHONE: ${NEXUS_CARRIER_GHN_FROM_PHONE:-}
+      NEXUS_CARRIER_GHN_FROM_ADDRESS: ${NEXUS_CARRIER_GHN_FROM_ADDRESS:-}
+      NEXUS_CARRIER_GHN_FROM_WARD: ${NEXUS_CARRIER_GHN_FROM_WARD:-}
+      NEXUS_CARRIER_GHN_FROM_PROVINCE: ${NEXUS_CARRIER_GHN_FROM_PROVINCE:-}
+      # Marketplace rules (all optional): auction commission in basis points, its floor, the money-hold day length in seconds
+      NEXUS_AUCTION_FEE_BPS: ${NEXUS_AUCTION_FEE_BPS:-800}
+      NEXUS_AUCTION_MIN_FEE: ${NEXUS_AUCTION_MIN_FEE:-5000}
+      NEXUS_HOLD_DAY_SECONDS: ${NEXUS_HOLD_DAY_SECONDS:-86400}
+      SPRING_PROFILES_ACTIVE: demo
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-18080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q UP"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+    profiles: ["app"]
+
+  frontend:
+    build: ${FRONTEND_CONTEXT:-../FE}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-15173}:8080"
+    profiles: ["app"]
+
+  be-test:
+    image: maven:3.9.11-eclipse-temurin-21
+    working_dir: /workspace
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TEST_DB_URL: jdbc:postgresql://db:5432/nexus_private_test
+      DB_URL: jdbc:postgresql://db:5432/nexus_private_test
+      DB_USERNAME: nexus_app
+      DB_PASSWORD: ${NEXUS_APP_PASSWORD}
+      MIGRATION_USER: nexus_migrator
+      MIGRATION_PASSWORD: ${NEXUS_MIGRATION_PASSWORD}
+      NEXUS_DEMO_SIGNING_KEY: ${NEXUS_DEMO_SIGNING_KEY}
+      NEXUS_PAYMENT_PROVIDER: simulator
+    volumes:
+      - .:/workspace:ro
+      - nexus-m2:/root/.m2
+      - nexus-test-target:/workspace/target
+    command: ["sh", "-c", "find /workspace/target -mindepth 1 -delete; mvn -B -ntp -Dspring.test.context.cache.maxSize=2 verify"]
+    profiles: ["test"]
+
+volumes:
+  nexus-pgdata:
+  nexus-m2:
+  nexus-test-target:

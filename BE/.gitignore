@@ -1,0 +1,18 @@
+.env
+.env.*
+!.env.example
+!**/.env.example
+**/target/
+**/node_modules/
+**/dist/
+**/coverage/
+*.log
+*.tsbuildinfo
+.npm/
+.m2/
+.idea/
+.vscode/
+.DS_Store
+
+# Private local runtime (PostgreSQL cluster, generated secrets)
+.local/

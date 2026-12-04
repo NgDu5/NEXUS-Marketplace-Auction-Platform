@@ -1,0 +1,13 @@
+# Authentication is enforced in every profile; no public deployment configured.
+nexus:
+  auction:
+    payment-window-minutes: 1440
+    demo-events-enabled: false
+  simulator-enabled: false
+  docs:
+    enabled: false
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

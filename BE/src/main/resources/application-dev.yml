@@ -1,0 +1,8 @@
+# Nexus has no dev auth bypass. Configure DB and auth as in application.yml.
+  docs:
+    enabled: false
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
