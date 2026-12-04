@@ -10,3 +10,10 @@
 *.woff2 binary
 *.pdf binary
 *.docx binary
+
+# GitHub Linguist language statistics tuning
+FE/public/landing-pages/** linguist-vendored
+FE/src/stitch/generated/** linguist-generated
+BE/docs/** linguist-documentation
+FE/docs/** linguist-documentation
+docs/** linguist-documentation
